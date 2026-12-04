@@ -52,11 +52,11 @@
 - 문서: `CLAUDE.md`(인증 구조·화면 표·폴더 구조·API·환경변수 설명), `docs/context-notes.md`, `docs/migration-progress.md`
 
 ## 성공 기준
-- [ ] `npm run build` 출력 라우트 목록에 `/registry`, `/teachers`, `/api/stats/rates`가 없다
-- [ ] 운영 빌드(`next start`)에서 세 주소가 404를 반환한다
-- [ ] 운영 빌드의 `/`(헤더·모바일 메뉴), `/members`, `/guide`에 교적부·교사 현황 진입로와 안내가 없다
-- [ ] `npm run dev`에서 시나리오 5·6이 지금과 같이 동작한다
-- [ ] `npm run test:e2e`, `npx tsc --noEmit` 통과
+- [x] `npm run build` 출력 라우트 목록에 `/registry`, `/teachers`, `/api/stats/rates`가 없다
+- [x] 운영 빌드(`next start`)에서 세 주소가 404를 반환한다
+- [x] 운영 빌드의 `/`(헤더·모바일 메뉴), `/members`, `/guide`에 교적부·교사 현황 진입로와 안내가 없다
+- [x] `npm run dev`에서 시나리오 5·6이 지금과 같이 동작한다
+- [x] `npm run test:e2e`, `npx tsc --noEmit` 통과
 
 ## 열린 질문
 - Next 16.2.4에서 `pageExtensions`에 `local.tsx`와 `tsx`를 함께 넣었을 때 App Router가 `page.local.tsx`를 운영에서 무시하는지, 타입 검사(`.next/types`)가 문제를 내지 않는지 — PLAN에서 `node_modules/next/dist/docs/`로 확인한다

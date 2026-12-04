@@ -1,7 +1,7 @@
 # 구현 계획: 교적부·교사 현황 운영 환경 제거 (로컬 개발 서버 전용)
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료 (2026-12-04, 기준 `737ec44` — verify.md)
 
 ## 개요
 `/registry`·`/teachers`·`/api/stats/rates`를 운영 빌드에서 라우트째 빼고, 운영 화면의 진입 버튼(메인 교적부·`/members` 교사 현황)과 사용 안내 `교사 현황 보기`를 숨긴다. `npm run dev`에서는 전부 지금과 같다.
@@ -21,7 +21,7 @@
 ### 체크포인트: 기반
 - [x] `npm run build` 라우트 목록에 `/registry`·`/teachers`·`/api/stats/rates` 없음
 - [x] `npm run dev`에서 세 주소가 지금처럼 열림
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행 (사용자가 커밋 후 다음 작업 진행을 요청)
 
 ### 2단계: 진입로 숨기기
 - [x] 작업 2: 진입 버튼을 개발 서버에서만 표시
@@ -30,14 +30,14 @@
 ### 체크포인트: 진입로
 - [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` 통과 (E2E 26개)
 - [x] 운영 빌드 정적 번들에 `"/registry"`·`"/teachers"` 링크와 `교사 현황 보기` 문구 없음 (`.next/static`·미리 렌더된 `/guide` HTML 검색, 총무팀 카드는 교사 현황 없는 문구로 들어감)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행 (사용자가 커밋 후 다음 작업 진행을 요청)
 
 ### 3단계: 문서
 - [x] 작업 4: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 5개 충족
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 5개 충족
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -53,9 +53,9 @@
 - [x] 다른 라우트(`/`, `/members`, `/guide`, `/api/*`)는 운영 빌드 목록에 그대로 있다
 
 **검증:**
-- [ ] `npm run build` 출력의 Route 표 확인
-- [ ] `npm run test:e2e` (`gates.spec.ts`의 `/registry`·`/teachers` 게이트 검사가 dev에서 계속 통과)
-- [ ] 수동 확인: dev 서버에서 `curl -s -o /dev/null -w "%{http_code}"`로 세 경로 상태 코드
+- [x] `npm run build` 출력의 Route 표 확인
+- [x] `npm run test:e2e` (`gates.spec.ts`의 `/registry`·`/teachers` 게이트 검사가 dev에서 계속 통과)
+- [x] 수동 확인: dev 서버에서 `curl -s -o /dev/null -w "%{http_code}"`로 세 경로 상태 코드 — BUILD에서 curl(실시트 설정, 읽기만), VERIFY에서 무효 구글 설정 dev 서버로 재확인(페이지 200·API 500=라우트 있음)
 
 **의존:** 없음
 **예상 파일:** `next.config.ts`, 위 3개 파일(이름 변경)
@@ -66,14 +66,14 @@
 - 변경(BUILD): 처음엔 `src/lib/local-only.ts` 상수로 만들었으나 운영 번들에 링크 코드가 남아(Turbopack 모듈 간 상수 미접기) 사용 지점 직접 쓰기로 바꾸고 파일을 지웠다. 이유는 page.tsx 교적부 버튼 위 주석
 
 **완료 기준:**
-- [ ] dev에서 세 진입로가 지금처럼 보이고 이동한다
+- [x] dev에서 세 진입로가 지금처럼 보이고 이동한다
 - [x] 운영 빌드 정적 번들(`.next/static`)에 `"/registry"`·`"/teachers"` 문자열이 없다
 - [x] 버튼 줄 레이아웃이 깨지지 않는다(빈 래퍼·구분선이 남지 않음) — 코드 확인: 교적부는 출석현황·생일축하와 같은 묶음 안 마지막 항목, 교사 현황은 flex-wrap 줄의 한 항목이라 빠져도 빈 래퍼가 없다. 화면 확인은 VERIFY
 
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run build`
-- [ ] `grep -rl '"/registry"\|"/teachers"' .next/static` 결과 없음
-- [ ] 수동 확인: dev에서 `/` 헤더(1280px)·모바일 메뉴(360px), `/members` 버튼 줄
+- [x] `npx tsc --noEmit`, `npm run build`
+- [x] `grep -rl '"/registry"\|"/teachers"' .next/static` 결과 없음
+- [x] 수동 확인: dev에서 `/` 헤더(1280px)·모바일 메뉴(360px), `/members` 버튼 줄 — Playwright 스크립트(가짜 응답)로 확인, 버튼 클릭 시 /registry·/teachers 이동
 
 **의존:** 작업 1
 **예상 파일:** `src/app/page.tsx`, `src/app/members/page.tsx`
@@ -83,14 +83,14 @@
 **설명:** `src/app/guide/page.tsx`에서 NAV `members` children의 `members-teachers` 항목, `<GuideSubSection id="members-teachers">` 블록, 총무팀용 카드 desc의 `교사 현황 ·`을 `process.env.NODE_ENV === "development"` 조건(사용 지점에 직접)으로 바꾼다. 파일 상단 주석도 맞춘다. 캡처 파일·`shots.json`은 그대로(spec 비목표).
 
 **완료 기준:**
-- [ ] dev의 `/guide`에서 목차·작은 주제·카드 문구가 지금과 같다
+- [x] dev의 `/guide`에서 목차·작은 주제·카드 문구가 지금과 같다
 - [x] 운영 빌드 번들에 `교사 현황 보기` 문구가 없다
-- [ ] `/guide#members-teachers`로 들어와도 오류 없이 열린다(운영은 무시, dev는 펼침)
+- [x] `/guide#members-teachers`로 들어와도 오류 없이 열린다(운영은 무시, dev는 펼침)
 
 **검증:**
-- [ ] `npm run test:e2e` (guide.spec.ts — 공유·앵커 검사가 dev에서 계속 통과)
-- [ ] `grep -rl '교사 현황 보기' .next/static` 결과 없음
-- [ ] 수동 확인: dev `/guide` 학생 관리 절 목차
+- [x] `npm run test:e2e` (guide.spec.ts — 공유·앵커 검사가 dev에서 계속 통과)
+- [x] `grep -rl '교사 현황 보기' .next/static` 결과 없음
+- [x] 수동 확인: dev `/guide` 학생 관리 절 목차
 
 **의존:** 작업 2(같은 조건 쓰는 방식)
 **예상 파일:** `src/app/guide/page.tsx`

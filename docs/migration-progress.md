@@ -257,7 +257,8 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 라우트 제거 — `next.config.ts`가 개발 서버 phase에서만 `local.tsx`/`local.ts` 인식, `/registry`·`/teachers`·`/api/stats/rates`를 `*.local.*`로 이름 변경. 운영 빌드 라우트 목록에서 세 경로 빠짐, 개발 서버에서 200
   - [x] 진입로 숨기기 — 메인 교적부 버튼·모바일 메뉴 항목, `/members` 교사 현황 버튼, 사용 안내 `교사 현황 보기`(목차·작은 주제·총무팀 카드 문구)를 `process.env.NODE_ENV === "development"`로 감쌈. 공용 상수는 Turbopack이 접지 않아 사용 지점에 직접 씀
   - [x] 검증(BUILD 중): E2E 26개·tsc·build 통과, 운영 정적 번들·미리 렌더된 `/guide` HTML에 `"/registry"`·`"/teachers"`·교적부·교사 현황 문자열 0건
-  - [ ] VERIFY·REVIEW·SHIP
+  - [x] VERIFY(2026-12-04, `737ec44`): tsc·E2E 26개·verify-notes-lib·build 통과, 운영 빌드에서 세 주소 404·진입로 없음, 개발 서버에서 버튼·안내·게이트 그대로(가짜 응답, 실시트 미접속) — `verify.md`
+  - [ ] REVIEW·SHIP
   - [ ] 배포 후: 운영에서 세 주소 404, 메인·`/members`·`/guide`에 진입로 없음 확인. Vercel `REGISTRY_PASSWORD`는 지워도 됨(선택)
   - 결정 근거는 `docs/context-notes.md`의 "교적부·교사 현황을 개발 서버 전용으로" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
