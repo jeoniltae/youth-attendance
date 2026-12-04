@@ -1,6 +1,6 @@
 "use client";
-// 사용 안내 페이지 — 출석 체크·확인, 출석현황, 생일자, 말씀노트, 학생 관리(등록·교사 현황) 사용법을 캡처와 함께 안내
-// 교사 현황은 개발 서버 전용 화면이라 그 안내도 개발 서버에서만 보인다 — 조건을 상수로 빼면 운영 번들에 문구가 남아 사용 지점에 직접 쓴다
+// 사용 안내 페이지 — 출석 체크·확인, 출석현황, 생일자, 말씀노트, 학생 관리(등록·고치기·지우기·시상 명단) 사용법을 캡처와 함께 안내
+// 교사 현황 보기는 개발 서버에서만 보인다(화면이 개발 서버 전용) — 조건을 상수로 빼면 운영 번들에 문구가 남아 사용 지점에 직접 쓴다
 //
 // 캡처는 guide/ 작업 폴더에서 가짜 데이터로 만들어 public/guide/로 복사한 완성본만 쓴다(guide/README.md).
 // 교사용(session) 게이트 뒤에 두고, 게이트 통과 전에는 본문을 아예 그리지 않는다(CLAUDE.md 인증 구조 ⚠️).
@@ -47,6 +47,8 @@ const PARENT: Record<string, string> = Object.fromEntries(
   NAV.flatMap((n) => (n.children ?? []).map((c) => [c.id, n.id])),
 );
 const KNOWN_IDS = new Set([...SECTION_IDS, ...Object.keys(PARENT)]);
+// 운영에서 빠진 항목 → 부모 절. 이미 공유된 링크(/guide#members-teachers)가 맨 위에서 아무 반응 없이 열리지 않게
+const RETIRED_IDS: Record<string, string> = { "members-teachers": "members" };
 // 작은 주제가 있는 절 id → 첫 작은 주제 id (내비·카드로 그 절에 가면 첫 주제까지 펼쳐 바로 읽을 수 있게)
 const FIRST_CHILD: Record<string, string> = Object.fromEntries(
   NAV.filter((n) => n.children?.length).map((n) => [n.id, n.children![0].id]),
@@ -164,8 +166,9 @@ function GuideContent() {
   // 주소 앵커(/guide#members-delete 등)로 들어오거나 앵커가 바뀌면 그 절을 펼친다
   useEffect(() => {
     const fromHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (KNOWN_IDS.has(id)) goTo(id);
+      const hash = decodeURIComponent(window.location.hash.slice(1));
+      const id = KNOWN_IDS.has(hash) ? hash : RETIRED_IDS[hash];
+      if (id) goTo(id);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
