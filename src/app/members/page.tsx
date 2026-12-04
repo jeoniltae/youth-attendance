@@ -304,13 +304,16 @@ export default function MembersPage() {
                 <UserPlus className="size-3.5" />
                 새친구<span className="hidden sm:inline"> 등록</span>
               </button>
-              <Link
-                href="/teachers"
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
-              >
-                <Users className="size-3.5" />
-                교사 현황
-              </Link>
+              {/* 교사 현황은 개발 서버 전용 — 조건을 직접 써야 운영 번들에서 링크가 빠진다(src/app/page.tsx 교적부 버튼 주석 참고) */}
+              {process.env.NODE_ENV === "development" && (
+                <Link
+                  href="/teachers"
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
+                >
+                  <Users className="size-3.5" />
+                  교사 현황
+                </Link>
+              )}
               <Link
                 href="/notes/summary"
                 className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"

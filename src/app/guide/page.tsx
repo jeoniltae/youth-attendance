@@ -1,5 +1,6 @@
 "use client";
-// 사용 안내 페이지 — 출석 체크·확인, 출석현황, 생일자, 말씀노트, 학생 관리(등록·교사 현황) 사용법을 캡처와 함께 안내
+// 사용 안내 페이지 — 출석 체크·확인, 출석현황, 생일자, 말씀노트, 학생 관리(등록·고치기·지우기·시상 명단) 사용법을 캡처와 함께 안내
+// 교사 현황 보기는 개발 서버에서만 보인다(화면이 개발 서버 전용) — 조건을 상수로 빼면 운영 번들에 문구가 남아 사용 지점에 직접 쓴다
 //
 // 캡처는 guide/ 작업 폴더에서 가짜 데이터로 만들어 public/guide/로 복사한 완성본만 쓴다(guide/README.md).
 // 교사용(session) 게이트 뒤에 두고, 게이트 통과 전에는 본문을 아예 그리지 않는다(CLAUDE.md 인증 구조 ⚠️).
@@ -33,7 +34,7 @@ const NAV: GuideNavItem[] = [
       { id: "members-edit", label: "정보 고치기" },
       { id: "members-attendance", label: "지난 출석 고치기" },
       { id: "members-delete", label: "지우기" },
-      { id: "members-teachers", label: "교사 현황 보기" },
+      ...(process.env.NODE_ENV === "development" ? [{ id: "members-teachers", label: "교사 현황 보기" }] : []),
       { id: "members-notes", label: "말씀노트 시상 명단" },
     ],
   },
@@ -46,6 +47,8 @@ const PARENT: Record<string, string> = Object.fromEntries(
   NAV.flatMap((n) => (n.children ?? []).map((c) => [c.id, n.id])),
 );
 const KNOWN_IDS = new Set([...SECTION_IDS, ...Object.keys(PARENT)]);
+// 운영에서 빠진 항목 → 부모 절. 이미 공유된 링크(/guide#members-teachers)가 맨 위에서 아무 반응 없이 열리지 않게
+const RETIRED_IDS: Record<string, string> = { "members-teachers": "members" };
 // 작은 주제가 있는 절 id → 첫 작은 주제 id (내비·카드로 그 절에 가면 첫 주제까지 펼쳐 바로 읽을 수 있게)
 const FIRST_CHILD: Record<string, string> = Object.fromEntries(
   NAV.filter((n) => n.children?.length).map((n) => [n.id, n.children![0].id]),
@@ -55,7 +58,7 @@ const FIRST_CHILD: Record<string, string> = Object.fromEntries(
 const AUDIENCES = [
   { tag: "학생용", title: "출석 체크", desc: "주일에 내 이름 카드 누르기", open: ["check"] },
   { tag: "교사용", title: "출석 확인·현황", desc: "우리 반 확인 · 출석현황 · 생일자 · 말씀노트", open: ["confirm", "history", "birthday", "notes"] },
-  { tag: "총무팀용", title: "학생 관리", desc: "등록 · 고치기 · 지난 출석 · 교사 현황 · 말씀노트 시상", open: ["members"] },
+  { tag: "총무팀용", title: "학생 관리", desc: process.env.NODE_ENV === "development" ? "등록 · 고치기 · 지난 출석 · 교사 현황 · 말씀노트 시상" : "등록 · 고치기 · 지난 출석 · 말씀노트 시상", open: ["members"] },
 ];
 
 const FAQ: FaqItem[] = [
@@ -163,8 +166,9 @@ function GuideContent() {
   // 주소 앵커(/guide#members-delete 등)로 들어오거나 앵커가 바뀌면 그 절을 펼친다
   useEffect(() => {
     const fromHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (KNOWN_IDS.has(id)) goTo(id);
+      const hash = decodeURIComponent(window.location.hash.slice(1));
+      const id = KNOWN_IDS.has(hash) ? hash : RETIRED_IDS[hash];
+      if (id) goTo(id);
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);
@@ -605,43 +609,45 @@ function GuideContent() {
               </GuideSteps>
             </GuideSubSection>
 
-            <GuideSubSection id="members-teachers" title="교사 현황 보기">
-              <GuideSteps>
-                <GuideStep
-                  n={1}
-                  shot="70-teachers-entry"
-                  alt="학생·교사 관리 화면 위쪽. 교사 현황 버튼에 빨간 네모가 있다."
-                  title={<>학생 관리 화면에서 <em>교사 현황</em>을 누르세요</>}
-                >
-                  <p className="hint">학생 관리에 들어갈 때 넣은 관리자 비밀번호로 그대로 열려요.</p>
-                </GuideStep>
-                <GuideStep
-                  n={2}
-                  shot="71-teachers-top"
-                  alt="교사 현황 화면 위쪽. 오전반·오후반 버튼, 팀 버튼 줄, 이름 검색 칸에 빨간 네모가 있다."
-                  title={<><em>반·팀</em>을 고르거나 <em>이름</em>으로 찾으세요</>}
-                >
-                  <p>① 오전반·오후반 ② 팀(총무팀·예배지원팀·학년 교사·새친구반) ③ 이름 검색</p>
-                  <p className="hint">표 맨 위 제목(이름·팀 등)을 누르면 그 순서로 정렬돼요. 팀 버튼은 옆으로 밀어서 더 볼 수 있어요.</p>
-                </GuideStep>
-                <GuideStep
-                  n={3}
-                  shot="72-teachers-phone"
-                  alt="이름 검색 칸에 김철수를 넣어 한 줄만 남았다. 초록색 연락처에 빨간 네모가 있다."
-                  title={<>초록색 <em>연락처</em>를 누르면 바로 전화가 걸려요</>}
-                >
-                  <p>① 이름을 넣으면 그 선생님만 남아요. ② 휴대폰에서 연락처를 누르면 전화 앱이 열려요.</p>
-                </GuideStep>
-                <GuideStep
-                  n={4}
-                  shot="73-teachers-rate"
-                  alt="표를 옆으로 민 모습. 출석률(1년기준) 칸에 색 막대와 퍼센트가 보인다."
-                  title={<>표를 옆으로 밀면 <em>출석률(1년 기준)</em>이 보여요</>}
-                >
-                  <p>최근 1년 동안 예배가 있었던 날 중 몇 번 왔는지예요. 막대 색은 초록(80% 이상)·노랑(50% 이상)·빨강(그 아래)이에요.</p>
-                </GuideStep>
-              </GuideSteps>
-            </GuideSubSection>
+            {process.env.NODE_ENV === "development" && (
+              <GuideSubSection id="members-teachers" title="교사 현황 보기">
+                <GuideSteps>
+                  <GuideStep
+                    n={1}
+                    shot="70-teachers-entry"
+                    alt="학생·교사 관리 화면 위쪽. 교사 현황 버튼에 빨간 네모가 있다."
+                    title={<>학생 관리 화면에서 <em>교사 현황</em>을 누르세요</>}
+                  >
+                    <p className="hint">학생 관리에 들어갈 때 넣은 관리자 비밀번호로 그대로 열려요.</p>
+                  </GuideStep>
+                  <GuideStep
+                    n={2}
+                    shot="71-teachers-top"
+                    alt="교사 현황 화면 위쪽. 오전반·오후반 버튼, 팀 버튼 줄, 이름 검색 칸에 빨간 네모가 있다."
+                    title={<><em>반·팀</em>을 고르거나 <em>이름</em>으로 찾으세요</>}
+                  >
+                    <p>① 오전반·오후반 ② 팀(총무팀·예배지원팀·학년 교사·새친구반) ③ 이름 검색</p>
+                    <p className="hint">표 맨 위 제목(이름·팀 등)을 누르면 그 순서로 정렬돼요. 팀 버튼은 옆으로 밀어서 더 볼 수 있어요.</p>
+                  </GuideStep>
+                  <GuideStep
+                    n={3}
+                    shot="72-teachers-phone"
+                    alt="이름 검색 칸에 김철수를 넣어 한 줄만 남았다. 초록색 연락처에 빨간 네모가 있다."
+                    title={<>초록색 <em>연락처</em>를 누르면 바로 전화가 걸려요</>}
+                  >
+                    <p>① 이름을 넣으면 그 선생님만 남아요. ② 휴대폰에서 연락처를 누르면 전화 앱이 열려요.</p>
+                  </GuideStep>
+                  <GuideStep
+                    n={4}
+                    shot="73-teachers-rate"
+                    alt="표를 옆으로 민 모습. 출석률(1년기준) 칸에 색 막대와 퍼센트가 보인다."
+                    title={<>표를 옆으로 밀면 <em>출석률(1년 기준)</em>이 보여요</>}
+                  >
+                    <p>최근 1년 동안 예배가 있었던 날 중 몇 번 왔는지예요. 막대 색은 초록(80% 이상)·노랑(50% 이상)·빨강(그 아래)이에요.</p>
+                  </GuideStep>
+                </GuideSteps>
+              </GuideSubSection>
+            )}
 
             <GuideSubSection id="members-notes" title="말씀노트 시상 명단">
               <GuideSteps>
