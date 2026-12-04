@@ -318,7 +318,7 @@ POST /api/auth { password, role }                    → role별(session/admin) 
 src/
 ├── app/
 │   ├── page.tsx                        ✅ 출석체크 메인 (헤더 `사용 안내` 버튼·모바일 메뉴 항목 → /guide). 교적부 버튼·메뉴 항목은 개발 서버에서만
-│   ├── guide/page.tsx                  ✅ 사용 안내 — session 게이트(통과 전 본문 렌더 안 함). 본문·FAQ는 이 파일에 직접, 캡처는 public/guide/. 절은 모두 접힌 채 시작 — 대상별 카드·고정 내비·주소 앵커(#id)가 펼침 상태(Set)를 바꾸고 렌더 후 스크롤. 이동(goTo)·머리 버튼으로 펼칠 때 `history.replaceState`로 주소창 #도 갱신(접을 때는 그대로). `교사 현황 보기` 작은 주제·목차 항목·총무팀 카드 문구는 개발 서버에서만
+│   ├── guide/page.tsx                  ✅ 사용 안내 — session 게이트(통과 전 본문 렌더 안 함). 본문·FAQ는 이 파일에 직접, 캡처는 public/guide/. 절은 모두 접힌 채 시작 — 대상별 카드·고정 내비·주소 앵커(#id)가 펼침 상태(Set)를 바꾸고 렌더 후 스크롤. 이동(goTo)·머리 버튼으로 펼칠 때 `history.replaceState`로 주소창 #도 갱신(접을 때는 그대로). `교사 현황 보기` 작은 주제·목차 항목·총무팀 카드 문구는 개발 서버에서만(운영에서 그 주소 `#members-teachers`는 `RETIRED_IDS`로 학생 관리 절을 연다)
 │   ├── guide/layout.tsx                ✅ /guide 링크 미리보기 metadata(페이지가 클라이언트라 여기서). openGraph는 얕게 합쳐져 루트 값을 통째로 덮으므로 이미지·사이트명도 다시 적음
 │   ├── history/page.tsx                ✅ 출석 현황 (1주 기본 / 기간 모드 — weeks=1이 곧 1주 모드라 렌더 경로는 하나)
 │   ├── members/page.tsx                ✅ 교적 관리 (관리자) — Google Sheets 실연동, 비밀번호 게이트. 교사 현황 버튼은 개발 서버에서만
@@ -447,7 +447,7 @@ src/
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
 tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
-next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다
+next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 
 guide/                                  ✅ 사용 안내 캡처 작업 폴더(배포·앱 참조 없음) — 실행 방법은 guide/README.md
