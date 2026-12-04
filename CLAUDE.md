@@ -70,8 +70,15 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
   열람)·`/notes/summary`(말씀노트 시상 명단) 진입 시 별도 비밀번호(`ADMIN_PASSWORD`)를 요구합니다. `admin_token`으로 별도 저장되어
   교사용 인증과 섞이지 않습니다.
 - **세 게이트는 서로 독립입니다.** 관리자라고 교적부가 자동으로 열리지 않고, 교사용을 통과해도
-  교적부는 다시 물어봅니다(의도된 동작). 메인 화면의 교적부 버튼은 진입로 확보를 위해 모두에게
+  교적부는 다시 물어봅니다(의도된 동작). 메인 화면의 교적부 버튼은 (개발 서버에서) 모두에게
   보이며, 권한이 없으면 모달에서 막힙니다.
+- ⚠️ **교적부(`/registry`)·교사 현황(`/teachers`)은 개발 서버(`npm run dev`) 전용입니다.** 운영 빌드
+  (Vercel 운영·프리뷰, 로컬 `next build && next start` 포함)에는 라우트가 없어 404입니다. 파일 이름이
+  `page.local.tsx`이고 `next.config.ts`가 개발 서버일 때만 `local.tsx`/`local.ts` 확장자를 라우트로
+  인식합니다(`/api/stats/rates`도 같은 방식). 진입 버튼(메인 교적부·`/members` 교사 현황)과 사용 안내의
+  `교사 현황 보기`는 `process.env.NODE_ENV === "development"` 조건을 **사용 지점에 직접** 씁니다 — 공용
+  상수로 빼면 Turbopack이 모듈 간 상수를 접지 못해 링크 코드가 운영 번들에 남습니다. 게이트는 로컬에서도
+  지금처럼 동작하고, 데이터 API(`/api/students` 등)는 운영에 그대로 남습니다.
 - 세 게이트 모두 `POST /api/auth { password, role }`로 검증하고, `useAuthGate(role)` 훅 +
   `AuthGateModal` 컴포넌트를 공유합니다 (`src/hooks/useAuthGate.ts`,
   `src/components/common/AuthGateModal.tsx`, `src/components/common/PublicGate.tsx`).
@@ -223,9 +230,9 @@ interface AttendanceRecord {
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정) |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
-| `/registry` | `app/registry/page.tsx` | 교적부 — 교사용(session) 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담당교사 칩) |
-| `/teachers` | `app/teachers/page.tsx` | 교사 현황 — 관리자(admin) 전용 교사 명단 데이터 그리드 (교적부의 교사판: 세션/팀 탭 필터·이름 검색·정렬·sticky, 컬럼 번호·이름·팀·연락처·생년월일·주소·출석률(1년기준)·비고). `/members`에서 "교사 현황" 버튼으로 진입 |
-| `/guide` | `app/guide/page.tsx` | 사용 안내 — 교사용(session) 게이트. 출석 체크(학생)·출석 확인(교사)·출석현황·생일자·말씀노트 체크·학생 관리(등록·고치기·지난 출석·지우기·교사 현황·말씀노트 시상 명단)·자주 묻는 것을 휴대폰 캡처와 함께 안내 (교적부는 제외). 단계가 42개라 **절을 모두 접은 채 시작**하고, 맨 위 대상별 카드(학생용·교사용·총무팀용)·상단 고정 칩 줄(PC는 왼쪽 목차)·주소 앵커로 필요한 절만 펼친다. 절·작은 주제 머리의 공유 버튼으로 그 항목 링크(`/guide#id`)를 공유 시트(카톡 등)나 복사로 보내고, 이동하거나 펼치면 주소창 #도 바뀐다. 카톡 미리보기는 사용 안내 전용 제목·설명(항목별 카드는 불가 — #은 서버로 안 옴). 캡처는 받는 동안 스켈레톤. 메인 화면의 PC 헤더 `사용 안내` 버튼(768px 미만은 `?` 아이콘만)·모바일 메뉴 맨 아래 항목으로 진입. 캡처는 저장소 루트 `guide/`에서 가짜 데이터로 만들어 `public/guide/`에 복사한 완성본만 사용 |
+| `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교사용(session) 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담당교사 칩) |
+| `/teachers` | `app/teachers/page.local.tsx` | **개발 서버 전용(운영 404)**. 교사 현황 — 관리자(admin) 전용 교사 명단 데이터 그리드 (교적부의 교사판: 세션/팀 탭 필터·이름 검색·정렬·sticky, 컬럼 번호·이름·팀·연락처·생년월일·주소·출석률(1년기준)·비고). `/members`에서 "교사 현황" 버튼(개발 서버에서만 보임)으로 진입 |
+| `/guide` | `app/guide/page.tsx` | 사용 안내 — 교사용(session) 게이트. 출석 체크(학생)·출석 확인(교사)·출석현황·생일자·말씀노트 체크·학생 관리(등록·고치기·지난 출석·지우기·교사 현황(개발 서버에서만)·말씀노트 시상 명단)·자주 묻는 것을 휴대폰 캡처와 함께 안내 (교적부는 제외). 단계가 42개라 **절을 모두 접은 채 시작**하고, 맨 위 대상별 카드(학생용·교사용·총무팀용)·상단 고정 칩 줄(PC는 왼쪽 목차)·주소 앵커로 필요한 절만 펼친다. 절·작은 주제 머리의 공유 버튼으로 그 항목 링크(`/guide#id`)를 공유 시트(카톡 등)나 복사로 보내고, 이동하거나 펼치면 주소창 #도 바뀐다. 카톡 미리보기는 사용 안내 전용 제목·설명(항목별 카드는 불가 — #은 서버로 안 옴). 캡처는 받는 동안 스켈레톤. 메인 화면의 PC 헤더 `사용 안내` 버튼(768px 미만은 `?` 아이콘만)·모바일 메뉴 맨 아래 항목으로 진입. 캡처는 저장소 루트 `guide/`에서 가짜 데이터로 만들어 `public/guide/`에 복사한 완성본만 사용 |
 | `/notes/c/[token]` | `app/notes/c/[token]/page.tsx` | 말씀노트 체크 — 인증 없음(반별 비밀 토큰 링크, QR로 진입), `noindex`. 상단 고정 영역(반·진행 막대·날짜 칩) + 세로 명단. 기본 날짜는 최근 일요일이고 **지금 기수**의 지난 일요일을 가로 스크롤 칩으로 고른다(새 기수 시작 후 21일 동안은 지난 기수 날짜도 표시, 서버 검증과 같은 함수). 그날 결석한 학생은 흐리게 `결석` 표시(체크는 가능). 카드 토글은 Optimistic + 롤백, 30초 polling |
 | `/notes/summary` | `app/notes/summary/page.tsx` | 말씀노트 시상 — 관리자(admin) 게이트. `/members`의 `말씀노트` 버튼으로 진입. 기간 드롭다운(올해 3개)·점수판·세션 탭·횟수순 카드 행 + `시상 기준 12회` 구분선. `시상 명단 복사`는 세션 탭 안의 12회 이상만 탭 구분 텍스트로 복사(성공 표시 2초). 기준선 아래는 20명씩 `더 보기`(기간·탭을 바꾸면 처음으로). 점수판은 RollingNumber + 로딩 스켈레톤, 세션 탭은 요청 없이 거르기만 해 스켈레톤 대신 목록 rise-in. 모바일 행은 두 줄 격자(sm 이상 한 줄). 표·컬럼 정렬 없음(순서 고정) |
 
@@ -290,6 +297,7 @@ GET  /api/birthdays?session=오전                     → 세션별 학생·교
 GET  /api/stats?session=오전                         → 최근 1년 학년별·교사별 출석률 통계
 GET  /api/stats/member?id=&session=오전              → 개인(학생/교사) 최근 3개월·1년 출석일수/예배일수
 GET  /api/stats/rates                                → { total1y, rates, firstHalf, secondHalf }
+                                                       (개발 서버 전용 — route.local.ts라 운영 빌드에 없음)
                                                        (교적부·교사 현황의 "출석률(1년기준)" + 교적부의
                                                         "상반기/하반기" 컬럼용. 세션 무관, Attendance 1회
                                                         읽기로 세 집계를 한 번에 계산. 분모는 서로 달라서
@@ -309,14 +317,14 @@ POST /api/auth { password, role }                    → role별(session/admin) 
 ```
 src/
 ├── app/
-│   ├── page.tsx                        ✅ 출석체크 메인 (헤더 `사용 안내` 버튼·모바일 메뉴 항목 → /guide)
-│   ├── guide/page.tsx                  ✅ 사용 안내 — session 게이트(통과 전 본문 렌더 안 함). 본문·FAQ는 이 파일에 직접, 캡처는 public/guide/. 절은 모두 접힌 채 시작 — 대상별 카드·고정 내비·주소 앵커(#id)가 펼침 상태(Set)를 바꾸고 렌더 후 스크롤. 이동(goTo)·머리 버튼으로 펼칠 때 `history.replaceState`로 주소창 #도 갱신(접을 때는 그대로)
+│   ├── page.tsx                        ✅ 출석체크 메인 (헤더 `사용 안내` 버튼·모바일 메뉴 항목 → /guide). 교적부 버튼·메뉴 항목은 개발 서버에서만
+│   ├── guide/page.tsx                  ✅ 사용 안내 — session 게이트(통과 전 본문 렌더 안 함). 본문·FAQ는 이 파일에 직접, 캡처는 public/guide/. 절은 모두 접힌 채 시작 — 대상별 카드·고정 내비·주소 앵커(#id)가 펼침 상태(Set)를 바꾸고 렌더 후 스크롤. 이동(goTo)·머리 버튼으로 펼칠 때 `history.replaceState`로 주소창 #도 갱신(접을 때는 그대로). `교사 현황 보기` 작은 주제·목차 항목·총무팀 카드 문구는 개발 서버에서만
 │   ├── guide/layout.tsx                ✅ /guide 링크 미리보기 metadata(페이지가 클라이언트라 여기서). openGraph는 얕게 합쳐져 루트 값을 통째로 덮으므로 이미지·사이트명도 다시 적음
 │   ├── history/page.tsx                ✅ 출석 현황 (1주 기본 / 기간 모드 — weeks=1이 곧 1주 모드라 렌더 경로는 하나)
-│   ├── members/page.tsx                ✅ 교적 관리 (관리자) — Google Sheets 실연동, 비밀번호 게이트
+│   ├── members/page.tsx                ✅ 교적 관리 (관리자) — Google Sheets 실연동, 비밀번호 게이트. 교사 현황 버튼은 개발 서버에서만
 │   ├── birthday/page.tsx               ✅ 생일자 조회
-│   ├── registry/page.tsx               ✅ 교적부 (열람 전용 학생 명단 그리드) — **registry 게이트**(교역자·부장집사 전용, 공개 3화면과 다른 비밀번호)
-│   ├── teachers/page.tsx               ✅ 교사 현황 (관리자 열람 전용 교사 명단 그리드) — admin 게이트
+│   ├── registry/page.local.tsx         ✅ **개발 서버 전용** 교적부 (열람 전용 학생 명단 그리드) — **registry 게이트**(교역자·부장집사 전용, 공개 3화면과 다른 비밀번호)
+│   ├── teachers/page.local.tsx         ✅ **개발 서버 전용** 교사 현황 (관리자 열람 전용 교사 명단 그리드) — admin 게이트
 │   ├── notes/
 │   │   ├── c/[token]/page.tsx          ✅ 말씀노트 체크 — 인증 없음(토큰 링크). noindex 때문에 서버 컴포넌트, 본체는 ClassNotesScreen
 │   │   └── summary/page.tsx            ✅ 말씀노트 시상 — admin 게이트. 인증 전에는 NotesSummaryList를 마운트하지 않아 데이터 훅도 돌지 않는다
@@ -338,7 +346,7 @@ src/
 │       ├── stats/
 │       │   ├── route.ts                ✅ 1년 출석 통계(GET) — 학년별·교사별 집계
 │       │   ├── member/route.ts         ✅ 개인 출석 통계(GET) — 최근 3개월/1년 (학생·교사 폼)
-│       │   └── rates/route.ts          ✅ 전 인원 출석 집계 일괄 계산(GET) — 1년 출석률(id→%) + 올해 상/하반기 출석 횟수. 분자는 셋 다 같은 규칙(하루 1회, 날짜 Set)이지만 **분모가 다르다** — 1년은 실제 예배일 수, 반기는 countSundays()로 센 일요일 수(고정)
+│       │   └── rates/route.local.ts    ✅ **개발 서버 전용** 전 인원 출석 집계 일괄 계산(GET) — 1년 출석률(id→%) + 올해 상/하반기 출석 횟수. 분자는 셋 다 같은 규칙(하루 1회, 날짜 Set)이지만 **분모가 다르다** — 1년은 실제 예배일 수, 반기는 countSundays()로 센 일요일 수(고정)
 │       ├── students/
 │       │   ├── route.ts                ✅ 학생 목록 조회(GET) / 신규 등록(POST)
 │       │   └── [id]/route.ts           ✅ 학생 수정(PUT) / 삭제(DELETE)
@@ -439,6 +447,7 @@ src/
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
 tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
+next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 
 guide/                                  ✅ 사용 안내 캡처 작업 폴더(배포·앱 참조 없음) — 실행 방법은 guide/README.md
@@ -475,6 +484,7 @@ ADMIN_PASSWORD=
 SESSION_PASSWORD=
 
 # 교역자용 비밀번호 (/registry 교적부 게이트 — 교역자·부장집사 전용)
+# 교적부는 개발 서버 전용이라 로컬 .env.local에만 있으면 된다 (운영 Vercel에는 없어도 됨)
 # 누락 시 /api/auth가 500을 반환해 교적부가 열리지 않는다
 REGISTRY_PASSWORD=
 

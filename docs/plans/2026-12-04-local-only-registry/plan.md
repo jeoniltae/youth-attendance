@@ -33,7 +33,7 @@
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 문서
-- [ ] 작업 4: 문서 갱신
+- [x] 작업 4: 문서 갱신
 
 ### 체크포인트: 완료
 - [ ] spec 성공 기준 5개 충족
@@ -103,11 +103,11 @@
 - `docs/migration-progress.md` — 완료 항목
 
 **완료 기준:**
-- [ ] CLAUDE.md에 `/registry`·`/teachers`·`/api/stats/rates`가 운영에 없다는 표기가 화면 표·폴더 구조·API 표에 모두 있다
-- [ ] context-notes에 판단 근거 섹션과 목차 항목이 있다
+- [x] CLAUDE.md에 `/registry`·`/teachers`·`/api/stats/rates`가 운영에 없다는 표기가 화면 표·폴더 구조·API 표에 모두 있다 (+ 인증 구조 ⚠️ 항목·환경변수 주석)
+- [x] context-notes에 판단 근거 섹션과 목차 항목이 있다
 
 **검증:**
-- [ ] 수동 확인: `grep -n "registry\|teachers\|stats/rates" CLAUDE.md`로 빠진 곳 확인
+- [x] 수동 확인: `grep -n "registry\|teachers\|stats/rates" CLAUDE.md`로 빠진 곳 확인
 
 **의존:** 작업 1~3
 **예상 파일:** `CLAUDE.md`, `docs/context-notes.md`, `docs/migration-progress.md`

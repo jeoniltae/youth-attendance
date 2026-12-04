@@ -253,6 +253,13 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 4단계 공유 문구 다듬기(2026-11-14) — 📖 머리말·✅ 제목·절 설명(작은 주제는 없음)·빈 줄·🔒 비밀번호 안내·👉 링크. 카톡에서 줄이 붙어 보이던 것을 이모지·빈 줄로 구분. tsc·E2E 26개·build 통과, 리뷰 스킬·deploy-gate는 사용자 결정으로 생략(문구만 변경) — plan.md 4단계
   - [ ] 배포 후: 실제 휴대폰 카톡 말풍선에서 새 문구 줄 구분 확인(이미 공유된 적 있는 주소면 카카오 공유 디버거에서 캐시 삭제)
   - 결정 근거는 `docs/context-notes.md`의 "사용 안내 항목 공유와 캡처 스켈레톤" 섹션 참조
+- [ ] 교적부·교사 현황 개발 서버 전용 — 2026-12-04 진행 중 (spec·plan은 `docs/plans/2026-12-04-local-only-registry/`)
+  - [x] 라우트 제거 — `next.config.ts`가 개발 서버 phase에서만 `local.tsx`/`local.ts` 인식, `/registry`·`/teachers`·`/api/stats/rates`를 `*.local.*`로 이름 변경. 운영 빌드 라우트 목록에서 세 경로 빠짐, 개발 서버에서 200
+  - [x] 진입로 숨기기 — 메인 교적부 버튼·모바일 메뉴 항목, `/members` 교사 현황 버튼, 사용 안내 `교사 현황 보기`(목차·작은 주제·총무팀 카드 문구)를 `process.env.NODE_ENV === "development"`로 감쌈. 공용 상수는 Turbopack이 접지 않아 사용 지점에 직접 씀
+  - [x] 검증(BUILD 중): E2E 26개·tsc·build 통과, 운영 정적 번들·미리 렌더된 `/guide` HTML에 `"/registry"`·`"/teachers"`·교적부·교사 현황 문자열 0건
+  - [ ] VERIFY·REVIEW·SHIP
+  - [ ] 배포 후: 운영에서 세 주소 404, 메인·`/members`·`/guide`에 진입로 없음 확인. Vercel `REGISTRY_PASSWORD`는 지워도 됨(선택)
+  - 결정 근거는 `docs/context-notes.md`의 "교적부·교사 현황을 개발 서버 전용으로" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인
   - [x] 반별 비밀 토큰 링크 — `NOTES_QR_SECRET`, `src/lib/notes-token.ts`, `scripts/print-notes-qr-urls.mjs`(출력은 커밋 금지)
