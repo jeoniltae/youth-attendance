@@ -9,8 +9,8 @@
 ## 설계 결정
 - **라우트 제거는 `pageExtensions` + `.local.tsx`** — Next 16.2.4 `createValidFileMatcher`(node_modules/next/dist/server/lib/find-page-file.js)의 판정식이 `(^page|/page)\.(확장자 목록)$`이라, 운영 목록이 `tsx`/`ts`뿐이면 `page.local.tsx`는 라우트가 아니다. 개발 서버에서만 `local.tsx`/`local.ts`를 목록에 더한다
 - **config는 phase로 판정** — `next.config.ts`를 `(phase) => config` 함수로 바꾸고 `PHASE_DEVELOPMENT_SERVER`(next/constants)일 때만 local 확장자를 넣는다. E2E(`next dev -p 3200`)·캡처 서버(`next dev -p 3100`)도 개발 서버라 그대로 동작한다
-- **화면 분기는 `LOCAL_ONLY` 상수** — `src/lib/local-only.ts`에 `export const LOCAL_ONLY = process.env.NODE_ENV === "development"`. 클라이언트 번들에서 빌드 때 값이 박혀 운영 번들에서 분기가 빠진다. `next dev`에서 phase와 NODE_ENV는 항상 함께 개발값이다
-- 사용 안내는 NAV `members-teachers` 항목을 `LOCAL_ONLY`일 때만 넣는다 → 운영에서는 `KNOWN_IDS`에서도 빠져 `#members-teachers`가 무시된다(page.tsx:167 기존 처리)
+- **화면 분기는 사용 지점에 `process.env.NODE_ENV === "development"`를 직접 쓴다** (BUILD 중 변경, 사용자 결정) — 처음 계획은 `src/lib/local-only.ts`의 `LOCAL_ONLY` 상수였으나, Turbopack이 다른 모듈에서 가져온 상수를 접지 않아 값은 `false`인데도 `href:"/registry"` 코드가 운영 번들에 죽은 코드로 남았다. 그 자리에 직접 쓰면 빌드가 접어 분기째 빠진다. `next dev`에서 phase와 NODE_ENV는 항상 함께 개발값이다
+- 사용 안내는 NAV `members-teachers` 항목을 개발 서버일 때만 넣는다 → 운영에서는 `KNOWN_IDS`에서도 빠져 `#members-teachers`가 무시된다(page.tsx:167 기존 처리)
 - 컴포넌트(`src/components/registry/`)·`getAttendanceRates`·게이트 코드는 건드리지 않는다(spec 비목표)
 
 ## 작업 목록
@@ -24,7 +24,7 @@
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 진입로 숨기기
-- [ ] 작업 2: 진입 버튼을 개발 서버에서만 표시
+- [x] 작업 2: 진입 버튼을 개발 서버에서만 표시
 - [ ] 작업 3: 사용 안내 `교사 현황 보기`를 개발 서버에서만 표시
 
 ### 체크포인트: 진입로
@@ -62,12 +62,13 @@
 **규모:** S
 
 #### 작업 2: 진입 버튼을 개발 서버에서만 표시
-**설명:** `src/lib/local-only.ts`(상단 한국어 한 줄 주석)를 만들고, 메인 헤더 `교적부` 링크(page.tsx:170), 모바일 메뉴 `registry` 항목(page.tsx:220-227), `/members` `교사 현황` 링크(members/page.tsx:307)를 `LOCAL_ONLY`일 때만 그린다. 모바일 메뉴는 items 배열에서 조건부로 빼는 방식(`...(LOCAL_ONLY ? [항목] : [])`).
+**설명:** 메인 헤더 `교적부` 링크(page.tsx:170), 모바일 메뉴 `registry` 항목(page.tsx:220-227), `/members` `교사 현황` 링크(members/page.tsx:307)를 `process.env.NODE_ENV === "development"`일 때만 그린다. 모바일 메뉴는 items 배열에서 조건부로 빼는 방식(`...(조건 ? [항목] : [])`).
+- 변경(BUILD): 처음엔 `src/lib/local-only.ts` 상수로 만들었으나 운영 번들에 링크 코드가 남아(Turbopack 모듈 간 상수 미접기) 사용 지점 직접 쓰기로 바꾸고 파일을 지웠다. 이유는 page.tsx 교적부 버튼 위 주석
 
 **완료 기준:**
 - [ ] dev에서 세 진입로가 지금처럼 보이고 이동한다
-- [ ] 운영 빌드 정적 번들(`.next/static`)에 `"/registry"`·`"/teachers"` 문자열이 없다
-- [ ] 버튼 줄 레이아웃이 깨지지 않는다(빈 래퍼·구분선이 남지 않음)
+- [x] 운영 빌드 정적 번들(`.next/static`)에 `"/registry"`·`"/teachers"` 문자열이 없다
+- [x] 버튼 줄 레이아웃이 깨지지 않는다(빈 래퍼·구분선이 남지 않음) — 코드 확인: 교적부는 출석현황·생일축하와 같은 묶음 안 마지막 항목, 교사 현황은 flex-wrap 줄의 한 항목이라 빠져도 빈 래퍼가 없다. 화면 확인은 VERIFY
 
 **검증:**
 - [ ] `npx tsc --noEmit`, `npm run build`
@@ -75,11 +76,11 @@
 - [ ] 수동 확인: dev에서 `/` 헤더(1280px)·모바일 메뉴(360px), `/members` 버튼 줄
 
 **의존:** 작업 1
-**예상 파일:** `src/lib/local-only.ts`(신규), `src/app/page.tsx`, `src/app/members/page.tsx`
+**예상 파일:** `src/app/page.tsx`, `src/app/members/page.tsx`
 **규모:** S
 
 #### 작업 3: 사용 안내 `교사 현황 보기`를 개발 서버에서만 표시
-**설명:** `src/app/guide/page.tsx`에서 NAV `members` children의 `members-teachers` 항목, `<GuideSubSection id="members-teachers">` 블록, 총무팀용 카드 desc의 `교사 현황 ·`을 `LOCAL_ONLY` 조건으로 바꾼다. 파일 상단 주석도 맞춘다. 캡처 파일·`shots.json`은 그대로(spec 비목표).
+**설명:** `src/app/guide/page.tsx`에서 NAV `members` children의 `members-teachers` 항목, `<GuideSubSection id="members-teachers">` 블록, 총무팀용 카드 desc의 `교사 현황 ·`을 `process.env.NODE_ENV === "development"` 조건(사용 지점에 직접)으로 바꾼다. 파일 상단 주석도 맞춘다. 캡처 파일·`shots.json`은 그대로(spec 비목표).
 
 **완료 기준:**
 - [ ] dev의 `/guide`에서 목차·작은 주제·카드 문구가 지금과 같다
@@ -91,13 +92,13 @@
 - [ ] `grep -rl '교사 현황 보기' .next/static` 결과 없음
 - [ ] 수동 확인: dev `/guide` 학생 관리 절 목차
 
-**의존:** 작업 2(`LOCAL_ONLY` 상수)
+**의존:** 작업 2(같은 조건 쓰는 방식)
 **예상 파일:** `src/app/guide/page.tsx`
 **규모:** XS
 
 #### 작업 4: 문서 갱신
 **설명:** 운영/로컬 구분을 문서에 반영한다.
-- `CLAUDE.md` — 인증 구조(registry 게이트·admin 게이트의 `/teachers`가 로컬 전용), 화면 표(`/registry`·`/teachers` 로컬 전용 표기), 폴더 구조(파일 이름 `.local`, `src/lib/local-only.ts`, `next.config.ts`), API 표(`/api/stats/rates` 로컬 전용), 환경변수(`REGISTRY_PASSWORD`는 로컬에서만 필요), `/guide` 설명
+- `CLAUDE.md` — 인증 구조(registry 게이트·admin 게이트의 `/teachers`가 로컬 전용), 화면 표(`/registry`·`/teachers` 로컬 전용 표기), 폴더 구조(파일 이름 `.local`, `next.config.ts`, 진입 버튼의 개발 서버 조건), API 표(`/api/stats/rates` 로컬 전용), 환경변수(`REGISTRY_PASSWORD`는 로컬에서만 필요), `/guide` 설명
 - `docs/context-notes.md` 맨 위 — 왜 pageExtensions인지, 왜 개발 서버 기준인지, 데이터 API는 여전히 열려 있다는 점
 - `docs/migration-progress.md` — 완료 항목
 

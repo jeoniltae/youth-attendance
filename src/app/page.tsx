@@ -167,13 +167,16 @@ export default function Home() {
                   <Cake className="size-4" />
                   생일축하
                 </Link>
-                <Link
-                  href="/registry"
-                  className="flex items-center gap-1.5 rounded-full bg-teal px-3 py-1.5 text-sm font-semibold text-paper hover:opacity-90"
-                >
-                  <BookUser className="size-4" />
-                  교적부
-                </Link>
+                {/* 교적부는 개발 서버 전용(next.config.ts pageExtensions) — 상수로 빼면 Turbopack이 접지 못해 링크가 운영 번들에 남으므로 조건을 그 자리에 직접 쓴다 */}
+                {process.env.NODE_ENV === "development" && (
+                  <Link
+                    href="/registry"
+                    className="flex items-center gap-1.5 rounded-full bg-teal px-3 py-1.5 text-sm font-semibold text-paper hover:opacity-90"
+                  >
+                    <BookUser className="size-4" />
+                    교적부
+                  </Link>
+                )}
               </div>
               <div className="hidden h-7 w-[1.5px] self-center rounded-full bg-ink/40 lg:block" />
               {/* 학생 관리 + 사용 안내를 한 묶음으로 — 헤더 줄이 justify-between이라 따로 두면 학생 관리가 가운데로 밀린다 */}
@@ -217,14 +220,18 @@ export default function Home() {
                   iconClass: "text-celebrate",
                   href: "/birthday",
                 },
-                {
-                  key: "registry",
-                  label: "교적부",
-                  icon: BookUser,
-                  barClass: "bg-teal",
-                  iconClass: "text-teal",
-                  href: "/registry",
-                },
+                ...(process.env.NODE_ENV === "development"
+                  ? [
+                      {
+                        key: "registry",
+                        label: "교적부",
+                        icon: BookUser,
+                        barClass: "bg-teal",
+                        iconClass: "text-teal",
+                        href: "/registry",
+                      },
+                    ]
+                  : []),
                 {
                   key: "members",
                   label: "학생 관리",
