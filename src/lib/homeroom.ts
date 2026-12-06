@@ -1,0 +1,43 @@
+// 교사 반 배정(담임·부담임) 규칙 — 팀→학년, 시트 행 읽기, 저장 전 검증·정리
+
+import type { HomeroomRole } from "@/types";
+
+export const HOMEROOM_ROLES = ["담임", "부담임"] as const;
+
+type Homeroom = { homeroomClass: string; homeroomRole: HomeroomRole };
+
+const EMPTY: Homeroom = { homeroomClass: "", homeroomRole: "" };
+
+function isRole(value: unknown): value is (typeof HOMEROOM_ROLES)[number] {
+  return (HOMEROOM_ROLES as readonly unknown[]).includes(value);
+}
+
+/** `1학년교사` → "1". 학년교사 팀이 아니면 null */
+export function gradeOfTeam(team: string): string | null {
+  return /^([123])학년교사$/.exec(team)?.[1] ?? null;
+}
+
+/** 시트 행 → 반 배정. 칸이 없거나(헤더 추가 전) 값이 허용 밖이면 빈 값 */
+export function homeroomFromRow(row: Record<string, string>): Homeroom {
+  const homeroomClass = (row.Class ?? "").trim();
+  const role = (row.Role ?? "").trim();
+  if (!homeroomClass || !isRole(role)) return EMPTY;
+  return { homeroomClass, homeroomRole: role };
+}
+
+/**
+ * 저장 요청 값 → 시트에 쓸 반 배정. 학년교사 팀이 아니거나 반이 비면 둘 다 비운다.
+ * 역할이 허용 밖이거나, 반이 있는데 역할이 비면 error
+ */
+export function normalizeHomeroom(
+  team: string,
+  homeroomClass: unknown,
+  homeroomRole: unknown,
+): Homeroom | { error: string } {
+  const cls = typeof homeroomClass === "string" ? homeroomClass.trim() : "";
+  const role = homeroomRole ?? "";
+  if (role !== "" && !isRole(role)) return { error: "역할 값이 올바르지 않습니다" };
+  if (!gradeOfTeam(team) || !cls) return EMPTY;
+  if (role === "") return { error: "담당 반을 고르면 역할도 골라야 합니다" };
+  return { homeroomClass: cls, homeroomRole: role };
+}

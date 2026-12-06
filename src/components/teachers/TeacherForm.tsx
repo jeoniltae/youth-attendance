@@ -54,6 +54,8 @@ function emptyDraft(session: Session): TeacherDraft {
     birthdate: "",
     notes: "",
     lunarBirthdate: false,
+    homeroomClass: "",
+    homeroomRole: "",
   };
 }
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, SHEET } from '@/lib/sheets';
+import { homeroomFromRow, normalizeHomeroom } from '@/lib/homeroom';
 import type { Session, Teacher } from '@/types';
 
 const SESSIONS: Session[] = ['오전', '오후'];
@@ -15,6 +16,7 @@ function toTeacher(row: Record<string, string>): Teacher {
     birthdate: row.Birthdate,
     notes: row.Notes,
     lunarBirthdate: row.Lunar === 'TRUE',
+    ...homeroomFromRow(row),
   };
 }
 
@@ -29,6 +31,9 @@ export function teacherToRow(teacher: Teacher): string[] {
     teacher.birthdate,
     teacher.notes,
     teacher.lunarBirthdate ? 'TRUE' : 'FALSE',
+    // J·K열 — 실시트 헤더는 scripts/add-teacher-class-headers.mjs로 추가
+    teacher.homeroomClass,
+    teacher.homeroomRole,
   ];
 }
 
@@ -72,6 +77,8 @@ interface CreateTeacherBody {
   birthdate: string;
   notes: string;
   lunarBirthdate: boolean;
+  homeroomClass: string;
+  homeroomRole: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -89,6 +96,10 @@ export async function POST(request: NextRequest) {
   if (!SESSIONS.includes(session)) {
     return NextResponse.json({ error: '세션 값이 올바르지 않습니다' }, { status: 400 });
   }
+  const homeroom = normalizeHomeroom(team, body.homeroomClass, body.homeroomRole);
+  if ('error' in homeroom) {
+    return NextResponse.json({ error: homeroom.error }, { status: 400 });
+  }
 
   try {
     const allRows = await readSheet(SHEET.TEACHERS);
@@ -103,6 +114,7 @@ export async function POST(request: NextRequest) {
       birthdate: body.birthdate ?? '',
       notes: body.notes ?? '',
       lunarBirthdate: body.lunarBirthdate ?? false,
+      ...homeroom,
     };
     await appendRow(SHEET.TEACHERS, teacherToRow(teacher));
     return NextResponse.json({ teacher }, { status: 201 });
