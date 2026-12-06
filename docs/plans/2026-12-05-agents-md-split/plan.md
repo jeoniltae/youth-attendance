@@ -48,7 +48,7 @@
 - [x] **사용자 확인:** ~~새 세션에서 `/memory`~~ → VS Code 확장의 `/memory`는 메모리 설정 창이라 불러온 파일 목록을 보여 주지 않는다. 대신 새 세션에 "파일을 읽지 말고 컨텍스트만으로 `실시트 안전` 절 첫 항목을 적어 달라"고 물었고, `AGENTS.md`에만 있는 문장을 그대로 답했다(2026-12-06) — `@AGENTS.md` import 동작 확인. `docs/architecture.md`는 import하지 않으므로 자동으로 읽히지 않는다
 
 ### 2단계: 참조 갱신
-- [ ] 작업 2: 문서·설정이 가리키는 곳 갱신
+- [x] 작업 2: 문서·설정이 가리키는 곳 갱신
 - [ ] 작업 3: 코드 주석이 가리키는 곳 갱신
 
 ### 체크포인트: 참조
@@ -101,8 +101,8 @@
 - `docs/yearly-sheet-operation.md:31` → `docs/architecture.md`의 DB 구조
 
 **완료 기준:**
-- [ ] 위 4개 파일에 `CLAUDE.md`의 특정 절을 가리키는 표현이 없다
-- [ ] README 문서 표에 `AGENTS.md`와 `docs/architecture.md` 행이 있고 두 링크가 실제 파일로 열린다
+- [x] 위 4개 파일에 `CLAUDE.md`의 특정 절을 가리키는 표현이 없다
+- [x] README 문서 표에 `AGENTS.md`와 `docs/architecture.md` 행이 있고 두 링크가 실제 파일로 열린다
 
 **검증:**
 - [ ] `grep -rn "CLAUDE.md" .claude README.md docs --include=*.md | grep -v "docs/context-notes.md\|docs/migration-progress.md\|docs/plans/"`: 남은 줄은 파일 자체를 소개하는 문장뿐이다

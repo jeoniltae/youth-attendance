@@ -28,7 +28,7 @@
 - **탭 4개 유지**: `Students`, `Teachers`, `Attendance`, `SermonNotes` (이름 정확히 일치)
   - `SermonNotes`가 없으면 **학생 삭제가 실패한다**(말씀노트 기록을 함께 지우는 단계에서 오류)
 - **헤더 구조 유지**: 각 시트 1행 헤더를 아래와 동일하게 (`docs/context-notes.md`,
-  루트 `CLAUDE.md`의 DB 구조 참고)
+  `docs/architecture.md`의 DB 구조 참고)
   - Students: `ID, Session, Grade, Class, Name, Phone, ParentPhone, Address, Birthdate, School, Teacher, Notes, 출석률, 세례, gender`
   - Teachers: `ID, Session, Team, Name, Phone, Address, Birthdate, Notes`
   - Attendance: `Date, Session, Grade, Class, StudentID, Name, Status, Timestamp, ect, Type`
