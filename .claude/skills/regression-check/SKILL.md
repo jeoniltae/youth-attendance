@@ -16,12 +16,13 @@ description: 피처 개발이 끝난 뒤 기존 핵심 기능(출석 토글·인
 | `npm run test:e2e` | 포트 3200 서버가 구글 환경변수를 무효값으로 덮고, 브라우저 요청은 `tests/e2e/mock.ts`의 `page.route`가 가짜로 응답 |
 | `npx tsc --noEmit`, `npm run build` | 시트 접속 없음 |
 | `node scripts/verify-notes-lib.mjs` | 순수 함수 검사, 시트 접근 없음 |
+| `node scripts/verify-local-only-routes.mjs` | `npm run build` 산출물(`.next`)만 읽음, 시트 접근 없음 |
 | 새로 쓰는 순수 함수 검사 (`node`로 `src/lib/*.ts` import) | `src/lib/sheets.ts`를 import하지 않는 한 안전 |
 
 | 금지 | 이유 |
 |---|---|
 | `npm run dev`(포트 3000)나 `.env.local`로 띄운 서버에 브라우저·`curl` 접속 | 출석 토글·삭제가 **운영 시트에 그대로 기록**된다 |
-| `scripts/` 중 `verify-notes-lib.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
+| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
 | `src/lib/sheets.ts`를 import하는 검사 코드 | 실시트 클라이언트가 만들어진다 |
 
 - 실시트 확인이 꼭 필요하다고 판단되면 **실행하지 말고** 보고서의 "사람이 할 확인"에 적는다.
@@ -73,7 +74,7 @@ git status --short
 - 확인할 것
   - 저장이 행 전체를 덮어쓰므로, 폼에 없는 컬럼과 목록 밖 값(세례 `(기존 값)` option 등)이 보존된다
   - 학생 삭제는 SermonNotes 기록 해제(`retireRowsWhere`) → 학생 행 삭제 순서
-  - 타입·컬럼 순서가 바뀌었으면 읽기·쓰기 매핑이 시트 헤더 순서(CLAUDE.md 표)와 맞다
+  - 타입·컬럼 순서가 바뀌었으면 읽기·쓰기 매핑이 시트 헤더 순서(`docs/architecture.md` 표)와 맞다
 - 수단: 코드 확인 (서버 쓰기는 E2E로 검사되지 않는다 — 결과에 명시)
 
 ### D. 집계 숫자

@@ -60,7 +60,7 @@ npm run dev                        # http://localhost:3000
 
 ### 스프레드시트 구조
 
-탭은 `Students` · `Teachers` · `Attendance` · `SermonNotes` 4개입니다. 컬럼 정의는 [CLAUDE.md](CLAUDE.md)의 "스프레드시트 DB 구조"를 보세요.
+탭은 `Students` · `Teachers` · `Attendance` · `SermonNotes` 4개입니다. 컬럼 정의는 [docs/architecture.md](docs/architecture.md)의 "스프레드시트 DB 구조"를 보세요.
 출석은 `Attendance`에 행이 **있으면 출석, 없으면 결석**입니다. `SermonNotes` 탭이 없으면 학생 삭제가 실패하므로 새 시트에는 먼저
 `node scripts/add-sermon-notes-sheet.mjs`로 만들어 둡니다. 해마다 새 시트로 운영하는 방법은 [docs/yearly-sheet-operation.md](docs/yearly-sheet-operation.md)에 있습니다.
 
@@ -106,7 +106,9 @@ docs/               개발 문서 (아래)
 
 | 문서 | 내용 |
 |---|---|
-| [CLAUDE.md](CLAUDE.md) | 프로젝트 전체 맥락 — 인증 구조, 시트·API·화면 설계, 상세 폴더 구조 |
+| [AGENTS.md](AGENTS.md) | 항상 지킬 핵심 규칙 — 보안, 실시트 안전, 인증 게이트, 검증 순서 |
+| [docs/architecture.md](docs/architecture.md) | 설계 상세 — 인증 구조, 시트·API·화면 설계, 상세 폴더 구조 |
+| [CLAUDE.md](CLAUDE.md) | Claude Code용 — `AGENTS.md`를 불러오고 작업 방식만 적음 |
 | [docs/coding-guidelines.md](docs/coding-guidelines.md) | 코딩 규칙과 금지 사항 |
 | [docs/context-notes.md](docs/context-notes.md) | 작업 결정 기록 — 왜 그렇게 했는지 |
 | [docs/migration-progress.md](docs/migration-progress.md) | 진행 기록 — 무엇을 어떤 순서로 했는지 |
