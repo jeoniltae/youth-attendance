@@ -41,7 +41,7 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: 'v4', auth });
 
-// 코드가 기대하는 시트 구조 (CLAUDE.md + src 코드 기준)
+// 코드가 기대하는 시트 구조 (docs/architecture.md + src 코드 기준)
 const EXPECTED = {
   Students: [
     'ID', 'Session', 'Grade', 'Class', 'Name', 'Phone', 'ParentPhone',
