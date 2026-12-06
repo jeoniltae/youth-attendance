@@ -263,6 +263,12 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 후속: 사용 안내 캡처 재촬영 — 촬영 시 교적부·교사 현황 링크를 숨기고(70번 제외) `/`·`/members` 캡처를 다시 찍기
   - [ ] 배포 후: 운영에서 세 주소 404, 메인·`/members`·`/guide`에 진입로 없음 확인. Vercel `REGISTRY_PASSWORD`는 지워도 됨(선택)
   - 결정 근거는 `docs/context-notes.md`의 "교적부·교사 현황을 개발 서버 전용으로" 섹션 참조
+- [ ] AGENTS.md 핵심 규칙 분리 — 2026-12-05 진행 중 (spec·plan은 `docs/plans/2026-12-05-agents-md-split/`)
+  - [x] 나누기 — `AGENTS.md`(핵심 규칙 6,842B) · `CLAUDE.md`(`@AGENTS.md` + 작업 방식 881B) · `docs/architecture.md`(설계 상세 41,835B). 옛 내용 줄 432개 줄 단위 대조, 의도한 예외 2줄
+  - [x] import 확인(2026-12-06, 사용자) — 새 세션이 파일을 읽지 않고 `AGENTS.md`에만 있는 문장을 답함(VS Code 확장 `/memory`는 파일 목록을 보여 주지 않음)
+  - [x] 참조 갱신 — `.claude/feature-workflow.md`·regression-check 스킬·README·`docs/yearly-sheet-operation.md`, 코드 주석 2줄(`verify-sheets.mjs`·`guide/page.tsx`). tsc·build·verify-local-only-routes 통과
+  - [ ] VERIFY·REVIEW·SHIP
+  - 결정 근거는 `docs/context-notes.md`의 "AGENTS.md 핵심 규칙 분리" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인
   - [x] 반별 비밀 토큰 링크 — `NOTES_QR_SECRET`, `src/lib/notes-token.ts`, `scripts/print-notes-qr-urls.mjs`(출력은 커밋 금지)

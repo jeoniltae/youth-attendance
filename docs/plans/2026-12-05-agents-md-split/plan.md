@@ -56,7 +56,7 @@
 - [x] `npx tsc --noEmit`, `npm run build`가 통과
 
 ### 3단계: 기록
-- [ ] 작업 4: 진행 기록과 판단 근거 남기기
+- [x] 작업 4: 진행 기록과 판단 근거 남기기
 
 ### 체크포인트: 완료
 - [ ] spec 성공 기준 5개를 충족
@@ -140,8 +140,8 @@
 - 두 파일 모두 CRLF 여부를 확인하고 그 형식을 유지한다.
 
 **완료 기준:**
-- [ ] context-notes에 날짜가 붙은 섹션과 목차 항목이 있다
-- [ ] migration-progress에 항목이 있다
+- [x] context-notes에 날짜가 붙은 섹션과 목차 항목이 있다
+- [x] migration-progress에 항목이 있다
 
 **검증:**
 - [ ] 수동 확인: `grep -n "AGENTS.md 핵심 규칙 분리" docs/context-notes.md docs/migration-progress.md`
