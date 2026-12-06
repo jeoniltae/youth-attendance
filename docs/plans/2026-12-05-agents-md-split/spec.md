@@ -48,7 +48,7 @@
 
 ## 성공 기준
 - [ ] 옛 `CLAUDE.md`의 모든 내용 줄이 `AGENTS.md`·`CLAUDE.md`·`docs/architecture.md` 중 한 곳에 있다(스크립트로 줄 단위 대조, 요약으로 바뀐 줄은 목록으로 남김)
-- [ ] 새 세션 `/memory`에 `CLAUDE.md`와 `AGENTS.md`가 보이고 `docs/architecture.md`는 없다
+- [ ] 새 세션 `/memory`에 `CLAUDE.md`와 `AGENTS.md`가 보이고 `docs/architecture.md`는 없다 (VS Code 확장의 `/memory`는 파일 목록을 보여 주지 않아, 새 세션에 파일을 읽지 않고 `AGENTS.md`에만 있는 문장을 답하게 하는 방법으로 확인한다)
 - [ ] 항상 읽히는 분량(`CLAUDE.md` + `AGENTS.md`)이 10KB 이하다
 - [ ] `CLAUDE.md`의 특정 절을 가리키는 참조가 남아 있지 않다(grep, 과거 기록 문서 제외)
 - [ ] 코드 변경은 주석뿐이며 `npx tsc --noEmit`, `npm run build`가 통과한다
