@@ -277,7 +277,8 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 서버 — `src/lib/homeroom.ts`, 교사 읽기 3곳·`teacherToRow`·POST/PUT 검증(400은 시트 접근 전)
   - [x] 메인 `/` 반 머리 역할 칩(시안 B), `/members` 교사 팝업 담당 반·역할 입력
   - [x] E2E 34개(새 6개)·tsc 통과, 무효값 `next dev` + 가짜 응답으로 360·1280px 확인
-  - [ ] VERIFY·REVIEW·SHIP
+  - [x] VERIFY(2026-12-06, `d79f703`): E2E 34개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, 시나리오 7개 통과, regression-check A·B·C·F 통과(실시트 미접속) — verify.md
+  - [ ] REVIEW·SHIP
   - [ ] 배포 전 필수(사람): `node scripts/add-teacher-class-headers.mjs`로 실시트 헤더 추가
   - [ ] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기
   - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조

@@ -1,7 +1,7 @@
 # 구현 계획: 메인 출석부 반별 담임·부담임 표시
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료
 
 ## 개요
 
@@ -24,24 +24,24 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - [x] 작업 2: 교사 반 배정 읽기·저장 (서버)
 
 ### 체크포인트: 기반
-- [ ] `npx tsc --noEmit` 통과, `npm run test:e2e` 통과(기존 26개 + 400 검증)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] `npx tsc --noEmit` 통과, `npm run test:e2e` 통과(기존 26개 + 400 검증)
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 핵심 기능
 - [x] 작업 3: 메인 출석부 반 머리 역할 칩
 - [x] 작업 4: 교사 수정 팝업 담당 반·역할 입력
 
 ### 체크포인트: 핵심 기능
-- [ ] E2E로 시나리오 1~5·7 통과, 360px·1280px 반 머리 확인(시나리오 6)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] E2E로 시나리오 1~5·7 통과, 360px·1280px 반 머리 확인(시나리오 6)
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 마무리
 - [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 모두 충족
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -54,8 +54,8 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - [x] 머리말 주석에 목적·실행법·실시트 수정 경고가 있다
 
 **검증:**
-- [ ] `node --check scripts/add-teacher-class-headers.mjs` (문법만, 실행 안 함)
-- [ ] 수동 확인: 코드 읽기로 두 분기 확인
+- [x] `node --check scripts/add-teacher-class-headers.mjs` (문법만, 실행 안 함)
+- [x] 수동 확인: 코드 읽기로 두 분기 확인
 
 **의존:** 없음
 **예상 파일:** `scripts/add-teacher-class-headers.mjs`
@@ -71,8 +71,8 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - [x] `teacherToRow`가 11칸(J `Class`, K `Role`)
 
 **검증:**
-- [ ] `npx tsc --noEmit`
-- [ ] `npm run test:e2e` (400 케이스 포함)
+- [x] `npx tsc --noEmit`
+- [x] `npm run test:e2e` (400 케이스 포함)
 
 **의존:** 없음
 **예상 파일:** `src/types/index.ts`, `src/lib/homeroom.ts`(신규), `src/app/api/teachers/route.ts`, `src/app/api/teachers/[id]/route.ts`, `src/app/api/roster/route.ts`, `src/app/api/birthdays/route.ts`, `src/components/teachers/TeacherForm.tsx`(emptyDraft 2줄), `tests/e2e/homeroom.spec.ts`(신규)
@@ -89,8 +89,8 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - [x] `/history`·`/members` 화면 변화 없음(`GradeSection` 미사용 확인)
 
 **검증:**
-- [ ] `npm run test:e2e`, `npx tsc --noEmit`
-- [ ] 수동 확인: 구글 환경변수를 무효값으로 덮은 `next dev` + 가짜 응답으로 360px·1280px 스크린샷 각 1장(저장소 밖)
+- [x] `npm run test:e2e`, `npx tsc --noEmit`
+- [x] 수동 확인: 구글 환경변수를 무효값으로 덮은 `next dev` + 가짜 응답으로 360px·1280px 스크린샷 각 1장(저장소 밖)
 
 **의존:** 작업 2
 **예상 파일:** `src/lib/group-members.ts`, `src/components/attendance/GradeSection.tsx`, `tests/e2e/homeroom.spec.ts`
@@ -107,8 +107,8 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - 메모(BUILD): E2E 전체 34개 통과. 서버 로그의 hydration 경고는 변경 전 코드(stash 후 28개)에서도 같게 나와 기존 문제로 판단. 스크린샷용 dev 서버(포트 3300)가 떠 있으면 E2E 서버가 못 뜨므로 내린 뒤 실행
 
 **검증:**
-- [ ] `npm run test:e2e`, `npx tsc --noEmit`
-- [ ] 수동 확인: 같은 무효값 `next dev`에서 팝업 360px 1장
+- [x] `npm run test:e2e`, `npx tsc --noEmit`
+- [x] 수동 확인: 같은 무효값 `next dev`에서 팝업 360px 1장
 
 **의존:** 작업 2
 **예상 파일:** `src/components/teachers/TeacherForm.tsx`, `src/app/members/page.tsx`, `tests/e2e/homeroom.spec.ts`
@@ -123,7 +123,7 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - [x] 개인정보·비밀값 없음
 
 **검증:**
-- [ ] 수동 확인: `git diff docs/`로 실명·연락처·시트 ID 없음 확인
+- [x] 수동 확인: `git diff docs/`로 실명·연락처·시트 ID 없음 확인
 
 **의존:** 작업 3, 4
 **예상 파일:** `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`
