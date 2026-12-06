@@ -35,6 +35,33 @@ const CARD_VARIANT: Record<
   incomplete: "default",
 };
 
+const CHIP = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold";
+
+// 반 머리 담임·부담임 칩 — 담임 채움, 부담임 테두리, 부담임이 없으면 점선. 둘 다 없으면 그리지 않는다
+function HomeroomChips({ head, sub }: { head: string[]; sub: string[] }) {
+  if (head.length === 0 && sub.length === 0) return null;
+  return (
+    <>
+      {head.map((name, i) => (
+        <span key={`head-${i}`} className={`${CHIP} bg-teal text-paper`}>
+          <span className="font-medium opacity-85">담임</span> {name}
+        </span>
+      ))}
+      {sub.length > 0 ? (
+        sub.map((name, i) => (
+          <span key={`sub-${i}`} className={`${CHIP} border-[1.5px] border-teal py-px text-teal`}>
+            <span className="font-medium">부담임</span> {name}
+          </span>
+        ))
+      ) : (
+        <span className={`${CHIP} border-[1.5px] border-dashed border-ink/30 py-px font-normal text-ink/60`}>
+          부담임 없음
+        </span>
+      )}
+    </>
+  );
+}
+
 export function GradeSection({
   group,
   attendedIds,
@@ -77,11 +104,14 @@ export function GradeSection({
             ).length;
             return (
               <div key={sub.key}>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-ink/70">
-                    {sub.label}
-                  </h3>
-                  <span className="text-xs tabular-nums text-ink/40">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                    <h3 className="mr-0.5 text-sm font-semibold text-ink/70">
+                      {sub.label}
+                    </h3>
+                    {sub.homeroom ? <HomeroomChips {...sub.homeroom} /> : null}
+                  </div>
+                  <span className="mt-0.5 shrink-0 text-xs tabular-nums text-ink/40">
                     {subAttended} / {sub.members.length}
                   </span>
                 </div>
