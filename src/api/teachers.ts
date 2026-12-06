@@ -2,6 +2,12 @@ import type { Session, Teacher } from "@/types";
 
 export type TeacherPayload = Omit<Teacher, "id">;
 
+// 서버가 이유를 주면(예: 반 배정 헤더 없음 409) 그 문구를, 없으면 기본 문구를 쓴다
+async function errorMessage(res: Response, fallback: string): Promise<string> {
+  const data = await res.json().catch(() => null);
+  return typeof data?.error === "string" ? data.error : fallback;
+}
+
 export async function getTeachers(session: Session): Promise<{ teachers: Teacher[] }> {
   const res = await fetch(`/api/teachers?session=${encodeURIComponent(session)}`);
   if (!res.ok) throw new Error("교사 명단을 불러오지 못했습니다");
@@ -14,7 +20,7 @@ export async function createTeacher(body: TeacherPayload): Promise<{ teacher: Te
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error("교사 등록에 실패했습니다");
+  if (!res.ok) throw new Error(await errorMessage(res, "교사 등록에 실패했습니다"));
   return res.json();
 }
 
@@ -27,7 +33,7 @@ export async function updateTeacher(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error("교사 정보 수정에 실패했습니다");
+  if (!res.ok) throw new Error(await errorMessage(res, "교사 정보 수정에 실패했습니다"));
   return res.json();
 }
 

@@ -83,6 +83,11 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 | Birthdate | string | 생년월일 (YYYY-MM-DD) |
 | Notes | string | 비고 |
 | Lunar | string | `TRUE` \| `FALSE` — Birthdate가 음력 날짜인지 여부. 실시트에는 없어 Phase 8-B 전환 시 추가 필요 (Attendance의 `Type` 컬럼과 동일 패턴, `scripts/add-teacher-lunar-header.mjs`로 추가) |
+| Class | string | 담당 반 번호(Students `Class`와 같은 형식). 빈 값 = 미배정. 학년교사 팀만 가진다(학년은 `Team`에서 얻음) — **J열 고정** |
+| Role | string | `담임` \| `부담임` \| 빈 값 — **K열 고정**. 한 반 기준은 담임 1·부담임 0~1이지만 강제하지 않는다 |
+
+- 교사 저장(`teacherToRow`)은 헤더 이름이 아니라 **A열부터 순서대로** 쓴다. 그래서 칸 순서가 위 표와 같아야 한다.
+- `Class`·`Role` 실시트 반영은 `scripts/add-teacher-class-headers.mjs`(멱등, A~I 순서가 다르면 수정 없이 중단). **배포 전에 사람이 실행한다.** 헤더가 없을 때 읽으면 빈 값(칩 없음)으로 처리되고, 저장은 J·K를 건드리지 않으며 반 배정을 보내면 409로 거절한다(`homeroomColumnsReady`).
 
 ### Attendance 시트
 | 컬럼 | 타입 | 설명 |
@@ -156,7 +161,11 @@ interface Teacher {
   birthdate: string;
   notes: string;
   lunarBirthdate: boolean; // true면 birthdate가 음력 — 생일자 조회 시 해당 연도 양력으로 환산
+  homeroomClass: string;   // 담당 반 번호, 빈 값 = 미배정 (Teachers.Class)
+  homeroomRole: HomeroomRole; // Teachers.Role
 }
+
+type HomeroomRole = '' | '담임' | '부담임';
 
 interface AttendanceRecord {
   date: string;
@@ -176,7 +185,7 @@ interface AttendanceRecord {
 
 | 경로 | 파일 | 설명 |
 |------|------|------|
-| `/` | `app/page.tsx` | 출석체크 메인 (카드 UI, 세션 필터, 요약 통계) |
+| `/` | `app/page.tsx` | 출석체크 메인 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩) |
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정) |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
@@ -238,8 +247,8 @@ PUT  /api/students/[id]                              → 학생 정보 수정
 DELETE /api/students/[id]                            → 학생 삭제
 
 GET  /api/teachers?session=오전                      → 교사 목록 조회
-POST /api/teachers                                   → 신규 교사 등록
-PUT  /api/teachers/[id]                              → 교사 정보 수정
+POST /api/teachers                                   → 신규 교사 등록 (반 배정 포함 — 아래 PUT과 같은 규칙)
+PUT  /api/teachers/[id]                              → 교사 정보 수정. 학년교사 팀이 아니거나 반이 비면 반 배정을 비워 저장. 반이 1~2자리 숫자가 아니거나 역할이 비거나 허용 밖이면 400(시트 접근 전). Teachers J·K 헤더가 `Class`·`Role`이 아니면 9칸만 쓰고(J·K 미변경), 그 상태에서 반 배정을 보내면 409
 DELETE /api/teachers/[id]                            → 교사 삭제
 
 GET  /api/birthdays?session=오전                     → 세션별 학생·교사 전체 반환 (월별 필터링·그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당, month 쿼리파라미터 없음)
@@ -311,7 +320,7 @@ src/
 │   ├── attendance/
 │   │   ├── MemberCard.tsx              ✅ 출석 카드 (학생/교사 공통)
 │   │   ├── FilterChips.tsx             ✅ 학년·반·팀·새친구 필터
-│   │   ├── GradeSection.tsx            ✅ 학년별 그룹
+│   │   ├── GradeSection.tsx            ✅ 학년별 그룹 (메인 전용) — 반 머리에 담임(teal 채움)·부담임(테두리)·`부담임 없음`(점선) 칩, 둘 다 없으면 칩 없음
 │   │   ├── GradeSectionSkeleton.tsx    ✅ GradeSection/RosterSection 로딩 스켈레톤 (/ · /members 공용)
 │   │   ├── SummaryBar.tsx              ✅ 전체/출석/결석/출석률 (잉크색 점수판, 숫자는 RollingNumber) + caption(예: "4주 평균")
 │   │   └── FloatingSummaryBar.tsx      ✅ 본문 SummaryBar가 화면 밖으로 나가면 상단에 미끄러져 나타나는 플로팅 요약 바 (caption도 함께 표시)
@@ -339,7 +348,7 @@ src/
 │   ├── students/
 │   │   └── StudentForm.tsx             ✅ 학생 추가/수정/삭제 모달 폼 (출석 수정 포함). 세례 select는 `미선택`(빈 값)과 목록 밖 기존 값을 임시 option으로 살려 둔다 — 제어 select는 값이 목록에 없으면 빈 칸을 그리는데, 저장이 행 전체를 덮어써서 그대로 두면 기록이 지워진다
 │   ├── teachers/
-│   │   └── TeacherForm.tsx             ✅ 교사 추가/수정/삭제 모달 폼 (출석 수정 포함)
+│   │   └── TeacherForm.tsx             ✅ 교사 추가/수정/삭제 모달 폼 (출석 수정 포함). 학년교사 팀이면 담당 반·역할 칸 — 반 목록은 `/members`가 학생 데이터로 만든 `classOptions`, 팀·소속을 바꾸면 비움. 저장 실패 시 서버가 준 이유를 alert로 알리고 팝업을 열어 둔다
 │   ├── registry/
 │   │   ├── RegistryTable.tsx           ✅ 교적부 통합 테이블 (TanStack Table: 세션/학년 탭·이름 검색·정렬·sticky·담당교사 칩). 상반기/하반기(출석횟수/반기 일요일 수 — 분모 고정) + 출석률(1년기준) 컬럼. ⚠️ 출석 계산값은 accessorFn이 아니라 **행 데이터(RegistryRow)에 합쳐** 둔다 — 늦게 도착하는 값을 accessorFn으로 읽으면 TanStack 행 값 캐시에 초기 0이 박힘
 │   │   ├── RegistryTableSkeleton.tsx   ✅ 교적부 로딩 스켈레톤
@@ -380,8 +389,9 @@ src/
 │   ├── students.ts                     ✅ getStudents / createStudent / updateStudent / deleteStudent
 │   └── teachers.ts                     ✅ getTeachers / createTeacher / updateTeacher / deleteTeacher
 ├── lib/
-│   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
-│   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분)
+│   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / readHeaderRow(1행만 — 위치 기반 쓰기 전 칸 이름 확인) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
+│   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름)
+│   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단)
 │   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)
 │   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수)
 │   ├── analytics.ts                    ✅ redactNoteToken — 분석 전송 주소에서 말씀노트 토큰 가리기
@@ -392,11 +402,11 @@ src/
 │   ├── phone.ts                        ✅ 연락처 하이픈 표기 — formatPhoneInput(타이핑 중) / formatPhoneDisplay(표시) / splitPhones(복수 번호 분리). **번호로 보일 때만** 손댄다 — 관계 표기·`휴대폰없음` 같은 값은 원본 유지
 │   └── utils.ts                        ✅ Tailwind clsx + tailwind-merge 유틸 (cn — 뒤 클래스가 앞 클래스를 덮어씀)
 └── types/
-    └── index.ts                        ✅ 전역 타입 정의 (Session / MemberType / Student / Teacher / AttendanceRecord)
+    └── index.ts                        ✅ 전역 타입 정의 (Session / MemberType / Student / Teacher / HomeroomRole / AttendanceRecord)
 
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
-tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
+tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · homeroom.spec.ts(교사 저장 400·메인 반 머리 칩·교사 팝업 반 배정) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
 next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 

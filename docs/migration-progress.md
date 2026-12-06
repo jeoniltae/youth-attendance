@@ -272,6 +272,19 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] SHIP 판정(2026-12-06, `2b82fd6`): GO — 배포 델타는 이 기능 14파일(코드는 주석 2줄뿐, `origin/main`과 충돌 없음), tsc·build 0, E2E 26개·검사 스크립트 2개 통과, 클라이언트 번들 27개에 비밀값 0건, 의존성 변경 없음(취약점 30건은 모두 기존)
   - [ ] 후속: 이미 열려 있는 세션은 옛 `CLAUDE.md`를 기억하므로 새 세션에서 작업 시작
   - 결정 근거는 `docs/context-notes.md`의 "AGENTS.md 핵심 규칙 분리" 섹션 참조
+- [x] 반별 담임·부담임 표시 — 2026-12-06 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-06-class-homeroom-teachers/`)
+  - [x] Teachers 시트 J·K열 `Class`·`Role` + `scripts/add-teacher-class-headers.mjs`(멱등, 헤더 순서 불일치 시 중단, 실행 안 함)
+  - [x] 서버 — `src/lib/homeroom.ts`, 교사 읽기 3곳·`teacherToRow`·POST/PUT 검증(400은 시트 접근 전)
+  - [x] 메인 `/` 반 머리 역할 칩(시안 B), `/members` 교사 팝업 담당 반·역할 입력
+  - [x] E2E 34개(새 6개)·tsc 통과, 무효값 `next dev` + 가짜 응답으로 360·1280px 확인
+  - [x] VERIFY(2026-12-06, `d79f703`): E2E 34개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, 시나리오 7개 통과, regression-check A·B·C·F 통과(실시트 미접속) — verify.md
+  - [x] REVIEW(2026-12-06): code-review 4건 모두 수정 — 헤더 확인 후 J·K 쓰기(없으면 9칸, 반 배정은 409), 비학년교사 팀은 역할 검사 생략, 반 번호 1~2자리 숫자 제한, 교사 저장 후 `roster` 캐시 무효화. 409 문구를 보이도록 교사 저장 실패 alert 추가. 보안 점검은 스킬 실행 실패로 직접 수행(이상 없음). E2E 37개·tsc·build·검사 스크립트 2개 통과 — plan.md "리뷰 결과"
+  - [x] SHIP 판정(2026-12-06, `d155c40`): GO — 배포 델타는 이 기능 21파일(`origin/main`과 충돌 없음, 의존성 변경 없음), tsc·build 0, E2E 37개·검사 스크립트 2개 통과, 클라이언트 번들 27개에 비밀값 0건, 취약점 30건은 모두 기존
+  - [ ] 후속: `StudentForm` 저장 실패도 조용히 넘어감(교사 폼과 같은 빈틈, 기존 문제)
+  - [x] 배포 전 필수(2026-12-06): 사용자가 Teachers A~I 헤더 순서를 확인한 뒤 `node scripts/add-teacher-class-headers.mjs` 실행 — J1·K1에 `Class`·`Role` 추가, 재실행 시 "이미 존재"로 확인
+  - [ ] 배포 후(사람): 교사 1명에게 반 배정 → 메인 휴대폰 화면에서 칩 확인 (예배 시간 피해서)
+  - [ ] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기
+  - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인
   - [x] 반별 비밀 토큰 링크 — `NOTES_QR_SECRET`, `src/lib/notes-token.ts`, `scripts/print-notes-qr-urls.mjs`(출력은 커밋 금지)

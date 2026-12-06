@@ -2,6 +2,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
+import { homeroomFromRow } from '@/lib/homeroom';
 import type { Session, Student, Teacher } from '@/types';
 
 const SESSIONS: Session[] = ['오전', '오후'];
@@ -37,6 +38,7 @@ function toTeacher(row: Record<string, string>): Teacher {
     birthdate: row.Birthdate,
     notes: row.Notes,
     lunarBirthdate: row.Lunar === 'TRUE',
+    ...homeroomFromRow(row),
   };
 }
 

@@ -32,7 +32,12 @@ export interface Teacher {
   notes: string;
   /** true면 birthdate가 음력 날짜 — 생일자 조회에서 해당 연도 양력으로 환산해 표시 */
   lunarBirthdate: boolean;
+  /** 담당 반 번호(Students.Class와 같은 형식). 빈 값이면 미배정 — 학년은 team(`N학년교사`)에서 얻는다 */
+  homeroomClass: string;
+  homeroomRole: HomeroomRole;
 }
+
+export type HomeroomRole = "" | "담임" | "부담임";
 
 export interface AttendanceRecord {
   date: string;

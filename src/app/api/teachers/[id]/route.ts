@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { findRowNumber, updateRow, deleteRow, deleteRowsWhere, SHEET } from '@/lib/sheets';
-import { teacherToRow } from '@/app/api/teachers/route';
+import { HOMEROOM_HEADER_MISSING, homeroomColumnsReady, teacherToRow } from '@/app/api/teachers/route';
+import { normalizeHomeroom } from '@/lib/homeroom';
 import type { Session, Teacher } from '@/types';
 
 const SESSIONS: Session[] = ['오전', '오후'];
@@ -25,11 +26,21 @@ export async function PUT(
   if (!SESSIONS.includes(session)) {
     return NextResponse.json({ error: '세션 값이 올바르지 않습니다' }, { status: 400 });
   }
+  const homeroom = normalizeHomeroom(team, body.homeroomClass, body.homeroomRole);
+  if ('error' in homeroom) {
+    return NextResponse.json({ error: homeroom.error }, { status: 400 });
+  }
 
   try {
-    const rowNumber = await findRowNumber(SHEET.TEACHERS, (r) => r.ID === id);
+    const [rowNumber, homeroomReady] = await Promise.all([
+      findRowNumber(SHEET.TEACHERS, (r) => r.ID === id),
+      homeroomColumnsReady(),
+    ]);
     if (rowNumber === null) {
       return NextResponse.json({ error: '교사를 찾을 수 없습니다' }, { status: 404 });
+    }
+    if (!homeroomReady && homeroom.homeroomClass) {
+      return NextResponse.json({ error: HOMEROOM_HEADER_MISSING }, { status: 409 });
     }
 
     const teacher: Teacher = {
@@ -42,8 +53,9 @@ export async function PUT(
       birthdate: body.birthdate ?? '',
       notes: body.notes ?? '',
       lunarBirthdate: body.lunarBirthdate ?? false,
+      ...homeroom,
     };
-    await updateRow(SHEET.TEACHERS, rowNumber, teacherToRow(teacher));
+    await updateRow(SHEET.TEACHERS, rowNumber, teacherToRow(teacher, homeroomReady));
     return NextResponse.json({ teacher });
   } catch (error) {
     console.error('[api/teachers/[id]][PUT]', error);

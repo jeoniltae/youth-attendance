@@ -184,6 +184,20 @@ export default function MembersPage() {
     () => groupStudentsAndTeachers(studentsHook.students, teachersHook.teachers),
     [studentsHook.students, teachersHook.teachers],
   );
+
+  // 교사 팝업 담당 반 목록 — 학년별로 지금 학생이 있는 반 번호(숫자 순)
+  const classOptions = useMemo(() => {
+    const byGrade: Record<string, string[]> = {};
+    for (const s of studentsHook.students) {
+      if (!s.class || !["1", "2", "3"].includes(s.grade)) continue;
+      const list = (byGrade[s.grade] ??= []);
+      if (!list.includes(s.class)) list.push(s.class);
+    }
+    for (const list of Object.values(byGrade)) {
+      list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+    }
+    return byGrade;
+  }, [studentsHook.students]);
   const visibleGroups = useMemo(() => applyFilter(groups, filter), [groups, filter]);
   const total = useMemo(
     () => groups.reduce((sum, g) => sum + countMembers(g), 0),
@@ -366,6 +380,7 @@ export default function MembersPage() {
         onOpenChange={(open) => setTeacherModal((m) => ({ ...m, open }))}
         session={session}
         teacher={teacherModal.teacher}
+        classOptions={classOptions}
         onSave={handleSaveTeacher}
         onDelete={handleDeleteTeacher}
       />

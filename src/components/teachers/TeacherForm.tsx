@@ -14,11 +14,21 @@ import { LoadingOverlay } from "@/components/common/LoadingOverlay";
 import { PhoneInput } from "@/components/common/PhoneInput";
 import { formatDateLabel, parseInputDate, sundaysThisYear } from "@/lib/date";
 import { TEAM_ORDER } from "@/lib/group-members";
+import { gradeOfTeam, HOMEROOM_ROLES } from "@/lib/homeroom";
 import { toggleAttendance } from "@/api/attendance";
 import { getMemberStats } from "@/api/stats";
-import type { Session, Teacher } from "@/types";
+import type { HomeroomRole, Session, Teacher } from "@/types";
 
 export type TeacherDraft = Omit<Teacher, "id">;
+
+// 반 배정 필드가 없는 응답(가짜 데이터 등)이어도 select가 빈 값으로 시작하게 한다
+function toDraft(teacher: Teacher): TeacherDraft {
+  return {
+    ...teacher,
+    homeroomClass: teacher.homeroomClass ?? "",
+    homeroomRole: teacher.homeroomRole ?? "",
+  };
+}
 
 interface TeacherFormProps {
   open: boolean;
@@ -26,6 +36,8 @@ interface TeacherFormProps {
   session: Session;
   /** null이면 신규 등록, 값이 있으면 수정 모드 */
   teacher: Teacher | null;
+  /** 담당 반 목록 — 학년("1"~"3") → 그 학년(이 화면 세션) 학생들의 반 번호, 숫자 순 */
+  classOptions: Record<string, string[]>;
   onSave: (draft: TeacherDraft) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
 }
@@ -54,6 +66,8 @@ function emptyDraft(session: Session): TeacherDraft {
     birthdate: "",
     notes: "",
     lunarBirthdate: false,
+    homeroomClass: "",
+    homeroomRole: "",
   };
 }
 
@@ -85,11 +99,12 @@ export function TeacherForm({
   onOpenChange,
   session,
   teacher,
+  classOptions,
   onSave,
   onDelete,
 }: TeacherFormProps) {
   const [draft, setDraft] = useState<TeacherDraft>(() =>
-    teacher ? { ...teacher } : emptyDraft(session),
+    teacher ? toDraft(teacher) : emptyDraft(session),
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -111,7 +126,7 @@ export function TeacherForm({
 
   useEffect(() => {
     if (open) {
-      setDraft(teacher ? { ...teacher } : emptyDraft(session));
+      setDraft(teacher ? toDraft(teacher) : emptyDraft(session));
       setConfirmDelete(false);
       setIsSaving(false);
       setAttendDate(sundayOptions[0] ?? "");
@@ -124,6 +139,24 @@ export function TeacherForm({
     setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
+  // 팀·소속이 바뀌면 학년이나 반 목록이 달라지므로 반 배정을 비운다
+  function updateClearingHomeroom(patch: Pick<TeacherDraft, "team"> | Pick<TeacherDraft, "session">) {
+    setDraft((prev) => ({ ...prev, ...patch, homeroomClass: "", homeroomRole: "" }));
+  }
+
+  function updateHomeroomClass(homeroomClass: string) {
+    setDraft((prev) => ({
+      ...prev,
+      homeroomClass,
+      homeroomRole: homeroomClass ? prev.homeroomRole || "담임" : "",
+    }));
+  }
+
+  const homeroomGrade = gradeOfTeam(draft.team);
+  // 목록은 이 화면 세션 학생 기준 — 소속을 다른 세션으로 바꾸면 고를 반이 없다
+  const homeroomClasses =
+    homeroomGrade && draft.session === session ? (classOptions[homeroomGrade] ?? []) : [];
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.name.trim() || isSaving) return;
@@ -131,8 +164,9 @@ export function TeacherForm({
     try {
       await onSave(draft);
       onOpenChange(false);
-    } catch {
-      // onSave 쪽에서 alert 처리
+    } catch (error) {
+      // 실패하면 팝업을 열어 둔 채 이유를 알린다 (반 배정 헤더 없음 409 등)
+      alert(error instanceof Error ? error.message : "저장에 실패했습니다");
     } finally {
       setIsSaving(false);
     }
@@ -217,7 +251,7 @@ export function TeacherForm({
               <select
                 className={inputClass}
                 value={draft.session}
-                onChange={(e) => update("session", e.target.value as Session)}
+                onChange={(e) => updateClearingHomeroom({ session: e.target.value as Session })}
               >
                 <option value="오전">오전반</option>
                 <option value="오후">오후반</option>
@@ -235,7 +269,7 @@ export function TeacherForm({
               <select
                 className={inputClass}
                 value={draft.team}
-                onChange={(e) => update("team", e.target.value)}
+                onChange={(e) => updateClearingHomeroom({ team: e.target.value })}
               >
                 {TEAM_ORDER.map((team) => (
                   <option key={team} value={team}>
@@ -253,6 +287,47 @@ export function TeacherForm({
               />
             </Field>
           </div>
+
+          {/* 학년교사 팀만 반 배정이 있다 — 메인 출석부 반 머리 담임·부담임 칩의 원천 */}
+          {homeroomGrade ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="담당 반">
+                <select
+                  className={inputClass}
+                  value={draft.homeroomClass}
+                  onChange={(e) => updateHomeroomClass(e.target.value)}
+                >
+                  <option value="">없음</option>
+                  {homeroomClasses.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {homeroomGrade}-{cls}반
+                    </option>
+                  ))}
+                  {/* 저장된 반이 지금 목록에 없어도(그 반 학생이 모두 빠짐 등) 값이 사라지지 않게 보존 */}
+                  {draft.homeroomClass && !homeroomClasses.includes(draft.homeroomClass) ? (
+                    <option value={draft.homeroomClass}>
+                      {homeroomGrade}-{draft.homeroomClass}반 (기존 값)
+                    </option>
+                  ) : null}
+                </select>
+              </Field>
+              <Field label="역할">
+                <select
+                  className={`${inputClass} disabled:opacity-50`}
+                  value={draft.homeroomRole}
+                  onChange={(e) => update("homeroomRole", e.target.value as HomeroomRole)}
+                  disabled={!draft.homeroomClass}
+                >
+                  {draft.homeroomRole === "" ? <option value="">-</option> : null}
+                  {HOMEROOM_ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          ) : null}
 
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
