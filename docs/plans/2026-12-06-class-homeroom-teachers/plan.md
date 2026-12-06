@@ -36,7 +36,7 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 마무리
-- [ ] 작업 5: 문서 갱신
+- [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
 - [ ] spec 성공 기준 모두 충족
@@ -119,8 +119,8 @@ Teachers 시트에 반 배정(`Class`·`Role`)을 추가하고, 관리자가 교
 **설명:** `docs/architecture.md` Teachers 시트 표(`Class`·`Role`, 실시트 반영 스크립트)·`Teacher` 타입·`/` 화면 설명·폴더 구조(`lib/homeroom.ts`, `scripts/` 신규) 갱신. `docs/migration-progress.md`에 BUILD 항목, `docs/context-notes.md` 맨 위에 판단 근거(교사 쪽 배정을 택한 이유, J·K 고정, 필드 없음 허용) 추가.
 
 **완료 기준:**
-- [ ] architecture 표가 코드와 일치
-- [ ] 개인정보·비밀값 없음
+- [x] architecture 표가 코드와 일치
+- [x] 개인정보·비밀값 없음
 
 **검증:**
 - [ ] 수동 확인: `git diff docs/`로 실명·연락처·시트 ID 없음 확인

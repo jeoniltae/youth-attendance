@@ -272,6 +272,15 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] SHIP 판정(2026-12-06, `2b82fd6`): GO — 배포 델타는 이 기능 14파일(코드는 주석 2줄뿐, `origin/main`과 충돌 없음), tsc·build 0, E2E 26개·검사 스크립트 2개 통과, 클라이언트 번들 27개에 비밀값 0건, 의존성 변경 없음(취약점 30건은 모두 기존)
   - [ ] 후속: 이미 열려 있는 세션은 옛 `CLAUDE.md`를 기억하므로 새 세션에서 작업 시작
   - 결정 근거는 `docs/context-notes.md`의 "AGENTS.md 핵심 규칙 분리" 섹션 참조
+- [ ] 반별 담임·부담임 표시 — 2026-12-06 BUILD 완료 (spec·plan은 `docs/plans/2026-12-06-class-homeroom-teachers/`)
+  - [x] Teachers 시트 J·K열 `Class`·`Role` + `scripts/add-teacher-class-headers.mjs`(멱등, 헤더 순서 불일치 시 중단, 실행 안 함)
+  - [x] 서버 — `src/lib/homeroom.ts`, 교사 읽기 3곳·`teacherToRow`·POST/PUT 검증(400은 시트 접근 전)
+  - [x] 메인 `/` 반 머리 역할 칩(시안 B), `/members` 교사 팝업 담당 반·역할 입력
+  - [x] E2E 34개(새 6개)·tsc 통과, 무효값 `next dev` + 가짜 응답으로 360·1280px 확인
+  - [ ] VERIFY·REVIEW·SHIP
+  - [ ] 배포 전 필수(사람): `node scripts/add-teacher-class-headers.mjs`로 실시트 헤더 추가
+  - [ ] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기
+  - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인
   - [x] 반별 비밀 토큰 링크 — `NOTES_QR_SECRET`, `src/lib/notes-token.ts`, `scripts/print-notes-qr-urls.mjs`(출력은 커밋 금지)
