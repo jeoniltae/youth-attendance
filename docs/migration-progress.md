@@ -267,7 +267,8 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 나누기 — `AGENTS.md`(핵심 규칙 6,842B) · `CLAUDE.md`(`@AGENTS.md` + 작업 방식 881B) · `docs/architecture.md`(설계 상세 41,835B). 옛 내용 줄 432개 줄 단위 대조, 의도한 예외 2줄
   - [x] import 확인(2026-12-06, 사용자) — 새 세션이 파일을 읽지 않고 `AGENTS.md`에만 있는 문장을 답함(VS Code 확장 `/memory`는 파일 목록을 보여 주지 않음)
   - [x] 참조 갱신 — `.claude/feature-workflow.md`·regression-check 스킬·README·`docs/yearly-sheet-operation.md`, 코드 주석 2줄(`verify-sheets.mjs`·`guide/page.tsx`). tsc·build·verify-local-only-routes 통과
-  - [ ] VERIFY·REVIEW·SHIP
+  - [x] VERIFY(2026-12-06, `7e32403`): E2E 26개·tsc·build·verify-local-only-routes·verify-notes-lib 통과, 줄 단위 대조 재확인(기준 `fe76d43`), 코드 델타는 주석 2줄뿐, 시나리오 6개 통과 — verify.md
+  - [ ] REVIEW·SHIP
   - 결정 근거는 `docs/context-notes.md`의 "AGENTS.md 핵심 규칙 분리" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인

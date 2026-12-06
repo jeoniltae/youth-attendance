@@ -1,7 +1,7 @@
 # 구현 계획: AGENTS.md 핵심 규칙 분리
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료 (2026-12-06, `7e32403` — verify.md)
 
 ## 개요
 `CLAUDE.md`(45,469B, 496줄)를 세 파일로 나눈다.
@@ -59,8 +59,8 @@
 - [x] 작업 4: 진행 기록과 판단 근거 남기기
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 5개를 충족
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 5개를 충족
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -78,10 +78,10 @@
 - 새로 쓴 줄: `AGENTS.md` 머리말·실시트 안전 4줄·인증 게이트 요약 5줄·검증 순서 3줄·관련 문서의 architecture.md 항목, `docs/architecture.md` 머리말 2줄과 인증 구조의 AGENTS.md 안내 1줄, `CLAUDE.md` 작업 방식 5줄
 
 **검증:**
-- [ ] `node <scratchpad>/check-split.cjs <프로젝트 경로>`: 빠진 줄 목록이 비어 있다
-- [ ] `wc -c CLAUDE.md AGENTS.md docs/architecture.md`
-- [ ] `git diff --stat`: 세 파일만 바뀌었다
-- [ ] 수동 확인: 사용자가 새 세션에서 `/memory`를 연다
+- [x] `node <scratchpad>/check-split.cjs <프로젝트 경로>`: 빠진 줄 목록이 비어 있다 — 의도한 예외 2줄만 (VERIFY에서 기준 `fe76d43`으로 다시 대조)
+- [x] `wc -c CLAUDE.md AGENTS.md docs/architecture.md`
+- [x] `git diff --stat`: 세 파일만 바뀌었다
+- [x] 수동 확인: 사용자가 새 세션에서 `/memory`를 연다 — `/memory`가 파일 목록을 보여 주지 않아 새 세션 질문으로 대신 확인(체크포인트 참조)
 
 **의존:** 없음
 **예상 파일:** `AGENTS.md`, `CLAUDE.md`, `docs/architecture.md`(신규)
@@ -105,8 +105,8 @@
 - [x] README 문서 표에 `AGENTS.md`와 `docs/architecture.md` 행이 있고 두 링크가 실제 파일로 열린다
 
 **검증:**
-- [ ] `grep -rn "CLAUDE.md" .claude README.md docs --include=*.md | grep -v "docs/context-notes.md\|docs/migration-progress.md\|docs/plans/"`: 남은 줄은 파일 자체를 소개하는 문장뿐이다
-- [ ] 수동 확인: 바꾼 곳마다 가리키는 절 제목이 새 파일에 실제로 있다
+- [x] `grep -rn "CLAUDE.md" .claude README.md docs --include=*.md | grep -v "docs/context-notes.md\|docs/migration-progress.md\|docs/plans/"`: 남은 줄은 파일 자체를 소개하는 문장뿐이다
+- [x] 수동 확인: 바꾼 곳마다 가리키는 절 제목이 새 파일에 실제로 있다
 
 **의존:** 작업 1
 **예상 파일:** `.claude/feature-workflow.md`, `.claude/skills/regression-check/SKILL.md`, `README.md`, `docs/yearly-sheet-operation.md`
@@ -122,9 +122,9 @@
 - [x] tsc와 build가 통과한다
 
 **검증:**
-- [ ] `npx tsc --noEmit`
-- [ ] `npm run build`
-- [ ] `node scripts/verify-local-only-routes.mjs`
+- [x] `npx tsc --noEmit`
+- [x] `npm run build`
+- [x] `node scripts/verify-local-only-routes.mjs`
 
 **의존:** 작업 1
 **예상 파일:** `scripts/verify-sheets.mjs`, `src/app/guide/page.tsx`
@@ -144,7 +144,7 @@
 - [x] migration-progress에 항목이 있다
 
 **검증:**
-- [ ] 수동 확인: `grep -n "AGENTS.md 핵심 규칙 분리" docs/context-notes.md docs/migration-progress.md`
+- [x] 수동 확인: `grep -n "AGENTS.md 핵심 규칙 분리" docs/context-notes.md docs/migration-progress.md`
 
 **의존:** 작업 1~3
 **예상 파일:** `docs/context-notes.md`, `docs/migration-progress.md`

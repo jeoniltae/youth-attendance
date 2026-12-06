@@ -47,11 +47,11 @@
 - `docs/context-notes.md`·`migration-progress.md`의 과거 기록 속 "CLAUDE.md" 언급은 당시 기록이라 고치지 않는다
 
 ## 성공 기준
-- [ ] 옛 `CLAUDE.md`의 모든 내용 줄이 `AGENTS.md`·`CLAUDE.md`·`docs/architecture.md` 중 한 곳에 있다(스크립트로 줄 단위 대조, 요약으로 바뀐 줄은 목록으로 남김)
-- [ ] 새 세션 `/memory`에 `CLAUDE.md`와 `AGENTS.md`가 보이고 `docs/architecture.md`는 없다 (VS Code 확장의 `/memory`는 파일 목록을 보여 주지 않아, 새 세션에 파일을 읽지 않고 `AGENTS.md`에만 있는 문장을 답하게 하는 방법으로 확인한다)
-- [ ] 항상 읽히는 분량(`CLAUDE.md` + `AGENTS.md`)이 10KB 이하다
-- [ ] `CLAUDE.md`의 특정 절을 가리키는 참조가 남아 있지 않다(grep, 과거 기록 문서 제외)
-- [ ] 코드 변경은 주석뿐이며 `npx tsc --noEmit`, `npm run build`가 통과한다
+- [x] 옛 `CLAUDE.md`의 모든 내용 줄이 `AGENTS.md`·`CLAUDE.md`·`docs/architecture.md` 중 한 곳에 있다(스크립트로 줄 단위 대조, 요약으로 바뀐 줄은 목록으로 남김)
+- [x] 새 세션 `/memory`에 `CLAUDE.md`와 `AGENTS.md`가 보이고 `docs/architecture.md`는 없다 (VS Code 확장의 `/memory`는 파일 목록을 보여 주지 않아, 새 세션에 파일을 읽지 않고 `AGENTS.md`에만 있는 문장을 답하게 하는 방법으로 확인한다)
+- [x] 항상 읽히는 분량(`CLAUDE.md` + `AGENTS.md`)이 10KB 이하다
+- [x] `CLAUDE.md`의 특정 절을 가리키는 참조가 남아 있지 않다(grep, 과거 기록 문서 제외)
+- [x] 코드 변경은 주석뿐이며 `npx tsc --noEmit`, `npm run build`가 통과한다
 
 ## 열린 질문
 - `@AGENTS.md` import가 이 환경(VS Code 확장)에서 실제로 불러와지는지는 VERIFY에서 `/memory`로 확인한다. 안 되면 `AGENTS.md` 내용을 `CLAUDE.md`에 두고 `AGENTS.md`는 그 내용을 가리키게 바꿀지 다시 정한다
