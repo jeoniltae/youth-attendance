@@ -263,13 +263,14 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 후속: 사용 안내 캡처 재촬영 — 촬영 시 교적부·교사 현황 링크를 숨기고(70번 제외) `/`·`/members` 캡처를 다시 찍기
   - [ ] 배포 후: 운영에서 세 주소 404, 메인·`/members`·`/guide`에 진입로 없음 확인. Vercel `REGISTRY_PASSWORD`는 지워도 됨(선택)
   - 결정 근거는 `docs/context-notes.md`의 "교적부·교사 현황을 개발 서버 전용으로" 섹션 참조
-- [ ] AGENTS.md 핵심 규칙 분리 — 2026-12-05 진행 중 (spec·plan은 `docs/plans/2026-12-05-agents-md-split/`)
+- [x] AGENTS.md 핵심 규칙 분리 — 2026-12-06 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-05-agents-md-split/`)
   - [x] 나누기 — `AGENTS.md`(핵심 규칙 6,842B) · `CLAUDE.md`(`@AGENTS.md` + 작업 방식 881B) · `docs/architecture.md`(설계 상세 41,835B). 옛 내용 줄 432개 줄 단위 대조, 의도한 예외 2줄
   - [x] import 확인(2026-12-06, 사용자) — 새 세션이 파일을 읽지 않고 `AGENTS.md`에만 있는 문장을 답함(VS Code 확장 `/memory`는 파일 목록을 보여 주지 않음)
   - [x] 참조 갱신 — `.claude/feature-workflow.md`·regression-check 스킬·README·`docs/yearly-sheet-operation.md`, 코드 주석 2줄(`verify-sheets.mjs`·`guide/page.tsx`). tsc·build·verify-local-only-routes 통과
   - [x] VERIFY(2026-12-06, `7e32403`): E2E 26개·tsc·build·verify-local-only-routes·verify-notes-lib 통과, 줄 단위 대조 재확인(기준 `fe76d43`), 코드 델타는 주석 2줄뿐, 시나리오 6개 통과 — verify.md
   - [x] REVIEW(2026-12-06): code-review 5건 모두 수정 — `AGENTS.md` Next 버전 16.2.9, regression-check 허용 표에 `verify-local-only-routes.mjs`, 개발 서버 전용 화면 확인법 한 줄, `docs/architecture.md`의 `/registry` 게이트·role 목록·`ADMIN_PASSWORD` 주석 정정. 보안 점검 이상 없음 — plan.md "리뷰 결과"
-  - [ ] SHIP
+  - [x] SHIP 판정(2026-12-06, `2b82fd6`): GO — 배포 델타는 이 기능 14파일(코드는 주석 2줄뿐, `origin/main`과 충돌 없음), tsc·build 0, E2E 26개·검사 스크립트 2개 통과, 클라이언트 번들 27개에 비밀값 0건, 의존성 변경 없음(취약점 30건은 모두 기존)
+  - [ ] 후속: 이미 열려 있는 세션은 옛 `CLAUDE.md`를 기억하므로 새 세션에서 작업 시작
   - 결정 근거는 `docs/context-notes.md`의 "AGENTS.md 핵심 규칙 분리" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인
