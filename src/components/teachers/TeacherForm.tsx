@@ -164,8 +164,9 @@ export function TeacherForm({
     try {
       await onSave(draft);
       onOpenChange(false);
-    } catch {
-      // onSave 쪽에서 alert 처리
+    } catch (error) {
+      // 실패하면 팝업을 열어 둔 채 이유를 알린다 (반 배정 헤더 없음 409 등)
+      alert(error instanceof Error ? error.message : "저장에 실패했습니다");
     } finally {
       setIsSaving(false);
     }

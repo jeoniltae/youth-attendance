@@ -85,6 +85,21 @@ test.describe("교사 저장 검증", () => {
     expect(res.status()).toBe(400);
   });
 
+  test("반 번호가 1~2자리 숫자가 아니면 400", async ({ request }) => {
+    const res = await request.post("/api/teachers", {
+      data: { ...TEACHER_BODY, homeroomClass: "2반", homeroomRole: "담임" },
+    });
+    expect(res.status()).toBe(400);
+  });
+
+  // 학년교사가 아니면 반 배정은 어차피 비워지므로 역할 값을 따지지 않는다 — 검증을 지나 시트 접근(무효 자격증명 → 500)까지 간다
+  test("학년교사가 아닌 팀은 역할 값이 이상해도 400이 아니다", async ({ request }) => {
+    const res = await request.put("/api/teachers/T-0000-000", {
+      data: { ...TEACHER_BODY, team: "총무팀", homeroomClass: "", homeroomRole: "반장" },
+    });
+    expect(res.status()).not.toBe(400);
+  });
+
   test("반이 있는데 역할이 비면 400", async ({ request }) => {
     const res = await request.post("/api/teachers", {
       data: { ...TEACHER_BODY, homeroomClass: "2", homeroomRole: "" },
@@ -94,7 +109,7 @@ test.describe("교사 저장 검증", () => {
 });
 
 // /members — 관리자 게이트 통과 후 1학년교사 팝업. 저장 PUT은 가로채 본문만 확인한다
-async function openTeacherForm(page: Page) {
+async function openTeacherForm(page: Page, saveStatus = 200) {
   await page.route("**/api/students?*", (route) => route.fulfill({ json: { students: ROSTER.students } }));
   await page.route("**/api/teachers?*", (route) => route.fulfill({ json: { teachers: ROSTER.teachers } }));
   await page.route("**/api/stats/member?*", (route) =>
@@ -105,6 +120,9 @@ async function openTeacherForm(page: Page) {
     if (route.request().method() !== "PUT") return route.fallback();
     const body = route.request().postDataJSON();
     saved.push(body);
+    if (saveStatus !== 200) {
+      return route.fulfill({ status: saveStatus, json: { error: "시트에 Class·Role 헤더가 없어 반 배정을 저장할 수 없습니다" } });
+    }
     await route.fulfill({ json: { teacher: { id: "T4", ...body } } });
   });
   await page.addInitScript(() => sessionStorage.setItem("admin_token", "e2e"));
@@ -124,6 +142,18 @@ test.describe("교사 팝업 담당 반·역할", () => {
     await dialog.getByRole("button", { name: "수정 완료" }).click();
     await expect.poll(() => saved.length).toBe(1);
     expect(saved[0]).toMatchObject({ homeroomClass: "2", homeroomRole: "부담임" });
+  });
+
+  test("저장이 거절되면 서버가 준 이유를 알리고 팝업을 열어 둔다", async ({ page }) => {
+    await openTeacherForm(page, 409);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("담당 반").selectOption("2");
+    const alertShown = page.waitForEvent("dialog");
+    await dialog.getByRole("button", { name: "수정 완료" }).click();
+    const alert = await alertShown;
+    expect(alert.message()).toContain("헤더가 없어");
+    await alert.dismiss();
+    await expect(dialog).toBeVisible();
   });
 
   test("학년교사가 아닌 팀으로 바꾸면 두 칸이 사라지고 빈 값으로 저장된다", async ({ page }) => {

@@ -57,6 +57,17 @@ function rowsToObjects(rows: unknown[][]): Record<string, string>[] {
   );
 }
 
+// 헤더 행(1행)만 읽기 — 위치 기반으로 쓰기 전에 칸 이름을 확인할 때 쓴다
+export async function readHeaderRow(sheetName: string): Promise<string[]> {
+  const sheets = getSheetsClient();
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: SPREADSHEET_ID,
+    range: `${sheetName}!1:1`,
+    valueRenderOption: 'FORMATTED_VALUE',
+  });
+  return (res.data.values?.[0] ?? []).map((v) => String(v).trim());
+}
+
 // 헤더 행(1행)을 키로 사용해 시트 데이터를 객체 배열로 읽기
 export async function readSheet(sheetName: string): Promise<Record<string, string>[]> {
   const sheets = getSheetsClient();

@@ -278,7 +278,9 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 메인 `/` 반 머리 역할 칩(시안 B), `/members` 교사 팝업 담당 반·역할 입력
   - [x] E2E 34개(새 6개)·tsc 통과, 무효값 `next dev` + 가짜 응답으로 360·1280px 확인
   - [x] VERIFY(2026-12-06, `d79f703`): E2E 34개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, 시나리오 7개 통과, regression-check A·B·C·F 통과(실시트 미접속) — verify.md
-  - [ ] REVIEW·SHIP
+  - [x] REVIEW(2026-12-06): code-review 4건 모두 수정 — 헤더 확인 후 J·K 쓰기(없으면 9칸, 반 배정은 409), 비학년교사 팀은 역할 검사 생략, 반 번호 1~2자리 숫자 제한, 교사 저장 후 `roster` 캐시 무효화. 409 문구를 보이도록 교사 저장 실패 alert 추가. 보안 점검은 스킬 실행 실패로 직접 수행(이상 없음). E2E 37개·tsc·build·검사 스크립트 2개 통과 — plan.md "리뷰 결과"
+  - [ ] SHIP
+  - [ ] 후속: `StudentForm` 저장 실패도 조용히 넘어감(교사 폼과 같은 빈틈, 기존 문제)
   - [ ] 배포 전 필수(사람): `node scripts/add-teacher-class-headers.mjs`로 실시트 헤더 추가
   - [ ] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기
   - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조

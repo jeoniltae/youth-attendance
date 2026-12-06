@@ -49,3 +49,8 @@
 
 - 배포 전: 실시트 Teachers 헤더 A~I가 `ID, Session, Team, Name, Phone, Address, Birthdate, Notes, Lunar`인지 보고 헤더 스크립트 실행 (예배 시간 피해서)
 - 배포 후: 교사 1명에게 반 배정 → 메인 휴대폰 화면에서 칩 확인
+
+## REVIEW 후 재검증 (2026-12-06)
+
+- 리뷰 수정 4건 반영 후 `npm run test:e2e` 37 passed, `npx tsc --noEmit`·`npm run build`·`verify-local-only-routes`·`verify-notes-lib` exit 0
+- 남은 리스크 갱신: "헤더 스크립트 실행 전 배포"는 이제 반 배정 저장이 409로 거절되고 J·K를 건드리지 않음. "배포 직후 옛 화면 탭"은 헤더가 있으면 여전히 해당(옛 JS 본문엔 반 배정이 없어 빈 값 저장) — 배포 직후 짧은 구간만

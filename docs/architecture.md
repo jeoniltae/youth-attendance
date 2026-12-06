@@ -87,7 +87,7 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 | Role | string | `담임` \| `부담임` \| 빈 값 — **K열 고정**. 한 반 기준은 담임 1·부담임 0~1이지만 강제하지 않는다 |
 
 - 교사 저장(`teacherToRow`)은 헤더 이름이 아니라 **A열부터 순서대로** 쓴다. 그래서 칸 순서가 위 표와 같아야 한다.
-- `Class`·`Role` 실시트 반영은 `scripts/add-teacher-class-headers.mjs`(멱등, A~I 순서가 다르면 수정 없이 중단). **배포 전에 사람이 실행한다.** 헤더가 없을 때 읽으면 빈 값(칩 없음)으로 처리된다.
+- `Class`·`Role` 실시트 반영은 `scripts/add-teacher-class-headers.mjs`(멱등, A~I 순서가 다르면 수정 없이 중단). **배포 전에 사람이 실행한다.** 헤더가 없을 때 읽으면 빈 값(칩 없음)으로 처리되고, 저장은 J·K를 건드리지 않으며 반 배정을 보내면 409로 거절한다(`homeroomColumnsReady`).
 
 ### Attendance 시트
 | 컬럼 | 타입 | 설명 |
@@ -248,7 +248,7 @@ DELETE /api/students/[id]                            → 학생 삭제
 
 GET  /api/teachers?session=오전                      → 교사 목록 조회
 POST /api/teachers                                   → 신규 교사 등록 (반 배정 포함 — 아래 PUT과 같은 규칙)
-PUT  /api/teachers/[id]                              → 교사 정보 수정. homeroomRole이 허용 밖이거나 반은 있는데 역할이 비면 400(시트 접근 전), 학년교사 팀이 아니면 반 배정을 비워 저장
+PUT  /api/teachers/[id]                              → 교사 정보 수정. 학년교사 팀이 아니거나 반이 비면 반 배정을 비워 저장. 반이 1~2자리 숫자가 아니거나 역할이 비거나 허용 밖이면 400(시트 접근 전). Teachers J·K 헤더가 `Class`·`Role`이 아니면 9칸만 쓰고(J·K 미변경), 그 상태에서 반 배정을 보내면 409
 DELETE /api/teachers/[id]                            → 교사 삭제
 
 GET  /api/birthdays?session=오전                     → 세션별 학생·교사 전체 반환 (월별 필터링·그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당, month 쿼리파라미터 없음)
@@ -348,7 +348,7 @@ src/
 │   ├── students/
 │   │   └── StudentForm.tsx             ✅ 학생 추가/수정/삭제 모달 폼 (출석 수정 포함). 세례 select는 `미선택`(빈 값)과 목록 밖 기존 값을 임시 option으로 살려 둔다 — 제어 select는 값이 목록에 없으면 빈 칸을 그리는데, 저장이 행 전체를 덮어써서 그대로 두면 기록이 지워진다
 │   ├── teachers/
-│   │   └── TeacherForm.tsx             ✅ 교사 추가/수정/삭제 모달 폼 (출석 수정 포함). 학년교사 팀이면 담당 반·역할 칸 — 반 목록은 `/members`가 학생 데이터로 만든 `classOptions`, 팀·소속을 바꾸면 비움
+│   │   └── TeacherForm.tsx             ✅ 교사 추가/수정/삭제 모달 폼 (출석 수정 포함). 학년교사 팀이면 담당 반·역할 칸 — 반 목록은 `/members`가 학생 데이터로 만든 `classOptions`, 팀·소속을 바꾸면 비움. 저장 실패 시 서버가 준 이유를 alert로 알리고 팝업을 열어 둔다
 │   ├── registry/
 │   │   ├── RegistryTable.tsx           ✅ 교적부 통합 테이블 (TanStack Table: 세션/학년 탭·이름 검색·정렬·sticky·담당교사 칩). 상반기/하반기(출석횟수/반기 일요일 수 — 분모 고정) + 출석률(1년기준) 컬럼. ⚠️ 출석 계산값은 accessorFn이 아니라 **행 데이터(RegistryRow)에 합쳐** 둔다 — 늦게 도착하는 값을 accessorFn으로 읽으면 TanStack 행 값 캐시에 초기 0이 박힘
 │   │   ├── RegistryTableSkeleton.tsx   ✅ 교적부 로딩 스켈레톤
@@ -389,7 +389,7 @@ src/
 │   ├── students.ts                     ✅ getStudents / createStudent / updateStudent / deleteStudent
 │   └── teachers.ts                     ✅ getTeachers / createTeacher / updateTeacher / deleteTeacher
 ├── lib/
-│   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
+│   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / readHeaderRow(1행만 — 위치 기반 쓰기 전 칸 이름 확인) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름)
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단)
 │   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)

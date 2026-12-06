@@ -26,8 +26,8 @@ export function homeroomFromRow(row: Record<string, string>): Homeroom {
 }
 
 /**
- * 저장 요청 값 → 시트에 쓸 반 배정. 학년교사 팀이 아니거나 반이 비면 둘 다 비운다.
- * 역할이 허용 밖이거나, 반이 있는데 역할이 비면 error
+ * 저장 요청 값 → 시트에 쓸 반 배정. 학년교사 팀이 아니거나 반이 비면 둘 다 비운다(이때는 역할 값을 따지지 않는다).
+ * 반 번호가 1~2자리 숫자가 아니거나, 역할이 허용 밖이거나 비면 error
  */
 export function normalizeHomeroom(
   team: string,
@@ -35,9 +35,11 @@ export function normalizeHomeroom(
   homeroomRole: unknown,
 ): Homeroom | { error: string } {
   const cls = typeof homeroomClass === "string" ? homeroomClass.trim() : "";
-  const role = homeroomRole ?? "";
-  if (role !== "" && !isRole(role)) return { error: "역할 값이 올바르지 않습니다" };
   if (!gradeOfTeam(team) || !cls) return EMPTY;
+  // Students.Class와 같은 형식 — 데이터 API에 서버 인증이 없어 아무 문자열이나 시트에 쓰이지 않게 막는다
+  if (!/^\d{1,2}$/.test(cls)) return { error: "담당 반 값이 올바르지 않습니다" };
+  const role = homeroomRole ?? "";
   if (role === "") return { error: "담당 반을 고르면 역할도 골라야 합니다" };
+  if (!isRole(role)) return { error: "역할 값이 올바르지 않습니다" };
   return { homeroomClass: cls, homeroomRole: role };
 }

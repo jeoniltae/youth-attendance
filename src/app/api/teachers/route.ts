@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readSheet, appendRow, SHEET } from '@/lib/sheets';
+import { readSheet, readHeaderRow, appendRow, SHEET } from '@/lib/sheets';
 import { homeroomFromRow, normalizeHomeroom } from '@/lib/homeroom';
 import type { Session, Teacher } from '@/types';
 
@@ -20,8 +20,9 @@ function toTeacher(row: Record<string, string>): Teacher {
   };
 }
 
-export function teacherToRow(teacher: Teacher): string[] {
-  return [
+// 헤더 이름이 아니라 A열부터 순서대로 쓴다. withHomeroom이 false면 J·K를 건드리지 않는다
+export function teacherToRow(teacher: Teacher, withHomeroom: boolean): string[] {
+  const row = [
     teacher.id,
     teacher.session,
     teacher.team,
@@ -31,11 +32,19 @@ export function teacherToRow(teacher: Teacher): string[] {
     teacher.birthdate,
     teacher.notes,
     teacher.lunarBirthdate ? 'TRUE' : 'FALSE',
-    // J·K열 — 실시트 헤더는 scripts/add-teacher-class-headers.mjs로 추가
-    teacher.homeroomClass,
-    teacher.homeroomRole,
   ];
+  // J·K열 — 실시트 헤더는 scripts/add-teacher-class-headers.mjs로 추가
+  return withHomeroom ? [...row, teacher.homeroomClass, teacher.homeroomRole] : row;
 }
+
+// J·K 헤더가 Class·Role일 때만 반 배정을 쓴다 — 헤더 추가 전이거나 J·K가 다른 칸이면 덮어쓰지 않는다
+export async function homeroomColumnsReady(): Promise<boolean> {
+  const header = await readHeaderRow(SHEET.TEACHERS);
+  return header[9] === 'Class' && header[10] === 'Role';
+}
+
+export const HOMEROOM_HEADER_MISSING =
+  '시트에 Class·Role 헤더가 없어 반 배정을 저장할 수 없습니다 (scripts/add-teacher-class-headers.mjs 실행 필요)';
 
 function generateTeacherId(allRows: Record<string, string>[]): string {
   const year = new Date().getFullYear();
@@ -102,7 +111,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const allRows = await readSheet(SHEET.TEACHERS);
+    const [allRows, homeroomReady] = await Promise.all([
+      readSheet(SHEET.TEACHERS),
+      homeroomColumnsReady(),
+    ]);
+    if (!homeroomReady && homeroom.homeroomClass) {
+      return NextResponse.json({ error: HOMEROOM_HEADER_MISSING }, { status: 409 });
+    }
     const id = generateTeacherId(allRows);
     const teacher: Teacher = {
       id,
@@ -116,7 +131,7 @@ export async function POST(request: NextRequest) {
       lunarBirthdate: body.lunarBirthdate ?? false,
       ...homeroom,
     };
-    await appendRow(SHEET.TEACHERS, teacherToRow(teacher));
+    await appendRow(SHEET.TEACHERS, teacherToRow(teacher, homeroomReady));
     return NextResponse.json({ teacher }, { status: 201 });
   } catch (error) {
     console.error('[api/teachers][POST]', error);
