@@ -180,7 +180,7 @@ interface AttendanceRecord {
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정) |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
-| `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교사용(session) 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담당교사 칩) |
+| `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교역자용(registry) 게이트 뒤 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담당교사 칩) |
 | `/teachers` | `app/teachers/page.local.tsx` | **개발 서버 전용(운영 404)**. 교사 현황 — 관리자(admin) 전용 교사 명단 데이터 그리드 (교적부의 교사판: 세션/팀 탭 필터·이름 검색·정렬·sticky, 컬럼 번호·이름·팀·연락처·생년월일·주소·출석률(1년기준)·비고). `/members`에서 "교사 현황" 버튼(개발 서버에서만 보임)으로 진입 |
 | `/guide` | `app/guide/page.tsx` | 사용 안내 — 교사용(session) 게이트. 출석 체크(학생)·출석 확인(교사)·출석현황·생일자·말씀노트 체크·학생 관리(등록·고치기·지난 출석·지우기·교사 현황(개발 서버에서만)·말씀노트 시상 명단)·자주 묻는 것을 휴대폰 캡처와 함께 안내 (교적부는 제외). 단계가 42개라 **절을 모두 접은 채 시작**하고, 맨 위 대상별 카드(학생용·교사용·총무팀용)·상단 고정 칩 줄(PC는 왼쪽 목차)·주소 앵커로 필요한 절만 펼친다. 절·작은 주제 머리의 공유 버튼으로 그 항목 링크(`/guide#id`)를 공유 시트(카톡 등)나 복사로 보내고, 이동하거나 펼치면 주소창 #도 바뀐다. 카톡 미리보기는 사용 안내 전용 제목·설명(항목별 카드는 불가 — #은 서버로 안 옴). 캡처는 받는 동안 스켈레톤. 메인 화면의 PC 헤더 `사용 안내` 버튼(768px 미만은 `?` 아이콘만)·모바일 메뉴 맨 아래 항목으로 진입. 캡처는 저장소 루트 `guide/`에서 가짜 데이터로 만들어 `public/guide/`에 복사한 완성본만 사용 |
 | `/notes/c/[token]` | `app/notes/c/[token]/page.tsx` | 말씀노트 체크 — 인증 없음(반별 비밀 토큰 링크, QR로 진입), `noindex`. 상단 고정 영역(반·진행 막대·날짜 칩) + 세로 명단. 기본 날짜는 최근 일요일이고 **지금 기수**의 지난 일요일을 가로 스크롤 칩으로 고른다(새 기수 시작 후 21일 동안은 지난 기수 날짜도 표시, 서버 검증과 같은 함수). 그날 결석한 학생은 흐리게 `결석` 표시(체크는 가능). 카드 토글은 Optimistic + 롤백, 30초 polling |
@@ -259,7 +259,7 @@ POST /api/notes/class { token, date, studentId, status } → 말씀노트 작성
 GET  /api/notes/summary?period=2026-3                → 기간 집계 { sundays, students: [{ id, session, grade, class, name, phone, count }] } (횟수순)
 
 GET  /api/summary?date=YYYY-MM-DD&session=오전       → 요약 통계 (현재 미사용 — roster+attendance로 클라이언트에서 직접 계산, 엔드포인트는 보류 상태로 유지)
-POST /api/auth { password, role }                    → role별(session/admin) 비밀번호 검증
+POST /api/auth { password, role }                    → role별(session/registry/admin) 비밀번호 검증
 ```
 
 ## 프로젝트 폴더 구조
@@ -351,7 +351,7 @@ src/
 │   │   ├── chart.tsx                   ✅ recharts 래퍼 (ChartContainer / ChartTooltipContent). ⚠️ 축·그리드 셀렉터가 recharts v2 클래스명 기준이라 v3에서 매칭 안 되는 것이 남아 있음 — 새 차트 추가 시 확인
 │   │   └── tooltip.tsx                 ✅ hover 툴팁 (교적부 학교명 전체 표시용, Portal 렌더라 스크롤 영역에 안 잘림)
 │   └── common/
-│       ├── AuthGateModal.tsx           ✅ 비밀번호 입력 모달 (admin/session 공용, 오류 시 shake)
+│       ├── AuthGateModal.tsx           ✅ 비밀번호 입력 모달 (admin/session/registry 공용, 오류 시 shake)
 │       ├── AlertDialog.tsx             ✅ 경고 알림 모달 (네이티브 alert() 대체 — 제목 + 라벨/값 상세 + 확인 버튼)
 │       ├── SiteAnalytics.tsx           ✅ Vercel Analytics 래퍼 — beforeSend로 말씀노트 토큰 주소를 가린다(서버 컴포넌트인 레이아웃에서 함수를 넘길 수 없어 분리)
 │       ├── PublicGate.tsx              ✅ 공개 3화면(/, /history, /birthday)·사용 안내(/guide) 교사용 게이트 래퍼 — 문구가 교사용으로 고정이라 session role 전용. /registry는 거치지 않음
@@ -370,7 +370,7 @@ src/
 │   ├── useBirthdays.ts                 ✅ 생일자 데이터 (polling 없음)
 │   ├── useStudents.ts                  ✅ 학생 CRUD (useQuery + useMutation)
 │   ├── useTeachers.ts                  ✅ 교사 CRUD (useQuery + useMutation)
-│   └── useAuthGate.ts                  ✅ 인증 상태 (admin/session role별 sessionStorage 분리)
+│   └── useAuthGate.ts                  ✅ 인증 상태 (admin/session/registry role별 sessionStorage 분리)
 ├── api/                                # fetch 함수 모음 (클라이언트 → Route Handler)
 │   ├── attendance.ts                   ✅ getAttendance(날짜) / getAttendanceRange(기간) / toggleAttendance
 │   ├── notes.ts                        ✅ getClassNotes(404면 null) / saveClassNote / getNotesSummary
@@ -427,7 +427,7 @@ GOOGLE_SERVICE_ACCOUNT_EMAIL=
 GOOGLE_PRIVATE_KEY=
 GOOGLE_SPREADSHEET_ID=
 
-# 관리자 비밀번호 (/members · /teachers 게이트)
+# 관리자 비밀번호 (/members · /notes/summary · /teachers 게이트)
 ADMIN_PASSWORD=
 
 # 교사용 비밀번호 (공개 3화면: /, /history, /birthday + 사용 안내 /guide 게이트)

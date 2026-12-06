@@ -1,7 +1,7 @@
 # 구현 계획: AGENTS.md 핵심 규칙 분리
 
 - spec: ./spec.md
-- 상태: 검증 완료 (2026-12-06, `7e32403` — verify.md)
+- 상태: 리뷰 완료 (2026-12-06 — 이력: 검증 완료 `7e32403`, verify.md)
 
 ## 개요
 `CLAUDE.md`(45,469B, 496줄)를 세 파일로 나눈다.
@@ -149,6 +149,20 @@
 **의존:** 작업 1~3
 **예상 파일:** `docs/context-notes.md`, `docs/migration-progress.md`
 **규모:** S
+
+## 리뷰 결과 (2026-12-06, 범위 `fe76d43..6f57333`)
+
+code-review 5건, 보안 점검(스킬은 `origin/HEAD`가 없어 직접 수행) 이상 없음. 사용자 결정으로 5건 모두 수정 — 3·4번은 spec 비목표("정정은 별도 작업")였지만 이번에 함께 고치기로 함
+
+| # | 심각도 | 내용 | 처리 |
+|---|---|---|---|
+| 1 | nit | 항상 읽히는 `AGENTS.md` 기술 스택이 `Next.js 16.2.4` (실제 `package.json` 16.2.9) | 수정 — 16.2.9 |
+| 2 | nit | `regression-check` 스킬 0절은 `verify-notes-lib.mjs`만 안전, `AGENTS.md`는 `verify-local-only-routes.mjs`도 안전이라고 해 서로 어긋남 | 수정 — 스킬 허용 표에 추가(`.next`만 읽음), 금지 행에서 제외 |
+| 3 | 기존 | `docs/architecture.md` 화면 표 `/registry` 행이 "교사용(session) 열람 전용" (실제 registry 게이트) | 수정 — 교역자용(registry) 게이트 |
+| 4 | 기존 | `/api/auth`·`AuthGateModal`·`useAuthGate` 설명이 role 2개(session/admin)만, `ADMIN_PASSWORD` 주석에 `/notes/summary` 빠짐 | 수정 — registry 추가(코드 `AuthRole` 3종 확인), `/notes/summary` 추가 |
+| 5 | nit | `AGENTS.md`가 `.env.local` dev 서버 접속을 금지하는데 개발 서버 전용 화면은 어떻게 확인할지 없음 | 수정 — 무효 구글 설정 `next dev`로 확인한다는 한 줄 추가 |
+
+수정 후: 줄 단위 대조(기준 `fe76d43`)에서 그대로 없는 줄 8개 = 기존 예외 2 + 위 수정 6줄. `CLAUDE.md` + `AGENTS.md` = 7,944B. 문서만 바뀌어 tsc·build·E2E는 다시 돌리지 않음
 
 ## 위험과 대응
 | 위험 | 영향 | 대응 |
