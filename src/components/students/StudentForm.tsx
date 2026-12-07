@@ -15,7 +15,13 @@ import { PhoneInput } from "@/components/common/PhoneInput";
 import { formatDateLabel, parseInputDate, sundaysThisYear } from "@/lib/date";
 import { toggleAttendance } from "@/api/attendance";
 import { getMemberStats } from "@/api/stats";
-import type { Session, Student } from "@/types";
+import {
+  homeroomLabel,
+  homeroomOf,
+  newFamilyLabel,
+  newFamilyTeachersOf,
+} from "@/lib/homeroom";
+import type { Session, Student, Teacher } from "@/types";
 
 export type StudentDraft = Omit<Student, "id" | "attendanceRate">;
 
@@ -27,6 +33,8 @@ interface StudentFormProps {
   student: Student | null;
   /** 신규 등록 시 미리 채워둘 학년 (예: 새친구 등록 버튼에서 "새친구" 고정) */
   defaultGrade?: string;
+  /** 페이지 세션의 교사 목록 — "담당 교사" 표시용(반 배정·새친구반 팀) */
+  teachers: Teacher[];
   onSave: (draft: StudentDraft) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
 }
@@ -98,6 +106,7 @@ export function StudentForm({
   session,
   student,
   defaultGrade,
+  teachers,
   onSave,
   onDelete,
 }: StudentFormProps) {
@@ -108,6 +117,10 @@ export function StudentForm({
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const teacherLabel =
+    draft.grade === "새친구"
+      ? newFamilyLabel(newFamilyTeachersOf(teachers))
+      : homeroomLabel(homeroomOf(teachers, draft.grade, draft.class.trim()));
   // 올해 일요일(예배일) 목록 — 최신이 맨 앞, 미래·작년 미포함
   const sundayOptions = useMemo(() => sundaysThisYear(), []);
   const [attendDate, setAttendDate] = useState(() => sundayOptions[0] ?? "");
@@ -366,11 +379,12 @@ export function StudentForm({
                 onChange={(e) => update("birthdate", e.target.value)}
               />
             </Field>
+            {/* 교사 반 배정에서 찾아 보여 주기만 한다. draft.teacher(시트 Teacher 칸)는 열 때 값 그대로 저장돼 보존된다 */}
             <Field label="담당 교사">
               <input
-                className={inputClass}
-                value={draft.teacher}
-                onChange={(e) => update("teacher", e.target.value)}
+                className={`${inputClass} cursor-default bg-ink/5 text-ink/70 focus:border-ink/15`}
+                value={teacherLabel}
+                readOnly
               />
             </Field>
           </div>

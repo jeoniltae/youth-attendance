@@ -1,6 +1,6 @@
 // 반별 담임·부담임 E2E — 교사 저장 검증(400은 시트 접근 전이라 실시트에 닿지 않는다), 메인·/members 반 머리·새친구 칩, 교사 팝업 입력
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const student = (id: string, cls: string, name: string, grade = "1") => ({
   id, session: "오전", grade, class: cls, name, phone: "", parentPhone: "", address: "",
@@ -237,5 +237,56 @@ test.describe("교사 팝업 담당 반·역할", () => {
     await dialog.getByRole("button", { name: "수정 완료" }).click();
     await expect.poll(() => saved.length).toBe(1);
     expect(saved[0]).toMatchObject({ team: "총무팀", homeroomClass: "", homeroomRole: "" });
+  });
+});
+
+// /members 학생 팝업 — 담당 교사는 반 배정에서 찾아 보여 주기만 하고, 저장 본문의 teacher는 원래 값을 그대로 보낸다
+async function openStudentForm(page: Page, name: string) {
+  await mockMembersApis(page);
+  const saved: Record<string, unknown>[] = [];
+  await page.route("**/api/students/*", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    const body = route.request().postDataJSON();
+    saved.push(body);
+    await route.fulfill({ json: { student: { id: "S1", attendanceRate: "", ...body } } });
+  });
+  await page.goto("/members");
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  return saved;
+}
+
+// 반 칸 — 필수 표시(*)가 라벨 이름에 붙어 정확히 "반"으로는 찾지 못한다
+const classInput = (dialog: Locator) => dialog.getByRole("textbox", { name: /^반/ });
+
+test.describe("학생 팝업 담당 교사", () => {
+  test("반 배정의 담임·부담임을 읽기 전용으로 보여 준다", async ({ page }) => {
+    await openStudentForm(page, "홍길동");
+    const field = page.getByRole("dialog").getByLabel("담당 교사");
+    await expect(field).toHaveValue("담임 박하늘 · 부담임 최바다");
+    await expect(field).not.toBeEditable();
+  });
+
+  test("반을 바꾸면 담당 교사 표시가 바로 바뀐다", async ({ page }) => {
+    await openStudentForm(page, "홍길동");
+    const dialog = page.getByRole("dialog");
+    await classInput(dialog).fill("2");
+    await expect(dialog.getByLabel("담당 교사")).toHaveValue("담임 정나무");
+    await classInput(dialog).fill("3");
+    await expect(dialog.getByLabel("담당 교사")).toHaveValue("미배정");
+  });
+
+  test("저장 본문의 teacher는 열 때 받은 값 그대로다", async ({ page }) => {
+    const saved = await openStudentForm(page, "홍길동");
+    const dialog = page.getByRole("dialog");
+    await classInput(dialog).fill("2");
+    await dialog.getByRole("button", { name: "수정 완료" }).click();
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]).toMatchObject({ class: "2", teacher: "옛표기" });
+  });
+
+  test("새친구 학생은 새친구반 교사를 보여 준다", async ({ page }) => {
+    await openStudentForm(page, "윤새봄");
+    await expect(page.getByRole("dialog").getByLabel("담당 교사")).toHaveValue("서단비");
   });
 });

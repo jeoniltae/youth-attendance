@@ -381,6 +381,7 @@ export default function MembersPage() {
         session={session}
         student={studentModal.student}
         defaultGrade={studentModal.defaultGrade}
+        teachers={teachersHook.teachers}
         onSave={handleSaveStudent}
         onDelete={handleDeleteStudent}
       />
