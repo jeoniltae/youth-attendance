@@ -1,6 +1,6 @@
 // 학생/교사 목록을 학년·반 또는 교사팀 단위로 묶는 유틸 (정렬: 학년→반→이름, 한국어 localeCompare)
 
-import { gradeOfTeam } from "@/lib/homeroom";
+import { homeroomOf, newFamilyTeachersOf } from "@/lib/homeroom";
 import type { MemberType, Student, Teacher } from "@/types";
 
 export interface MemberItem {
@@ -28,6 +28,8 @@ export interface TopGroup {
   variant: "grade" | "teacher" | "newFamily" | "incomplete";
   subGroups?: SubGroup[];
   members?: MemberItem[];
+  /** 새친구 그룹에만 — 새친구반 팀 교사 이름(가나다순). 섹션 머리 담당 칩용 */
+  newFamilyTeachers?: string[];
 }
 
 const GRADE_ORDER = ["1", "2", "3"];
@@ -105,18 +107,6 @@ export function groupStudentsAndTeachers(
       new Set(gradeStudents.map((s) => s.class)),
     ).sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
 
-    // 헤더 추가 전 응답·가짜 데이터에는 반 배정 필드가 없을 수 있어 ?? ""로 읽는다
-    const homeroomNames = (cls: string, role: string) =>
-      completeTeachers
-        .filter(
-          (t) =>
-            gradeOfTeam(t.team) === grade &&
-            (t.homeroomClass ?? "") === cls &&
-            (t.homeroomRole ?? "") === role,
-        )
-        .map((t) => t.name)
-        .sort((a, b) => a.localeCompare(b, "ko"));
-
     groups.push({
       key: `grade-${grade}`,
       label: `${grade}학년`,
@@ -127,8 +117,8 @@ export function groupStudentsAndTeachers(
         members: gradeStudents
           .filter((s) => s.class === cls)
           .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-          .map((s) => ({ id: s.id, name: s.name, secondary: s.teacher || undefined })),
-        homeroom: { head: homeroomNames(cls, "담임"), sub: homeroomNames(cls, "부담임") },
+          .map((s) => ({ id: s.id, name: s.name })),
+        homeroom: homeroomOf(completeTeachers, grade, cls),
       })),
     });
   }
@@ -159,7 +149,8 @@ export function groupStudentsAndTeachers(
       variant: "newFamily",
       members: newFamily
         .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-        .map((s) => ({ id: s.id, name: s.name, secondary: s.teacher || undefined })),
+        .map((s) => ({ id: s.id, name: s.name })),
+      newFamilyTeachers: newFamilyTeachersOf(completeTeachers),
     });
   }
 
