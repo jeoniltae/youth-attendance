@@ -1,7 +1,7 @@
 # 구현 계획: 담당 교사 표시를 교사 반 배정으로 통일
 
 - spec: ./spec.md
-- 상태: 계획 승인 대기
+- 상태: 진행 중 (작업 1 완료, 체크포인트 "기반" 사용자 확인 대기)
 - 원래 기능: [2026-12-06-class-homeroom-teachers](../2026-12-06-class-homeroom-teachers/plan.md) (완료, `a55fb96` 기준)
 
 ## 개요
@@ -32,10 +32,10 @@
 ## 작업 목록
 
 ### 1단계: 기반
-- [ ] 작업 1: 찾기·표시 함수와 칩 컴포넌트 분리 (동작 변화 없음)
+- [x] 작업 1: 찾기·표시 함수와 칩 컴포넌트 분리 (동작 변화 없음)
 
 ### 체크포인트: 기반
-- [ ] `npx tsc --noEmit` 통과, `npm run test:e2e` 기존 37개 통과(메인 칩 동작 그대로)
+- [x] `npx tsc --noEmit` 통과, `npm run test:e2e` 기존 37개 통과(메인 칩 동작 그대로)
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 핵심 기능
@@ -66,11 +66,12 @@
 - 화면 변화가 없는 리팩터링이다.
 
 **완료 기준:**
-- [ ] 메인 반 머리 칩 마크업이 이전과 같다(기존 E2E 4개 통과)
-- [ ] 새 파일 상단에 한국어 한 줄 주석
+- [x] 메인 반 머리 칩 마크업이 이전과 같다(기존 E2E 4개 통과)
+- [x] 새 파일 상단에 한국어 한 줄 주석
+- 메모(BUILD): 표시 문구는 `homeroomLabel`(학년 반)·`newFamilyLabel`(새친구) 두 함수로 나눔. 서버 로그의 DECODER 오류(무효 키, 의도됨)·hydration 경고(기존 문제)는 변경과 무관
 
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run test:e2e`
+- [x] `npx tsc --noEmit`, `npm run test:e2e` (37 통과)
 
 **의존:** 없음
 **예상 파일:** `src/lib/homeroom.ts`, `src/lib/group-members.ts`, `src/components/attendance/HomeroomChips.tsx`(신규), `src/components/attendance/GradeSection.tsx`

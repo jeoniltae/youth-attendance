@@ -1,6 +1,6 @@
 // 학생/교사 목록을 학년·반 또는 교사팀 단위로 묶는 유틸 (정렬: 학년→반→이름, 한국어 localeCompare)
 
-import { gradeOfTeam } from "@/lib/homeroom";
+import { homeroomOf } from "@/lib/homeroom";
 import type { MemberType, Student, Teacher } from "@/types";
 
 export interface MemberItem {
@@ -105,18 +105,6 @@ export function groupStudentsAndTeachers(
       new Set(gradeStudents.map((s) => s.class)),
     ).sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
 
-    // 헤더 추가 전 응답·가짜 데이터에는 반 배정 필드가 없을 수 있어 ?? ""로 읽는다
-    const homeroomNames = (cls: string, role: string) =>
-      completeTeachers
-        .filter(
-          (t) =>
-            gradeOfTeam(t.team) === grade &&
-            (t.homeroomClass ?? "") === cls &&
-            (t.homeroomRole ?? "") === role,
-        )
-        .map((t) => t.name)
-        .sort((a, b) => a.localeCompare(b, "ko"));
-
     groups.push({
       key: `grade-${grade}`,
       label: `${grade}학년`,
@@ -128,7 +116,7 @@ export function groupStudentsAndTeachers(
           .filter((s) => s.class === cls)
           .sort((a, b) => a.name.localeCompare(b.name, "ko"))
           .map((s) => ({ id: s.id, name: s.name, secondary: s.teacher || undefined })),
-        homeroom: { head: homeroomNames(cls, "담임"), sub: homeroomNames(cls, "부담임") },
+        homeroom: homeroomOf(completeTeachers, grade, cls),
       })),
     });
   }
