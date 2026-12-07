@@ -1,7 +1,7 @@
 # 구현 계획: 담당 교사 표시를 교사 반 배정으로 통일
 
 - spec: ./spec.md
-- 상태: 진행 중 (작업 1~4 완료, 체크포인트 "핵심 기능" 사용자 확인 대기)
+- 상태: 구현 완료 (작업 1~5, REVIEW 준비됨)
 - 원래 기능: [2026-12-06-class-homeroom-teachers](../2026-12-06-class-homeroom-teachers/plan.md) (완료, `a55fb96` 기준)
 
 ## 개요
@@ -45,15 +45,15 @@
 
 ### 체크포인트: 핵심 기능
 - [x] spec 시나리오 1~8 E2E 통과, 360px 새친구 섹션 머리 넘침 없음
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 마무리
-- [ ] 작업 5: 문서 갱신
+- [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 모두 충족
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -164,11 +164,12 @@
   - `/members`에 미배정 강조를 두지 않은 이유
 
 **완료 기준:**
-- [ ] architecture가 코드와 일치
-- [ ] 개인정보·비밀값 없음
+- [x] architecture가 코드와 일치(Students `Teacher` 설명·화면 표 3줄·폴더 구조 `HomeroomChips.tsx`·lib·tests)
+- [x] 개인정보·비밀값 없음
+- 메모(BUILD): migration-progress의 이전 기능 후속 항목(교적부 칩)을 완료로 표시
 
 **검증:**
-- [ ] 수동 확인: `git diff docs/`로 실명·연락처·시트 ID 없음
+- [x] 수동 확인: `git diff docs/`로 실명·연락처·시트 ID 없음
 
 **의존:** 작업 2, 3, 4
 **예상 파일:** `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`

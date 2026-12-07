@@ -283,8 +283,17 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 후속: `StudentForm` 저장 실패도 조용히 넘어감(교사 폼과 같은 빈틈, 기존 문제)
   - [x] 배포 전 필수(2026-12-06): 사용자가 Teachers A~I 헤더 순서를 확인한 뒤 `node scripts/add-teacher-class-headers.mjs` 실행 — J1·K1에 `Class`·`Role` 추가, 재실행 시 "이미 존재"로 확인
   - [ ] 배포 후(사람): 교사 1명에게 반 배정 → 메인 휴대폰 화면에서 칩 확인 (예배 시간 피해서)
-  - [ ] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기
+  - [x] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기 — 2026-12-07 "담당 교사 표시 통일"에서 완료
   - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조
+- [ ] 담당 교사 표시 통일 — 2026-12-07 BUILD 완료 (spec·plan은 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
+  - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
+  - [x] 메인·`/members` 새친구 섹션 `담당` 칩, `/members` 반 머리 담임·부담임 칩, `/members` 학생 카드 옛 담당 교사 문구 제거
+  - [x] 학생 팝업 "담당 교사" 읽기 전용(반 배정·새친구반 팀), 저장 시 시트 `Teacher` 값 보존
+  - [x] 교적부 반별 칩을 반 배정 기반으로, 새친구 탭 담당 칩 추가
+  - [x] E2E 50개(새 13개)·tsc·build·verify-local-only-routes 통과, 무효값 `next dev` + 가짜 응답으로 메인·`/members` 360·1280px 확인
+  - [ ] VERIFY·REVIEW·SHIP
+  - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. 사용 안내 캡처에는 새친구 담당 칩이 없다(다시 찍지 않음)
+  - 결정 근거는 `docs/context-notes.md`의 "담당 교사 표시 통일" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
   - [x] `SermonNotes` 탭(헤더 7개) 실시트 생성 + `scripts/add-sermon-notes-sheet.mjs`, `verify-sheets.mjs` 탭 4개 확인
   - [x] 반별 비밀 토큰 링크 — `NOTES_QR_SECRET`, `src/lib/notes-token.ts`, `scripts/print-notes-qr-urls.mjs`(출력은 커밋 금지)
