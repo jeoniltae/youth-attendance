@@ -1,7 +1,7 @@
 # 구현 계획: 담당 교사 표시를 교사 반 배정으로 통일
 
 - spec: ./spec.md
-- 상태: 구현 완료 (작업 1~5, REVIEW 준비됨)
+- 상태: 검증 완료 (2026-12-07 VERIFY `980b45c` — 표시 문제 2건 발견, REVIEW에서 처리. verify.md)
 - 원래 기능: [2026-12-06-class-homeroom-teachers](../2026-12-06-class-homeroom-teachers/plan.md) (완료, `a55fb96` 기준)
 
 ## 개요
