@@ -285,7 +285,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 교사 1명에게 반 배정 → 메인 휴대폰 화면에서 칩 확인 (예배 시간 피해서)
   - [x] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기 — 2026-12-07 "담당 교사 표시 통일"에서 완료
   - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조
-- [ ] 담당 교사 표시 통일 — 2026-12-07 BUILD 완료 (spec·plan은 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
+- [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
   - [x] 메인·`/members` 새친구 섹션 `담당` 칩, `/members` 반 머리 담임·부담임 칩, `/members` 학생 카드 옛 담당 교사 문구 제거
   - [x] 학생 팝업 "담당 교사" 읽기 전용(반 배정·새친구반 팀), 저장 시 시트 `Teacher` 값 보존
@@ -293,7 +293,8 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] E2E 50개(새 13개)·tsc·build·verify-local-only-routes 통과, 무효값 `next dev` + 가짜 응답으로 메인·`/members` 360·1280px 확인
   - [x] VERIFY(2026-12-07, `980b45c`): E2E 50개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, 시나리오 8개 통과, regression-check A·B·C·D·F 통과(실시트 미접속). 표시 문제 2건(360px 담당 교사 문구 잘림, 읽기 전용 배경 미적용) — verify.md
   - [x] REVIEW(2026-12-07): code-review 5건 중 4건 수정(세션 전환 시 `저장 후 확인`, 반 공백 trim을 `homeroomOf`로, ID 없는 교사 제외, `class` 없음 방어)·1건 수용(학생 없는 반), VERIFY 표시 문제 2건 수정(휴대폰 1열, 읽기 전용 배경). 보안 점검 이상 없음. E2E 54개·tsc·build·검사 스크립트 2개 통과 — plan.md "리뷰 결과"
-  - [ ] SHIP
+  - [x] SHIP 판정(2026-12-07, `4bc2b44`): GO — 배포 델타는 이 기능 16파일(`origin/main`에만 있는 내용 변경 없음, 충돌 없음, 의존성 변경 없음), tsc·build 0, E2E 54개·검사 스크립트 2개 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
+  - [ ] 배포 후(사람): 휴대폰으로 메인 새친구 담당 칩, `/members` 반 머리 칩·학생 팝업 담당 교사 확인 (예배 시간 피해서)
   - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. 사용 안내 캡처에는 새친구 담당 칩이 없다(다시 찍지 않음)
   - 결정 근거는 `docs/context-notes.md`의 "담당 교사 표시 통일" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
