@@ -290,3 +290,46 @@ test.describe("학생 팝업 담당 교사", () => {
     await expect(page.getByRole("dialog").getByLabel("담당 교사")).toHaveValue("서단비");
   });
 });
+
+// /registry(개발 서버 전용 — E2E 서버가 next dev라 라우트가 있다). 반별 칩 줄 = "담임 및 부담임"/"담당 교사" 라벨이 있는 줄
+async function openRegistry(page: Page, roster: typeof ROSTER = ROSTER) {
+  await page.route("**/api/roster?*", (route) => route.fulfill({ json: roster }));
+  await page.route("**/api/stats/rates*", (route) => route.fulfill({ json: { rates: {} } }));
+  await page.addInitScript(() => sessionStorage.setItem("registry_token", "e2e"));
+  await page.goto("/registry");
+}
+const registryChips = (page: Page, legend: string) =>
+  page.getByText(legend, { exact: true }).locator("..");
+
+test.describe("교적부 반별 담당 칩", () => {
+  test("학년 탭 칩은 반 배정 기반이고 배정 없는 반은 미배정이다", async ({ page }) => {
+    await openRegistry(page);
+    await page.getByRole("button", { name: "1학년" }).click();
+    const chips = registryChips(page, "담임 및 부담임");
+    await expect(chips).toContainText("담임 박하늘 · 부담임 최바다");
+    await expect(chips).toContainText("담임 정나무");
+    await expect(chips).toContainText("미배정");
+    await expect(chips).not.toContainText("옛표기");
+  });
+
+  test("새친구 탭에 새친구반 담당 칩이 있다", async ({ page }) => {
+    await openRegistry(page);
+    await page.getByRole("button", { name: "새친구" }).click();
+    const chips = registryChips(page, "담당 교사");
+    await expect(chips).toContainText("새친구반");
+    await expect(chips).toContainText("서단비");
+  });
+
+  test("반 배정 필드가 없는 응답이면 학년 칩이 모두 미배정이다", async ({ page }) => {
+    const bare = {
+      ...ROSTER,
+      teachers: ROSTER.teachers.map(({ id, team, name }) => teacher(id, name, undefined, team)),
+    };
+    await openRegistry(page, bare);
+    await page.getByRole("button", { name: "1학년" }).click();
+    const chips = registryChips(page, "담임 및 부담임");
+    await expect(chips).toContainText("1반");
+    await expect(chips).not.toContainText("박하늘");
+    await expect(chips).not.toContainText("옛표기");
+  });
+});

@@ -69,6 +69,7 @@ export default function RegistryPage() {
   });
 
   const students = roster?.students ?? [];
+  const teachers = roster?.teachers ?? [];
 
   // sessionStorage 확인 전 — 빈 화면 flash 방지 (/teachers와 동일)
   if (!registryAuth.checked) return null;
@@ -125,6 +126,7 @@ export default function RegistryPage() {
         ) : (
           <RegistryTable
             students={students}
+            teachers={teachers}
             session={session}
             onSessionChange={handleSessionChange}
             rates={ratesData?.rates}

@@ -1,7 +1,7 @@
 # 구현 계획: 담당 교사 표시를 교사 반 배정으로 통일
 
 - spec: ./spec.md
-- 상태: 진행 중 (작업 1~3 완료)
+- 상태: 진행 중 (작업 1~4 완료, 체크포인트 "핵심 기능" 사용자 확인 대기)
 - 원래 기능: [2026-12-06-class-homeroom-teachers](../2026-12-06-class-homeroom-teachers/plan.md) (완료, `a55fb96` 기준)
 
 ## 개요
@@ -41,10 +41,10 @@
 ### 2단계: 핵심 기능
 - [x] 작업 2: 새친구 담당 칩 (메인·`/members`)과 `/members` 반 머리 칩·보조 문구 제거
 - [x] 작업 3: 학생 팝업 "담당 교사" 읽기 전용 표시
-- [ ] 작업 4: 교적부 반별 칩·새친구 칩
+- [x] 작업 4: 교적부 반별 칩·새친구 칩
 
 ### 체크포인트: 핵심 기능
-- [ ] spec 시나리오 1~8 E2E 통과, 360px 새친구 섹션 머리 넘침 없음
+- [x] spec 시나리오 1~8 E2E 통과, 360px 새친구 섹션 머리 넘침 없음
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 마무리
@@ -142,11 +142,12 @@
 - 반 배정 필드가 없는 교사만 있으면 학년 칩이 모두 `미배정`.
 
 **완료 기준:**
-- [ ] spec 시나리오 7·8 E2E 통과
-- [ ] 인증 전 렌더 차단(`!registryAuth.isAuthenticated ? null`)이 그대로
+- [x] spec 시나리오 7·8 E2E 통과
+- [x] 인증 전 렌더 차단(`!registryAuth.isAuthenticated ? null`)이 그대로(분기 미변경, `RegistryTable`에 prop만 추가)
+- 메모(BUILD): 새친구 탭 범례 문구는 `담당 교사`(학년 탭은 `담임 및 부담임` 유지). 필드 없는 응답 테스트는 처음에 기존 코드에서도 통과해서 `옛표기` 미노출 조건을 더해 RED 확인. 사용 안내 촬영 데이터(`guide/mock/data.json`)에 `새친구반` 교사 1명이 있어 메인·`/members` 새친구 섹션에 담당 칩이 생긴다 — 촬영 이미지는 다시 찍지 않음(spec 비목표)
 
 **검증:**
-- [ ] `npm run test:e2e`, `npx tsc --noEmit`, `node scripts/verify-local-only-routes.mjs`
+- [x] `npm run test:e2e`(50 통과), `npx tsc --noEmit`, `npm run build` + `node scripts/verify-local-only-routes.mjs`
 
 **의존:** 작업 1
 **예상 파일:** `src/components/registry/RegistryTable.tsx`, `src/app/registry/page.local.tsx`, `tests/e2e/homeroom.spec.ts`

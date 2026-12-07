@@ -26,9 +26,15 @@ import {
 } from "@/components/ui/tooltip";
 import { RollingNumber } from "@/components/common/RollingNumber";
 import { RateBar } from "@/components/registry/RateBar";
+import {
+  homeroomLabel,
+  homeroomOf,
+  newFamilyLabel,
+  newFamilyTeachersOf,
+} from "@/lib/homeroom";
 import { formatPhoneDisplay, splitPhones } from "@/lib/phone";
 import type { HalfTermStats } from "@/api/stats";
-import type { Session, Student } from "@/types";
+import type { Session, Student, Teacher } from "@/types";
 
 // 셀/헤더의 sticky·정렬 부가정보 (TanStack ColumnMeta로 전달)
 // clamp: 긴 텍스트를 폭 고정 + 최대 2줄로 자름 — 나머지는 nowrap 유지
@@ -84,6 +90,8 @@ function centerTab(el: HTMLElement) {
 
 interface RegistryTableProps {
   students: Student[];
+  /** 같은 세션 교사 — 반별 담임·부담임·새친구 담당 칩용 */
+  teachers: Teacher[];
   session: Session;
   onSessionChange: (session: Session) => void;
   /** id → 1년 출석률(정수 %). 시트의 출석률 컬럼이 비어 있어 Attendance에서 계산한 값 */
@@ -98,6 +106,7 @@ interface RegistryTableProps {
 
 export function RegistryTable({
   students,
+  teachers,
   session,
   onSessionChange,
   rates,
@@ -234,19 +243,24 @@ export function RegistryTable({
     scrollRef.current?.scrollTo({ top: 0 });
   }, [gradeFilter, nameQuery, sorting]);
 
-  // 선택된 학년(1/2/3)의 반별 담당교사 — 컬럼 대신 상단 칩으로 표시
+  // 선택된 학년(1/2/3)의 반별 담임·부담임(교사 반 배정), 새친구 탭은 새친구반 담당 — 컬럼 대신 상단 칩으로 표시.
+  // 반 목록은 그 학년 학생들의 반 번호에서 뽑는다
   const classTeachers = useMemo(() => {
-    if (gradeFilter === "전체" || gradeFilter === "새친구") return [];
-    const map = new Map<string, Set<string>>();
-    for (const s of students) {
-      if (s.grade !== gradeFilter || !s.class) continue;
-      if (!map.has(s.class)) map.set(s.class, new Set());
-      if (s.teacher) map.get(s.class)!.add(s.teacher);
+    if (gradeFilter === "전체") return [];
+    if (gradeFilter === "새친구") {
+      return [{ cls: "새친구반", teachers: newFamilyLabel(newFamilyTeachersOf(teachers)) }];
     }
-    return [...map.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0], "ko", { numeric: true }))
-      .map(([cls, set]) => ({ cls, teachers: [...set].join(" / ") }));
-  }, [students, gradeFilter]);
+    const classes = new Set<string>();
+    for (const s of students) {
+      if (s.grade === gradeFilter && s.class) classes.add(s.class);
+    }
+    return [...classes]
+      .sort((a, b) => a.localeCompare(b, "ko", { numeric: true }))
+      .map((cls) => ({
+        cls: `${cls}반`,
+        teachers: homeroomLabel(homeroomOf(teachers, gradeFilter, cls)),
+      }));
+  }, [students, teachers, gradeFilter]);
 
   const gradeTabs: GradeTab[] = hasNewFamily ? [...GRADE_TABS, "새친구"] : [...GRADE_TABS];
 
@@ -358,14 +372,16 @@ export function RegistryTable({
       {/* ── 반별 담당교사 범례 칩 (특정 학년 선택 시에만) ── */}
       {classTeachers.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-ink/45">담임 및 부담임</span>
+          <span className="text-xs font-semibold text-ink/45">
+            {gradeFilter === "새친구" ? "담당 교사" : "담임 및 부담임"}
+          </span>
           {classTeachers.map((ct) => (
             <span
               key={ct.cls}
               className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-teal/8 px-3 py-1 text-xs"
             >
-              <b className="font-semibold text-teal">{ct.cls}반</b>
-              <span className="text-ink/60">{ct.teachers || "미배정"}</span>
+              <b className="font-semibold text-teal">{ct.cls}</b>
+              <span className="text-ink/60">{ct.teachers}</span>
             </span>
           ))}
         </div>
