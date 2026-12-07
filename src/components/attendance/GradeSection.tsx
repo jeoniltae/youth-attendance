@@ -1,6 +1,6 @@
 // 학년/교사/새친구 등 상위 그룹과 하위 그룹(반/팀)을 렌더링
 
-import { HomeroomChips } from "./HomeroomChips";
+import { HomeroomChips, NewFamilyTeacherChips } from "./HomeroomChips";
 import { MemberCard } from "./MemberCard";
 import { allMembers, countMembers, type TopGroup } from "@/lib/group-members";
 
@@ -53,13 +53,18 @@ export function GradeSection({
     <section
       className="rounded-2xl border-[1.5px] border-ink/12 bg-paper-deep p-4 shadow-[0_3px_0_rgba(30,34,51,0.06)] sm:p-5"
     >
-      <div className="flex items-center justify-between">
-        <h2
-          className={`font-display text-xl font-bold ${HEADER_COLOR[group.variant]}`}
-        >
-          {group.label}
-        </h2>
-        <span className="font-display text-sm tabular-nums text-ink/40">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2
+            className={`font-display text-xl font-bold ${HEADER_COLOR[group.variant]}`}
+          >
+            {group.label}
+          </h2>
+          {group.newFamilyTeachers ? (
+            <NewFamilyTeacherChips names={group.newFamilyTeachers} />
+          ) : null}
+        </div>
+        <span className="shrink-0 font-display text-sm tabular-nums text-ink/40">
           {attended} / {total}
         </span>
       </div>

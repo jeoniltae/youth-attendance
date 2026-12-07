@@ -8,6 +8,7 @@ import { ArrowLeft, BookOpen, PieChart, Plus, UserPlus, Users } from "lucide-rea
 import { Header } from "@/components/layout/Header";
 import { FilterChips, type FilterState } from "@/components/attendance/FilterChips";
 import { GradeSectionSkeleton } from "@/components/attendance/GradeSectionSkeleton";
+import { HomeroomChips, NewFamilyTeacherChips } from "@/components/attendance/HomeroomChips";
 import { StudentForm, type StudentDraft } from "@/components/students/StudentForm";
 import { TeacherForm, type TeacherDraft } from "@/components/teachers/TeacherForm";
 import { AuthGateModal } from "@/components/common/AuthGateModal";
@@ -90,11 +91,14 @@ function RosterSection({
 
   return (
     <section className="rounded-2xl border-[1.5px] border-ink/12 bg-paper-deep p-4 shadow-[0_3px_0_rgba(30,34,51,0.06)] sm:p-5">
-      <div className="flex items-center justify-between">
-        <h2 className={`font-display text-xl font-bold ${HEADER_COLOR[group.variant]}`}>
-          {group.label}
-        </h2>
-        <span className="font-display text-sm tabular-nums text-ink/40">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className={`font-display text-xl font-bold ${HEADER_COLOR[group.variant]}`}>
+            {group.label}
+          </h2>
+          {group.newFamilyTeachers ? <NewFamilyTeacherChips names={group.newFamilyTeachers} /> : null}
+        </div>
+        <span className="shrink-0 font-display text-sm tabular-nums text-ink/40">
           {countMembers(group)}명
         </span>
       </div>
@@ -103,9 +107,14 @@ function RosterSection({
         <div className="mt-4 flex flex-col gap-4">
           {group.subGroups.map((sub) => (
             <div key={sub.key}>
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-ink/70">{sub.label}</h3>
-                <span className="text-xs tabular-nums text-ink/40">{sub.members.length}명</span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <h3 className="mr-0.5 text-sm font-semibold text-ink/70">{sub.label}</h3>
+                  {sub.homeroom ? <HomeroomChips {...sub.homeroom} /> : null}
+                </div>
+                <span className="mt-0.5 shrink-0 text-xs tabular-nums text-ink/40">
+                  {sub.members.length}명
+                </span>
               </div>
               <div className="mt-2 flex flex-wrap gap-2.5">
                 {sub.members.map((m) => (

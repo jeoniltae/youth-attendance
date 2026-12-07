@@ -1,7 +1,7 @@
 # 구현 계획: 담당 교사 표시를 교사 반 배정으로 통일
 
 - spec: ./spec.md
-- 상태: 진행 중 (작업 1 완료, 체크포인트 "기반" 사용자 확인 대기)
+- 상태: 진행 중 (작업 1·2 완료)
 - 원래 기능: [2026-12-06-class-homeroom-teachers](../2026-12-06-class-homeroom-teachers/plan.md) (완료, `a55fb96` 기준)
 
 ## 개요
@@ -36,10 +36,10 @@
 
 ### 체크포인트: 기반
 - [x] `npx tsc --noEmit` 통과, `npm run test:e2e` 기존 37개 통과(메인 칩 동작 그대로)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 핵심 기능
-- [ ] 작업 2: 새친구 담당 칩 (메인·`/members`)과 `/members` 반 머리 칩·보조 문구 제거
+- [x] 작업 2: 새친구 담당 칩 (메인·`/members`)과 `/members` 반 머리 칩·보조 문구 제거
 - [ ] 작업 3: 학생 팝업 "담당 교사" 읽기 전용 표시
 - [ ] 작업 4: 교적부 반별 칩·새친구 칩
 
@@ -91,12 +91,13 @@
 - 360px에서 새친구 섹션 머리 `scrollWidth <= clientWidth`.
 
 **완료 기준:**
-- [ ] spec 시나리오 5·6 E2E 통과
-- [ ] 교사 카드 보조 문구는 그대로
+- [x] spec 시나리오 5·6 E2E 통과
+- [x] 교사 카드 보조 문구는 그대로(교사 카드는 원래 보조 문구 없음)
+- 메모(BUILD): 컴포넌트 이름은 `NewFamilyTeacherChips`(여럿이면 여러 칩). E2E RED(5개 실패) → GREEN(homeroom 17개, 전체 43개 통과). 사용 안내 촬영 데이터에 `새친구반` 교사가 있어 새친구 섹션에 담당 칩이 생긴다 — 촬영 이미지는 다시 찍지 않음(spec 비목표)
 
 **검증:**
-- [ ] `npm run test:e2e`, `npx tsc --noEmit`
-- [ ] 수동 확인: 구글 환경변수를 무효값으로 덮은 `next dev` + 가짜 응답으로 메인·`/members` 360px·1280px 스크린샷(저장소 밖)
+- [x] `npm run test:e2e`, `npx tsc --noEmit`
+- [x] 수동 확인: 구글 환경변수를 무효값으로 덮은 `next dev` + 가짜 응답으로 메인·`/members` 360px·1280px 스크린샷(저장소 밖)
 
 **의존:** 작업 1
 **예상 파일:** `src/lib/group-members.ts`, `src/components/attendance/HomeroomChips.tsx`, `src/components/attendance/GradeSection.tsx`, `src/app/members/page.tsx`, `tests/e2e/homeroom.spec.ts`
