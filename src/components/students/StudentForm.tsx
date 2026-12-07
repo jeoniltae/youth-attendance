@@ -21,6 +21,7 @@ import {
   newFamilyLabel,
   newFamilyTeachersOf,
 } from "@/lib/homeroom";
+import { cn } from "@/lib/utils";
 import type { Session, Student, Teacher } from "@/types";
 
 export type StudentDraft = Omit<Student, "id" | "attendanceRate">;
@@ -117,10 +118,13 @@ export function StudentForm({
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  // teachers는 페이지 세션 것뿐이라, 팝업에서 소속을 바꾸면 그 세션의 배정을 알 수 없다 — 틀린 이름 대신 안내만
   const teacherLabel =
-    draft.grade === "새친구"
-      ? newFamilyLabel(newFamilyTeachersOf(teachers))
-      : homeroomLabel(homeroomOf(teachers, draft.grade, draft.class.trim()));
+    draft.session !== session
+      ? "저장 후 확인"
+      : draft.grade === "새친구"
+        ? newFamilyLabel(newFamilyTeachersOf(teachers))
+        : homeroomLabel(homeroomOf(teachers, draft.grade, draft.class));
   // 올해 일요일(예배일) 목록 — 최신이 맨 앞, 미래·작년 미포함
   const sundayOptions = useMemo(() => sundaysThisYear(), []);
   const [attendDate, setAttendDate] = useState(() => sundayOptions[0] ?? "");
@@ -369,8 +373,8 @@ export function StudentForm({
             </div>
           </div>
 
-          {/* 생년월일 · 담당 교사 — 항상 2열 */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* 생년월일 · 담당 교사 — 휴대폰은 1열(담당 교사 문구 `담임 A · 부담임 B`가 반 폭에 잘린다), PC 2열 */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="생년월일">
               <input
                 type="date"
@@ -381,9 +385,11 @@ export function StudentForm({
             </Field>
             {/* 교사 반 배정에서 찾아 보여 주기만 한다. draft.teacher(시트 Teacher 칸)는 열 때 값 그대로 저장돼 보존된다 */}
             <Field label="담당 교사">
+              {/* cn(twMerge)으로 inputClass의 bg-paper·focus 테두리를 덮는다 — 문자열을 이어 붙이면 bg-paper가 이겨 회색이 안 보인다 */}
               <input
-                className={`${inputClass} cursor-default bg-ink/5 text-ink/70 focus:border-ink/15`}
+                className={cn(inputClass, "cursor-default bg-ink/5 text-ink/70 focus:border-ink/15")}
                 value={teacherLabel}
+                title={teacherLabel}
                 readOnly
               />
             </Field>

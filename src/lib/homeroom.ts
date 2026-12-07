@@ -19,22 +19,28 @@ export function gradeOfTeam(team: string): string | null {
 
 const byName = (a: string, b: string) => a.localeCompare(b, "ko");
 
+// 메인·/members는 필수 필드가 다 있는 교사만 쓴다(group-members의 completeTeachers) — 교적부·팝업도 같은 기준으로 맞춘다
+const isComplete = (t: Teacher) => Boolean(t.id && t.name && t.team);
+
 /**
- * 학년·반에 배정된 교사 이름(역할별, 가나다순). 이름이 빈 교사는 뺀다.
+ * 학년·반에 배정된 교사 이름(역할별, 가나다순). ID·이름·팀이 빈 교사는 뺀다.
+ * 학생 Class는 시트 값 그대로라 공백이 섞일 수 있어 양쪽을 trim해 비교한다.
  * 헤더 추가 전 응답·가짜 데이터에는 반 배정 필드가 없을 수 있어 ?? ""로 읽는다
  */
 export function homeroomOf(
   teachers: Teacher[],
   grade: string,
-  cls: string,
+  cls: string | undefined,
 ): { head: string[]; sub: string[] } {
+  const target = (cls ?? "").trim();
+  if (!target) return { head: [], sub: [] };
   const names = (role: string) =>
     teachers
       .filter(
         (t) =>
-          t.name &&
+          isComplete(t) &&
           gradeOfTeam(t.team) === grade &&
-          (t.homeroomClass ?? "") === cls &&
+          (t.homeroomClass ?? "").trim() === target &&
           (t.homeroomRole ?? "") === role,
       )
       .map((t) => t.name)
@@ -45,7 +51,7 @@ export function homeroomOf(
 /** 새친구 담당 — `새친구반` 팀 교사 이름(가나다순) */
 export function newFamilyTeachersOf(teachers: Teacher[]): string[] {
   return teachers
-    .filter((t) => t.name && t.team === "새친구반")
+    .filter((t) => isComplete(t) && t.team === "새친구반")
     .map((t) => t.name)
     .sort(byName);
 }

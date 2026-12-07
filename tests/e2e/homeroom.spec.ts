@@ -333,3 +333,43 @@ test.describe("교적부 반별 담당 칩", () => {
     await expect(chips).not.toContainText("옛표기");
   });
 });
+
+// REVIEW 지적 — 세션 전환·반 공백·ID 없는 교사·휴대폰 폭·읽기 전용 표시
+test.describe("REVIEW 수정", () => {
+  test("팝업에서 소속을 바꾸면 다른 세션 교사를 보여 주지 않는다", async ({ page }) => {
+    await openStudentForm(page, "홍길동");
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("combobox", { name: /^소속/ }).selectOption("오후");
+    await expect(dialog.getByLabel("담당 교사")).toHaveValue("저장 후 확인");
+  });
+
+  test("학생 반 값에 공백이 있어도 메인 반 머리 칩을 찾는다", async ({ page }) => {
+    await openMain(page, {
+      ...ROSTER,
+      students: ROSTER.students.map((s) => (s.id === "S2" ? { ...s, class: "2 " } : s)),
+    });
+    // 반 제목은 시트 값 그대로("1-2 반")지만 칩은 공백을 무시하고 찾는다
+    await expect(classHead(page, "1-2 반")).toContainText("담임 정나무");
+  });
+
+  test("ID가 없는 교사는 교적부 칩에 넣지 않는다", async ({ page }) => {
+    await openRegistry(page, {
+      ...ROSTER,
+      teachers: [...ROSTER.teachers, teacher("", "유령교사", { homeroomClass: "3", homeroomRole: "담임" })],
+    });
+    await page.getByRole("button", { name: "1학년" }).click();
+    await expect(registryChips(page, "담임 및 부담임")).not.toContainText("유령교사");
+  });
+
+  test("휴대폰 폭에서 담당 교사 문구가 잘리지 않고 읽기 전용으로 보인다", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openStudentForm(page, "홍길동");
+    const dialog = page.getByRole("dialog");
+    const field = dialog.getByLabel("담당 교사");
+    await expect(field).toHaveValue("담임 박하늘 · 부담임 최바다");
+    const cut = await field.evaluate((el: HTMLInputElement) => el.scrollWidth - el.clientWidth);
+    expect(cut).toBeLessThanOrEqual(0);
+    const bg = (loc: Locator) => loc.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await bg(field)).not.toBe(await bg(dialog.getByRole("textbox", { name: /^이름/ })));
+  });
+});

@@ -292,7 +292,8 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 교적부 반별 칩을 반 배정 기반으로, 새친구 탭 담당 칩 추가
   - [x] E2E 50개(새 13개)·tsc·build·verify-local-only-routes 통과, 무효값 `next dev` + 가짜 응답으로 메인·`/members` 360·1280px 확인
   - [x] VERIFY(2026-12-07, `980b45c`): E2E 50개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, 시나리오 8개 통과, regression-check A·B·C·D·F 통과(실시트 미접속). 표시 문제 2건(360px 담당 교사 문구 잘림, 읽기 전용 배경 미적용) — verify.md
-  - [ ] REVIEW·SHIP
+  - [x] REVIEW(2026-12-07): code-review 5건 중 4건 수정(세션 전환 시 `저장 후 확인`, 반 공백 trim을 `homeroomOf`로, ID 없는 교사 제외, `class` 없음 방어)·1건 수용(학생 없는 반), VERIFY 표시 문제 2건 수정(휴대폰 1열, 읽기 전용 배경). 보안 점검 이상 없음. E2E 54개·tsc·build·검사 스크립트 2개 통과 — plan.md "리뷰 결과"
+  - [ ] SHIP
   - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. 사용 안내 캡처에는 새친구 담당 칩이 없다(다시 찍지 않음)
   - 결정 근거는 `docs/context-notes.md`의 "담당 교사 표시 통일" 섹션 참조
 - [x] 말씀노트 기록 관리 — 2026-11-07 (spec·plan·verify는 `docs/plans/2026-10-31-sermon-notes/`)
