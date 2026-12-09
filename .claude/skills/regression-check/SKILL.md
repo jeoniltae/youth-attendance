@@ -22,7 +22,7 @@ description: 피처 개발이 끝난 뒤 기존 핵심 기능(출석 토글·인
 | 금지 | 이유 |
 |---|---|
 | `npm run dev`(포트 3000)나 `.env.local`로 띄운 서버에 브라우저·`curl` 접속 | 출석 토글·삭제가 **운영 시트에 그대로 기록**된다 |
-| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
+| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`student-notes-lib.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
 | `src/lib/sheets.ts`를 import하는 검사 코드 | 실시트 클라이언트가 만들어진다 |
 
 - 실시트 확인이 꼭 필요하다고 판단되면 **실행하지 말고** 보고서의 "사람이 할 확인"에 적는다.
