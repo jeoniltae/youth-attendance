@@ -75,7 +75,7 @@
 - [x] 출석률 응답 전·실패 시 `—`로 보인다 (E2E)
 - [x] 정렬이 상 → 중 → 하 → 장결 → 새친구 순이다 (E2E)
 - [x] 막대 색이 82% 이상 teal / 22% 이상 gold / 그 아래 stamp다 (E2E)
-- [ ] `/history` 명단 모달 기간 모드의 막대가 새 기준으로 그려지고 그 외 동작은 그대로다 (기존 E2E 통과 — 화면 확인은 VERIFY에서)
+- [x] `/history` 명단 모달 기간 모드의 막대가 새 기준으로 그려지고 그 외 동작은 그대로다 (기존 E2E 통과 + VERIFY 화면 확인 360·1280px)
 - [x] 360px·1280px에서 컬럼이 깨지지 않는다 (무효 환경변수 dev 서버 화면 확인)
 - [x] 기존 E2E(`homeroom.spec`의 교적부 칩 등) 통과
 - [x] `npm run test:e2e`·`npx tsc --noEmit`·`npm run build`·`node scripts/verify-local-only-routes.mjs` 통과

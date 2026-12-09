@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 출석등급 컬럼
 
 - spec: ./spec.md
-- 상태: 구현 완료 (REVIEW 준비됨, 2026-12-09)
+- 상태: 검증 완료 (2026-12-09 VERIFY `5f497b2` — verify.md)
 
 ## 개요
 
@@ -41,7 +41,7 @@
 - [x] 작업 3: 문서 갱신
 
 ### 체크포인트: 완료
-- [x] spec 성공 기준 충족 (`/history` 모달 화면 확인만 VERIFY로 넘김)
+- [x] spec 성공 기준 모두 충족 (`/history` 모달 화면 확인은 VERIFY에서 완료)
 - [x] `npm run test:e2e`(60) → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
 - [x] REVIEW 준비됨
 
