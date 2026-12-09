@@ -71,10 +71,11 @@ const gradeSort: SortingFn<RegistryRow> = (a, b, id) =>
 const classSort: SortingFn<RegistryRow> = (a, b, id) =>
   String(a.getValue(id)).localeCompare(String(b.getValue(id)), "ko", { numeric: true });
 
-// 출석등급 상 → 중 → 하 → 장결 → 새친구 (오름차순 클릭 시 이 순서). 같은 등급은 출석률 높은 순
-const attGradeSort: SortingFn<RegistryRow> = (a, b, id) =>
+// 출석등급 상 → 중 → 하 → 장결 → 새친구 (오름차순 클릭 시 이 순서). 같은 등급은 방향과 상관없이 출석률 높은 순.
+// TanStack은 내림차순이면 비교 결과 전체를 뒤집으므로, 내림차순일 때는 출석률 비교를 미리 반대로 둔다
+const makeAttGradeSort = (desc: boolean): SortingFn<RegistryRow> => (a, b, id) =>
   GRADE_RANK[b.getValue<RegistryRow["attGrade"]>(id)] - GRADE_RANK[a.getValue<RegistryRow["attGrade"]>(id)] ||
-  b.original.rate1y - a.original.rate1y;
+  (desc ? -1 : 1) * (b.original.rate1y - a.original.rate1y);
 
 // 출석등급 배지 — 장결은 채움으로 가장 눈에 띄게, 새친구는 등급이 아니라 색 없는 글자
 const GRADE_BADGE: Record<RegistryRow["attGrade"], string> = {
@@ -199,6 +200,9 @@ export function RegistryTable({
     );
   };
 
+  // 출석등급 정렬 방향 — 같은 등급 안의 출석률 순서를 방향과 상관없이 높은 순으로 두는 데 쓴다
+  const attGradeDesc = sorting.find((s) => s.id === "attendanceGrade")?.desc ?? false;
+
   const columns = useMemo<ColumnDef<RegistryRow>[]>(
     () => [
       { id: "번호", header: "번호", enableSorting: false, cell: () => null, meta: { sticky: "num", align: "center" } satisfies ColMeta },
@@ -245,14 +249,14 @@ export function RegistryTable({
         // 출석률 응답 전·실패면 "—"이고 정렬도 끈다("—"뿐인 열을 정렬하면 새친구 행만 따로 움직인다).
         // 출석 기록이 0건(새 연도 시트 첫 주일 전, rates가 빈 객체)이면 전원 장결 — 목사님 요청(2026-12-09)
         accessorKey: "attGrade",
-        sortingFn: attGradeSort,
+        sortingFn: makeAttGradeSort(attGradeDesc),
         enableSorting: !!rates,
         cell: (c) => (rates ? <GradeBadge grade={c.getValue<RegistryRow["attGrade"]>()} /> : "—"),
         meta: { align: "center" } satisfies ColMeta,
       },
       { accessorKey: "notes", header: "비고", cell: (c) => textCell(c.getValue()) },
     ],
-    [rates, firstHalf, secondHalf],
+    [rates, firstHalf, secondHalf, attGradeDesc],
   );
 
   const columnFilters = useMemo<ColumnFiltersState>(() => {

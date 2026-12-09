@@ -132,4 +132,16 @@ test.describe("REVIEW 수정", () => {
     // 상(100·82) → 중(81·22) → 하(21·1) → 장결 → 새친구
     await expect.poll(names).toEqual(["사학생", "바학생", "마학생", "라학생", "다학생", "나학생", "가학생", "아새친"]);
   });
+
+  // code-review(2026-12-09) — 내림차순에서도 같은 등급 안은 출석률 높은 순(TanStack이 비교 결과 전체를 뒤집던 문제)
+  test("내림차순에서도 같은 등급 안에서는 출석률이 높은 순이다", async ({ page }) => {
+    await openRegistry(page);
+    await expect(await gradeCell(page, "가학생")).toHaveText("장결");
+    const nameIdx = await columnIndex(page, "이름");
+    const names = () => page.locator("tbody tr").locator(`td:nth-child(${nameIdx + 1})`).allInnerTexts();
+    await page.getByRole("button", { name: "출석등급" }).click();
+    await page.getByRole("button", { name: "출석등급" }).click();
+    // 새친구 → 장결 → 하(21·1) → 중(81·22) → 상(100·82)
+    await expect.poll(names).toEqual(["아새친", "가학생", "다학생", "나학생", "마학생", "라학생", "사학생", "바학생"]);
+  });
 });
