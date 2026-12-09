@@ -290,6 +290,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] `scripts/update-student-notes.mjs` — Students `Notes` 칸만 RAW로 씀. 저장소 안 입력 경로 거절, 이름이 0명·여러 명이면 후보만 출력, 적용 직전 행 ID·비고가 미리보기와 같은지 재확인(다르면 전부 중단), 쓴 뒤 다시 읽어 확인
   - [x] `scripts/student-notes-lib.mjs` — 찾기·덧붙이기·바꾸기 순수 함수. 스크래치 assert로 확인(CRLF 줄바꿈·숫자 붙은 이름 포함), 경로 거절 3종 확인(시트 미접속)
   - [x] 운영 시트 첫 실행(2026-12-09, 사용자 요청): 학생 1명 미리보기 → 확인 → 적용 → 다시 읽어 일치 확인. 텍스트 파일 형식·머리말 `[연도 담임 의견]`(빈 줄 없이)은 사용자 결정으로 스킬에 반영
+  - [x] REVIEW(2026-12-09, code-review 6건 전부 수정): 실패한 미리보기 뒤 예전 plan 적용 차단(미리보기 시작 시 plan 삭제 + 입력 해시 대조), 여러 줄 `from`의 CRLF 정규화, replace를 원래 비고 기준으로 세고 겹치면 거절, `..파일` 저장소 경로 검사, 항목 형식을 시트 읽기 전에 검사. 스크래치 assert·가드 실행(시트 미접속)·E2E 64개·tsc·build·verify-local-only-routes 통과
   - 결정 근거는 `docs/context-notes.md`의 "학생 비고 추가·수정 스킬" 섹션 참조
 - [x] 교적부 출석등급 — 2026-12-09 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-09-attendance-grade/`)
   - [x] `src/lib/attendance-grade.ts` — 경계 상수(82·22)·`attendanceGrade`(상·중·하·장결)·`GRADE_RANK`(정렬 순위표)
@@ -301,6 +302,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] REVIEW(2026-12-09): code-review 7건 중 4건 수정(출석률 없으면 정렬 끔, 같은 등급은 출석률 순, RateBar 주석 경계, `gradeRank` 래퍼 제거)·1건 문서 보완(연말 분모 52)·2건 수용(분모 계산은 기존 방식, 기록 0건이면 장결 — 수정했다가 목사님 요청으로 되돌림). 보안 점검은 스킬 실행 실패로 직접 수행(이상 없음). E2E 63개(새 3개)·tsc·build·검사 스크립트 2개 통과 — plan.md "리뷰 결과"
   - [x] SHIP 판정(2026-12-09, `df79eb9`): GO — 배포 델타는 이 기능 10파일(`origin/main`에만 있는 커밋은 병합 커밋으로 내용 변경 없음, 충돌 없음, 의존성 변경 없음), tsc·build 0, E2E 63개·verify-local-only-routes 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
   - [ ] 배포 후(사람): `/history` 기간 모드 명단 모달에서 막대 색(82% 이상 초록·22% 미만 빨강) 확인 — 교사들에게 색 기준이 바뀐 것을 알린다. 교적부는 개발 서버 전용이라 운영 배포 영향 없음
+  - [x] 후속 수정(2026-12-09, 학생 비고 스킬 code-review에서 발견): 출석등급 내림차순일 때 같은 등급 안이 출석률 낮은 순으로 뒤집히던 문제 — 정렬 방향을 비교 함수에 넘겨 양방향 모두 높은 순. E2E 1개 추가(수정을 되돌리면 실패 확인), 64개 통과
   - 결정 근거는 `docs/context-notes.md`의 "교적부 출석등급" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)

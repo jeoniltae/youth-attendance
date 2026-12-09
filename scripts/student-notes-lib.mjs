@@ -33,20 +33,33 @@ export function describe(r) {
   return `${norm(r.Session) || '-'} ${norm(r.Grade) || '-'}학년 ${norm(r.Class) || '-'}반 ${norm(r.Name)} (ID ${norm(r.ID)})`;
 }
 
-// edit: { append?: string, replace?: [{ from, to }] } — replace를 먼저, append를 나중에 적용
-// replace의 from은 기존 비고에 정확히 한 번 있어야 한다(어디를 고치는지 모호하면 거절)
-// 새로 넣는 글의 줄바꿈은 \n으로 맞춘다 — Windows 메모장 파일(CRLF)을 옮겨도 비고에 \r이 섞이지 않게
+// 입력 글(from·to·append)의 줄바꿈은 \n으로 맞춘다 — Windows 메모장 파일(CRLF)을 옮겨도
+// 비고에 \r이 섞이지 않고, 여러 줄 from도 시트의 \n 비고와 맞는다
 const lf = (v) => String(v ?? '').replace(/\r\n?/g, '\n');
 
+// edit: { append?: string, replace?: [{ from, to }] } — replace를 먼저, append를 나중에 적용
+// replace의 from은 모두 **원래 비고** 기준으로 정확히 한 번 있어야 하고 서로 겹치면 안 된다.
+// 앞 replace가 넣은 글을 뒤 replace가 다시 고치지 않도록, 원래 비고의 위치에 한꺼번에 바꾼다
 export function applyNoteEdit(before, edit) {
-  let after = String(before ?? '');
+  const original = String(before ?? '');
 
-  for (const { from, to } of edit.replace ?? []) {
-    if (!from) throw new Error('replace.from이 비어 있음');
-    const count = after.split(from).length - 1;
-    if (count !== 1) throw new Error(`고칠 문구가 기존 비고에 ${count}번 있음: "${from}"`);
-    after = after.replace(from, () => lf(to));
+  const spans = (edit.replace ?? [])
+    .map(({ from, to }) => {
+      const f = lf(from);
+      if (!f) throw new Error('replace.from이 비어 있음');
+      const count = original.split(f).length - 1;
+      if (count !== 1) throw new Error(`고칠 문구가 기존 비고에 ${count}번 있음: "${f}"`);
+      const start = original.indexOf(f);
+      return { start, end: start + f.length, to: lf(to), from: f };
+    })
+    .sort((a, b) => a.start - b.start);
+  for (let i = 1; i < spans.length; i++) {
+    if (spans[i].start < spans[i - 1].end) {
+      throw new Error(`고칠 문구가 서로 겹침: "${spans[i - 1].from}" / "${spans[i].from}"`);
+    }
   }
+  let after = original;
+  for (const s of [...spans].reverse()) after = after.slice(0, s.start) + s.to + after.slice(s.end);
 
   const append = lf(edit.append).trim();
   if (append) {
@@ -54,7 +67,7 @@ export function applyNoteEdit(before, edit) {
     else after = after.endsWith('\n') ? after + append : `${after}\n${append}`;
   }
 
-  if (after === String(before ?? '')) throw new Error('바뀌는 내용이 없음 (append·replace 확인)');
+  if (after === original) throw new Error('바뀌는 내용이 없음 (append·replace 확인)');
   return after;
 }
 

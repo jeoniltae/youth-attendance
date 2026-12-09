@@ -14,8 +14,9 @@
 //      "append": "추가할 내용", "replace": [{ "from": "기존 문구", "to": "새 문구" }] }]
 //   name만 필수. grade·class·session은 동명이인을 거를 때 쓴다. append·replace 중 하나 이상 필요.
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { resolve, relative, isAbsolute } from 'node:path';
+import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { resolve, relative, isAbsolute, sep } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { google } from 'googleapis';
 import { findStudent, applyNoteEdit, describe, columnLetter } from './student-notes-lib.mjs';
@@ -57,11 +58,15 @@ if (!inputArg) fail('입력 파일 경로가 필요합니다. 사용법은 파�
 
 const inputPath = resolve(inputArg);
 const rel = relative(REPO_ROOT, inputPath);
-if (!rel.startsWith('..') && !isAbsolute(rel)) {
+// '..notes.json'처럼 점 두 개로 시작하는 저장소 안 파일을 밖으로 착각하지 않게 경로 구분자까지 본다
+const outsideRepo = isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`);
+if (!outsideRepo) {
   fail('입력 파일이 저장소 안에 있습니다. 실제 학생 정보가 커밋되지 않게 저장소 밖 임시 폴더에 두세요');
 }
 if (!existsSync(inputPath)) fail(`입력 파일이 없습니다: ${inputPath}`);
 const planPath = `${inputPath}.plan.json`;
+// plan이 어느 입력에서 나왔는지 — 입력을 고친 뒤 미리보기 없이 --apply 하면 거절한다
+const inputHash = () => createHash('sha256').update(readFileSync(inputPath)).digest('hex');
 
 // ── 시트 ──
 const env = loadEnvLocal();
@@ -105,6 +110,8 @@ function printChange(label, before, after) {
 }
 
 async function preview() {
+  // 예전 plan을 먼저 지운다 — 이번 미리보기가 실패했는데 --apply가 예전 plan을 쓰는 일을 막는다
+  rmSync(planPath, { force: true });
   let items;
   try {
     items = JSON.parse(readFileSync(inputPath, 'utf8'));
@@ -112,6 +119,18 @@ async function preview() {
     fail(`입력 JSON을 읽지 못했습니다: ${e.message}`);
   }
   if (!Array.isArray(items) || items.length === 0) fail('입력은 비어 있지 않은 배열이어야 합니다');
+
+  // 항목 형태는 시트를 읽기 전에 본다 — 잘못된 입력 때문에 운영 시트를 읽지 않게
+  const shapeErrors = items.flatMap((item, i) =>
+    !item || typeof item !== 'object' || Array.isArray(item) || typeof item.name !== 'string'
+      ? [`${i + 1}번째 항목: { "name": "이름", ... } 형태의 객체가 아님`]
+      : item.replace != null && !Array.isArray(item.replace)
+        ? [`${i + 1}번째 항목(${item.name}): replace는 배열이어야 함`]
+        : [],
+  );
+  if (shapeErrors.length) {
+    fail('입력 형식이 잘못됐습니다 (시트는 읽지 않음):\n' + shapeErrors.map((e) => `  - ${e}`).join('\n'));
+  }
 
   const { rows } = await readStudents();
   const errors = [];
@@ -146,14 +165,15 @@ async function preview() {
   }
 
   for (const p of plan) printChange(p.label, p.before, p.after);
-  writeFileSync(planPath, JSON.stringify({ createdAt: new Date().toISOString(), items: plan }, null, 2));
+  writeFileSync(planPath, JSON.stringify({ createdAt: new Date().toISOString(), inputHash: inputHash(), items: plan }, null, 2));
   console.log(`\n미리보기 ${plan.length}명. 시트에는 아직 쓰지 않았습니다.`);
   console.log(`확인 후 적용: node scripts/update-student-notes.mjs "${inputArg}" --apply`);
 }
 
 async function applyPlan() {
   if (!existsSync(planPath)) fail('미리보기 결과(plan.json)가 없습니다. 먼저 --apply 없이 실행하세요');
-  const { items } = JSON.parse(readFileSync(planPath, 'utf8'));
+  const { items, inputHash: planHash } = JSON.parse(readFileSync(planPath, 'utf8'));
+  if (planHash !== inputHash()) fail('미리보기 뒤에 입력 파일이 바뀌었습니다. 아무것도 쓰지 않았습니다. 미리보기부터 다시 하세요');
 
   // 쓰기 직전에 다시 읽어, 미리보기 뒤에 행이 밀렸거나(학생 삭제) 비고가 바뀌었으면 전부 멈춘다
   const { rows, notesColumn } = await readStudents();
