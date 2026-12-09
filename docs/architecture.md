@@ -189,7 +189,7 @@ interface AttendanceRecord {
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정). 반 머리 담임·부담임 칩·새친구 섹션 담당 칩은 메인과 같다 |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
-| `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교역자용(registry) 게이트 뒤 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담임·부담임 칩(교사 반 배정)·새친구 탭 `새친구반` 담당 칩) |
+| `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교역자용(registry) 게이트 뒤 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담임·부담임 칩(교사 반 배정)·새친구 탭 `새친구반` 담당 칩, 출석률(1년기준) 뒤 `출석등급` 컬럼 — 상·중·하·장결, 새친구는 `새친구`) |
 | `/teachers` | `app/teachers/page.local.tsx` | **개발 서버 전용(운영 404)**. 교사 현황 — 관리자(admin) 전용 교사 명단 데이터 그리드 (교적부의 교사판: 세션/팀 탭 필터·이름 검색·정렬·sticky, 컬럼 번호·이름·팀·연락처·생년월일·주소·출석률(1년기준)·비고). `/members`에서 "교사 현황" 버튼(개발 서버에서만 보임)으로 진입 |
 | `/guide` | `app/guide/page.tsx` | 사용 안내 — 교사용(session) 게이트. 출석 체크(학생)·출석 확인(교사)·출석현황·생일자·말씀노트 체크·학생 관리(등록·고치기·지난 출석·지우기·교사 현황(개발 서버에서만)·말씀노트 시상 명단)·자주 묻는 것을 휴대폰 캡처와 함께 안내 (교적부는 제외). 단계가 42개라 **절을 모두 접은 채 시작**하고, 맨 위 대상별 카드(학생용·교사용·총무팀용)·상단 고정 칩 줄(PC는 왼쪽 목차)·주소 앵커로 필요한 절만 펼친다. 절·작은 주제 머리의 공유 버튼으로 그 항목 링크(`/guide#id`)를 공유 시트(카톡 등)나 복사로 보내고, 이동하거나 펼치면 주소창 #도 바뀐다. 카톡 미리보기는 사용 안내 전용 제목·설명(항목별 카드는 불가 — #은 서버로 안 옴). 캡처는 받는 동안 스켈레톤. 메인 화면의 PC 헤더 `사용 안내` 버튼(768px 미만은 `?` 아이콘만)·모바일 메뉴 맨 아래 항목으로 진입. 캡처는 저장소 루트 `guide/`에서 가짜 데이터로 만들어 `public/guide/`에 복사한 완성본만 사용 |
 | `/notes/c/[token]` | `app/notes/c/[token]/page.tsx` | 말씀노트 체크 — 인증 없음(반별 비밀 토큰 링크, QR로 진입), `noindex`. 상단 고정 영역(반·진행 막대·날짜 칩) + 세로 명단. 기본 날짜는 최근 일요일이고 **지금 기수**의 지난 일요일을 가로 스크롤 칩으로 고른다(새 기수 시작 후 21일 동안은 지난 기수 날짜도 표시, 서버 검증과 같은 함수). 그날 결석한 학생은 흐리게 `결석` 표시(체크는 가능). 카드 토글은 Optimistic + 롤백, 30초 polling |
@@ -351,11 +351,11 @@ src/
 │   ├── teachers/
 │   │   └── TeacherForm.tsx             ✅ 교사 추가/수정/삭제 모달 폼 (출석 수정 포함). 학년교사 팀이면 담당 반·역할 칸 — 반 목록은 `/members`가 학생 데이터로 만든 `classOptions`, 팀·소속을 바꾸면 비움. 저장 실패 시 서버가 준 이유를 alert로 알리고 팝업을 열어 둔다
 │   ├── registry/
-│   │   ├── RegistryTable.tsx           ✅ 교적부 통합 테이블 (TanStack Table: 세션/학년 탭·이름 검색·정렬·sticky·반별 담임·부담임 칩(`teachers` prop, 교사 반 배정)·새친구 탭 담당 칩). 상반기/하반기(출석횟수/반기 일요일 수 — 분모 고정) + 출석률(1년기준) 컬럼. ⚠️ 출석 계산값은 accessorFn이 아니라 **행 데이터(RegistryRow)에 합쳐** 둔다 — 늦게 도착하는 값을 accessorFn으로 읽으면 TanStack 행 값 캐시에 초기 0이 박힘
+│   │   ├── RegistryTable.tsx           ✅ 교적부 통합 테이블 (TanStack Table: 세션/학년 탭·이름 검색·정렬·sticky·반별 담임·부담임 칩(`teachers` prop, 교사 반 배정)·새친구 탭 담당 칩). 상반기/하반기(출석횟수/반기 일요일 수 — 분모 고정) + 출석률(1년기준) + 출석등급(표시 출석률로 `attendanceGrade`, 학년 새친구는 `새친구`, 배지·상→중→하→장결→새친구 정렬(같은 등급은 출석률 높은 순), 출석률 응답 전·실패면 `—`·정렬 끔, 기록 0건이면 전원 장결) 컬럼. ⚠️ 출석 계산값은 accessorFn이 아니라 **행 데이터(RegistryRow)에 합쳐** 둔다 — 늦게 도착하는 값을 accessorFn으로 읽으면 TanStack 행 값 캐시에 초기 0이 박힘
 │   │   ├── RegistryTableSkeleton.tsx   ✅ 교적부 로딩 스켈레톤
 │   │   ├── TeacherRegistryTable.tsx    ✅ 교사 현황 통합 테이블 (교적부 교사판: 세션/팀 탭·이름 검색·정렬·sticky)
 │   │   ├── TeacherRegistryTableSkeleton.tsx ✅ 교사 현황 로딩 스켈레톤
-│   │   └── RateBar.tsx                 ✅ 출석률 셀 시각화 (미니 막대 + 색상 코딩: 80%↑ teal / 50%↑ gold / 이하 stamp)
+│   │   └── RateBar.tsx                 ✅ 출석률 셀 시각화 (미니 막대 + 색상 코딩: 출석등급과 같은 경계 82%↑ teal / 22%↑ gold / 이하 stamp — `attendance-grade.ts` 상수). 교적부·교사 현황·`/history` 명단 모달 공용
 │   ├── ui/                             # shadcn 스타일 프리미티브 (Radix 아님 — Base UI `@base-ui/react` 기반)
 │   │   ├── button.tsx / card.tsx / dialog.tsx  ✅ 기본 프리미티브
 │   │   ├── chart.tsx                   ✅ recharts 래퍼 (ChartContainer / ChartTooltipContent). ⚠️ 축·그리드 셀렉터가 recharts v2 클래스명 기준이라 v3에서 매칭 안 되는 것이 남아 있음 — 새 차트 추가 시 확인
@@ -393,6 +393,7 @@ src/
 │   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / readHeaderRow(1행만 — 위치 기반 쓰기 전 칸 이름 확인) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름), 새친구 TopGroup에 `newFamilyTeachers`. 학생 카드 보조 문구(`secondary`)는 쓰지 않는다
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단) / homeroomOf·newFamilyTeachersOf(담당 교사 찾기) / homeroomLabel·newFamilyLabel(팝업·교적부 문구, 없으면 `미배정`)
+│   ├── attendance-grade.ts             ✅ 출석등급 — GRADE_HIGH(82)·GRADE_MID(22) 경계 상수 / attendanceGrade(출석률 정수 % → 상·중·하·장결) / GRADE_RANK(정렬 순위표, 새친구 최하위). 교적부 컬럼·RateBar 색이 함께 쓴다
 │   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)
 │   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수)
 │   ├── analytics.ts                    ✅ redactNoteToken — 분석 전송 주소에서 말씀노트 토큰 가리기
@@ -407,7 +408,7 @@ src/
 
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
-tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
+tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
 next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 

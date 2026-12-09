@@ -32,6 +32,7 @@ import {
   newFamilyLabel,
   newFamilyTeachersOf,
 } from "@/lib/homeroom";
+import { attendanceGrade, GRADE_RANK, type AttendanceGrade } from "@/lib/attendance-grade";
 import { formatPhoneDisplay, splitPhones } from "@/lib/phone";
 import type { HalfTermStats } from "@/api/stats";
 import type { Session, Student, Teacher } from "@/types";
@@ -53,6 +54,8 @@ type ColMeta = { sticky?: "num" | "name"; align?: "center"; clamp?: boolean; wid
 type RegistryRow = Student & {
   /** 최근 1년 출석률(정수 %) */
   rate1y: number;
+  /** 출석등급 — rate1y로 계산, 학년이 새친구면 "새친구" (학년 필드 grade와 다른 값) */
+  attGrade: AttendanceGrade | "새친구";
   /** 올해 상반기 출석 횟수 */
   h1Count: number;
   /** 올해 하반기 출석 횟수 */
@@ -67,6 +70,28 @@ const gradeSort: SortingFn<RegistryRow> = (a, b, id) =>
 // 반 번호가 문자열이라 "10"이 "1","2" 사이로 가는 것 방지 (numeric 비교)
 const classSort: SortingFn<RegistryRow> = (a, b, id) =>
   String(a.getValue(id)).localeCompare(String(b.getValue(id)), "ko", { numeric: true });
+
+// 출석등급 상 → 중 → 하 → 장결 → 새친구 (오름차순 클릭 시 이 순서). 같은 등급은 출석률 높은 순
+const attGradeSort: SortingFn<RegistryRow> = (a, b, id) =>
+  GRADE_RANK[b.getValue<RegistryRow["attGrade"]>(id)] - GRADE_RANK[a.getValue<RegistryRow["attGrade"]>(id)] ||
+  b.original.rate1y - a.original.rate1y;
+
+// 출석등급 배지 — 장결은 채움으로 가장 눈에 띄게, 새친구는 등급이 아니라 색 없는 글자
+const GRADE_BADGE: Record<RegistryRow["attGrade"], string> = {
+  상: "border-teal/50 bg-teal/10 text-teal",
+  중: "border-gold/50 bg-gold/10 text-gold",
+  하: "border-stamp/60 text-stamp",
+  장결: "border-stamp bg-stamp text-stamp-foreground",
+  새친구: "border-transparent text-ink/60",
+};
+
+function GradeBadge({ grade }: { grade: RegistryRow["attGrade"] }) {
+  return (
+    <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${GRADE_BADGE[grade]}`}>
+      {grade}
+    </span>
+  );
+}
 
 const GRADE_TABS = ["전체", "1", "2", "3"] as const;
 type GradeTab = (typeof GRADE_TABS)[number] | "새친구";
@@ -130,6 +155,7 @@ export function RegistryTable({
       students.map((s) => ({
         ...s,
         rate1y: rates?.[s.id] ?? 0,
+        attGrade: s.grade === "새친구" ? "새친구" : attendanceGrade(rates?.[s.id] ?? 0),
         h1Count: firstHalf?.counts[s.id] ?? 0,
         h2Count: secondHalf?.counts[s.id] ?? 0,
       })),
@@ -210,6 +236,18 @@ export function RegistryTable({
         accessorKey: "rate1y",
         sortingFn: "basic",
         cell: (c) => (rates ? <RateBar value={c.getValue<number>()} /> : "—"),
+        meta: { align: "center" } satisfies ColMeta,
+      },
+      {
+        id: "attendanceGrade",
+        header: "출석등급",
+        // 표에 보이는 출석률(rate1y)로 계산 — 숫자와 등급이 항상 맞는다.
+        // 출석률 응답 전·실패면 "—"이고 정렬도 끈다("—"뿐인 열을 정렬하면 새친구 행만 따로 움직인다).
+        // 출석 기록이 0건(새 연도 시트 첫 주일 전, rates가 빈 객체)이면 전원 장결 — 목사님 요청(2026-12-09)
+        accessorKey: "attGrade",
+        sortingFn: attGradeSort,
+        enableSorting: !!rates,
+        cell: (c) => (rates ? <GradeBadge grade={c.getValue<RegistryRow["attGrade"]>()} /> : "—"),
         meta: { align: "center" } satisfies ColMeta,
       },
       { accessorKey: "notes", header: "비고", cell: (c) => textCell(c.getValue()) },

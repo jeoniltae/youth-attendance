@@ -285,6 +285,17 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 교사 1명에게 반 배정 → 메인 휴대폰 화면에서 칩 확인 (예배 시간 피해서)
   - [x] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기 — 2026-12-07 "담당 교사 표시 통일"에서 완료
   - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조
+- [x] 교적부 출석등급 — 2026-12-09 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-09-attendance-grade/`)
+  - [x] `src/lib/attendance-grade.ts` — 경계 상수(82·22)·`attendanceGrade`(상·중·하·장결)·`GRADE_RANK`(정렬 순위표)
+  - [x] 교적부 학생 표 출석률(1년기준) 뒤에 `출석등급` 컬럼 — 표시 출석률로 계산, 학년 새친구는 `새친구`, 배지·정렬(상→중→하→장결→새친구), 출석률 없으면 `—`
+  - [x] `RateBar` 색 경계 80/50 → 82/22 — 교적부·교사 현황·`/history` 명단 모달 기간 모드 공통
+  - [x] E2E 60개(새 6개 `attendance-grade.spec.ts`)·tsc 통과, 경계 상수를 81로 바꾸면 3개 실패 확인, 무효값 `next dev` + 가짜 응답으로 교적부 360·1280px 확인
+  - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. `/history`(운영)는 막대 색 경계만 바뀐다
+  - [x] VERIFY(2026-12-09, `5f497b2`): E2E 60개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, 시나리오 5개 통과, `/history` 부분 출석 모달 막대 색 360·1280px 확인, regression-check A·B·D·E·F 통과(실시트 미접속) — verify.md
+  - [x] REVIEW(2026-12-09): code-review 7건 중 4건 수정(출석률 없으면 정렬 끔, 같은 등급은 출석률 순, RateBar 주석 경계, `gradeRank` 래퍼 제거)·1건 문서 보완(연말 분모 52)·2건 수용(분모 계산은 기존 방식, 기록 0건이면 장결 — 수정했다가 목사님 요청으로 되돌림). 보안 점검은 스킬 실행 실패로 직접 수행(이상 없음). E2E 63개(새 3개)·tsc·build·검사 스크립트 2개 통과 — plan.md "리뷰 결과"
+  - [x] SHIP 판정(2026-12-09, `df79eb9`): GO — 배포 델타는 이 기능 10파일(`origin/main`에만 있는 커밋은 병합 커밋으로 내용 변경 없음, 충돌 없음, 의존성 변경 없음), tsc·build 0, E2E 63개·verify-local-only-routes 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
+  - [ ] 배포 후(사람): `/history` 기간 모드 명단 모달에서 막대 색(82% 이상 초록·22% 미만 빨강) 확인 — 교사들에게 색 기준이 바뀐 것을 알린다. 교적부는 개발 서버 전용이라 운영 배포 영향 없음
+  - 결정 근거는 `docs/context-notes.md`의 "교적부 출석등급" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
   - [x] 메인·`/members` 새친구 섹션 `담당` 칩, `/members` 반 머리 담임·부담임 칩, `/members` 학생 카드 옛 담당 교사 문구 제거

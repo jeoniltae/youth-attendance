@@ -1,8 +1,10 @@
 // 출석률(1년기준) 셀 시각화 — 숫자만으로는 한눈에 안 들어와서 미니 막대 + 색상 코딩을 함께 표시.
-// 80%↑ teal(양호) / 50~79% gold(보통) / 50%↓ stamp(주의) — 프로젝트 팔레트 그대로 사용.
+// 색 경계는 출석등급과 같다 — 82% 이상 teal(상) / 22~81% gold(중) / 22% 미만 stamp(하·장결). 프로젝트 팔레트 그대로 사용.
+
+import { GRADE_HIGH, GRADE_MID } from "@/lib/attendance-grade";
 
 const tone = (v: number) =>
-  v >= 80 ? "bg-teal" : v >= 50 ? "bg-gold" : "bg-stamp";
+  v >= GRADE_HIGH ? "bg-teal" : v >= GRADE_MID ? "bg-gold" : "bg-stamp";
 
 export function RateBar({ value }: { value: number }) {
   // 데이터가 이상해도 막대가 넘치지 않도록 0~100으로 고정
