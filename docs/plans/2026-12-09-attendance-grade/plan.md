@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 출석등급 컬럼
 
 - spec: ./spec.md
-- 상태: 초안 (승인 대기)
+- 상태: 진행 중 (2026-12-09 승인, 작업 1 완료)
 
 ## 개요
 
@@ -24,10 +24,10 @@
 ## 작업 목록
 
 ### 1단계: 기반
-- [ ] 작업 1: 등급 계산 lib와 `RateBar` 색 경계 변경
+- [x] 작업 1: 등급 계산 lib와 `RateBar` 색 경계 변경
 
 ### 체크포인트: 기반
-- [ ] `npx tsc --noEmit` 통과, `npm run test:e2e` 기존 테스트 통과
+- [x] `npx tsc --noEmit` 통과, `npm run test:e2e` 기존 54개 통과
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 핵심 기능
@@ -55,11 +55,11 @@
 - 이 변경으로 `/teachers`와 `/history` 명단 모달 기간 모드의 막대 색도 바뀐다(spec에서 확정).
 
 **완료 기준:**
-- [ ] 새 파일 상단에 한국어 한 줄 주석
-- [ ] `RateBar`에 숫자 경계(82·22)가 직접 적혀 있지 않고 상수를 쓴다
+- [x] 새 파일 상단에 한국어 한 줄 주석
+- [x] `RateBar`에 숫자 경계(82·22)가 직접 적혀 있지 않고 상수를 쓴다
 
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run test:e2e` (기존 테스트 통과)
+- [x] `npx tsc --noEmit`, `npm run test:e2e` (기존 54개 통과)
 
 **의존:** 없음
 **예상 파일:** `src/lib/attendance-grade.ts`(신규), `src/components/registry/RateBar.tsx`
