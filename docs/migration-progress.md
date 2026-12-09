@@ -285,6 +285,13 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 교사 1명에게 반 배정 → 메인 휴대폰 화면에서 칩 확인 (예배 시간 피해서)
   - [x] 후속: 교적부 반별 담당교사 칩을 Teachers 반 배정 데이터로 바꾸기 — 2026-12-07 "담당 교사 표시 통일"에서 완료
   - 결정 근거는 `docs/context-notes.md`의 "반별 담임·부담임 표시" 섹션 참조
+- [ ] 교적부 출석등급 — 2026-12-09 BUILD 완료, VERIFY 전 (spec·plan은 `docs/plans/2026-12-09-attendance-grade/`)
+  - [x] `src/lib/attendance-grade.ts` — 경계 상수(82·22)·`attendanceGrade`(상·중·하·장결)·`gradeRank`
+  - [x] 교적부 학생 표 출석률(1년기준) 뒤에 `출석등급` 컬럼 — 표시 출석률로 계산, 학년 새친구는 `새친구`, 배지·정렬(상→중→하→장결→새친구), 출석률 없으면 `—`
+  - [x] `RateBar` 색 경계 80/50 → 82/22 — 교적부·교사 현황·`/history` 명단 모달 기간 모드 공통
+  - [x] E2E 60개(새 6개 `attendance-grade.spec.ts`)·tsc 통과, 경계 상수를 81로 바꾸면 3개 실패 확인, 무효값 `next dev` + 가짜 응답으로 교적부 360·1280px 확인
+  - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. `/history`(운영)는 막대 색 경계만 바뀐다
+  - 결정 근거는 `docs/context-notes.md`의 "교적부 출석등급" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
   - [x] 메인·`/members` 새친구 섹션 `담당` 칩, `/members` 반 머리 담임·부담임 칩, `/members` 학생 카드 옛 담당 교사 문구 제거

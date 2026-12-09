@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 출석등급 컬럼
 
 - spec: ./spec.md
-- 상태: 진행 중 (2026-12-09 승인, 작업 1·2 완료)
+- 상태: 구현 완료 (REVIEW 준비됨, 2026-12-09)
 
 ## 개요
 
@@ -35,15 +35,15 @@
 
 ### 체크포인트: 핵심 기능
 - [x] spec 시나리오 1~5 E2E 통과, 360·1280px 화면 확인
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 마무리
-- [ ] 작업 3: 문서 갱신
+- [x] 작업 3: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 충족 (`/history` 모달 화면 확인만 VERIFY로 넘김)
+- [x] `npm run test:e2e`(60) → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -105,7 +105,7 @@
 - spec 성공 기준 체크, plan 상태 갱신
 
 **완료 기준:**
-- [ ] 실제 이름·연락처·시트 ID가 문서에 없다
+- [x] 실제 이름·연락처·시트 ID가 문서에 없다
 
 **의존:** 작업 2
 **예상 파일:** `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`, 이 폴더의 `spec.md`·`plan.md`
