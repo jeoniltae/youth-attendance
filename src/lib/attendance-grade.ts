@@ -15,9 +15,5 @@ export function attendanceGrade(rate: number): AttendanceGrade {
   return "장결";
 }
 
-const RANK: Record<AttendanceGrade | "새친구", number> = { 상: 4, 중: 3, 하: 2, 장결: 1, 새친구: 0 };
-
 /** 정렬 순위 — 상 > 중 > 하 > 장결 > 새친구 */
-export function gradeRank(grade: AttendanceGrade | "새친구"): number {
-  return RANK[grade];
-}
+export const GRADE_RANK: Record<AttendanceGrade | "새친구", number> = { 상: 4, 중: 3, 하: 2, 장결: 1, 새친구: 0 };

@@ -351,7 +351,7 @@ src/
 │   ├── teachers/
 │   │   └── TeacherForm.tsx             ✅ 교사 추가/수정/삭제 모달 폼 (출석 수정 포함). 학년교사 팀이면 담당 반·역할 칸 — 반 목록은 `/members`가 학생 데이터로 만든 `classOptions`, 팀·소속을 바꾸면 비움. 저장 실패 시 서버가 준 이유를 alert로 알리고 팝업을 열어 둔다
 │   ├── registry/
-│   │   ├── RegistryTable.tsx           ✅ 교적부 통합 테이블 (TanStack Table: 세션/학년 탭·이름 검색·정렬·sticky·반별 담임·부담임 칩(`teachers` prop, 교사 반 배정)·새친구 탭 담당 칩). 상반기/하반기(출석횟수/반기 일요일 수 — 분모 고정) + 출석률(1년기준) + 출석등급(표시 출석률로 `attendanceGrade`, 학년 새친구는 `새친구`, 배지·상→중→하→장결→새친구 정렬, 출석률 없으면 `—`) 컬럼. ⚠️ 출석 계산값은 accessorFn이 아니라 **행 데이터(RegistryRow)에 합쳐** 둔다 — 늦게 도착하는 값을 accessorFn으로 읽으면 TanStack 행 값 캐시에 초기 0이 박힘
+│   │   ├── RegistryTable.tsx           ✅ 교적부 통합 테이블 (TanStack Table: 세션/학년 탭·이름 검색·정렬·sticky·반별 담임·부담임 칩(`teachers` prop, 교사 반 배정)·새친구 탭 담당 칩). 상반기/하반기(출석횟수/반기 일요일 수 — 분모 고정) + 출석률(1년기준) + 출석등급(표시 출석률로 `attendanceGrade`, 학년 새친구는 `새친구`, 배지·상→중→하→장결→새친구 정렬(같은 등급은 출석률 높은 순), 출석률 응답 전·실패면 `—`·정렬 끔, 기록 0건이면 전원 장결) 컬럼. ⚠️ 출석 계산값은 accessorFn이 아니라 **행 데이터(RegistryRow)에 합쳐** 둔다 — 늦게 도착하는 값을 accessorFn으로 읽으면 TanStack 행 값 캐시에 초기 0이 박힘
 │   │   ├── RegistryTableSkeleton.tsx   ✅ 교적부 로딩 스켈레톤
 │   │   ├── TeacherRegistryTable.tsx    ✅ 교사 현황 통합 테이블 (교적부 교사판: 세션/팀 탭·이름 검색·정렬·sticky)
 │   │   ├── TeacherRegistryTableSkeleton.tsx ✅ 교사 현황 로딩 스켈레톤
@@ -393,7 +393,7 @@ src/
 │   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / readHeaderRow(1행만 — 위치 기반 쓰기 전 칸 이름 확인) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름), 새친구 TopGroup에 `newFamilyTeachers`. 학생 카드 보조 문구(`secondary`)는 쓰지 않는다
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단) / homeroomOf·newFamilyTeachersOf(담당 교사 찾기) / homeroomLabel·newFamilyLabel(팝업·교적부 문구, 없으면 `미배정`)
-│   ├── attendance-grade.ts             ✅ 출석등급 — GRADE_HIGH(82)·GRADE_MID(22) 경계 상수 / attendanceGrade(출석률 정수 % → 상·중·하·장결) / gradeRank(정렬 순위, 새친구 최하위). 교적부 컬럼·RateBar 색이 함께 쓴다
+│   ├── attendance-grade.ts             ✅ 출석등급 — GRADE_HIGH(82)·GRADE_MID(22) 경계 상수 / attendanceGrade(출석률 정수 % → 상·중·하·장결) / GRADE_RANK(정렬 순위표, 새친구 최하위). 교적부 컬럼·RateBar 색이 함께 쓴다
 │   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)
 │   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수)
 │   ├── analytics.ts                    ✅ redactNoteToken — 분석 전송 주소에서 말씀노트 토큰 가리기

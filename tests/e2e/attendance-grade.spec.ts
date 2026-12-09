@@ -33,10 +33,15 @@ const RATES = {
   secondHalf: { total: 26, counts: {} },
 };
 
-async function openRegistry(page: Page, rates: "ok" | "fail" = "ok") {
+// 출석 기록이 하나도 없는 응답 (새 연도 시트를 만든 직후 첫 주일 전)
+const EMPTY_RATES = { ...RATES, total1y: 0, rates: {} };
+
+async function openRegistry(page: Page, rates: "ok" | "fail" | "empty" = "ok") {
   await page.route("**/api/roster?*", (route) => route.fulfill({ json: ROSTER }));
   await page.route("**/api/stats/rates*", (route) =>
-    rates === "ok" ? route.fulfill({ json: RATES }) : route.fulfill({ status: 500, json: { error: "e2e" } }),
+    rates === "fail"
+      ? route.fulfill({ status: 500, json: { error: "e2e" } })
+      : route.fulfill({ json: rates === "empty" ? EMPTY_RATES : RATES }),
   );
   await page.addInitScript(() => sessionStorage.setItem("registry_token", "e2e"));
   await page.goto("/registry");
@@ -101,4 +106,30 @@ test("출석률 막대 색이 등급 경계(82·22)와 같다", async ({ page })
   await expect(bar("마학생")).toHaveClass(/bg-gold/); // 81
   await expect(bar("라학생")).toHaveClass(/bg-gold/); // 22
   await expect(bar("다학생")).toHaveClass(/bg-stamp/); // 21
+});
+
+test.describe("REVIEW 수정", () => {
+  // 목사님 요청(2026-12-09) — 기록이 없으면 '—'가 아니라 장결이 맞다. 새친구는 그대로 새친구
+  test("출석 기록이 하나도 없으면 학년 학생은 모두 장결로 보인다", async ({ page }) => {
+    await openRegistry(page, "empty");
+    await expect(await gradeCell(page, "가학생")).toHaveText("장결");
+    await expect(await gradeCell(page, "사학생")).toHaveText("장결");
+    await expect(await gradeCell(page, NEW_FAMILY)).toHaveText("새친구");
+  });
+
+  test("출석률이 없으면 출석등급 정렬 버튼이 없다", async ({ page }) => {
+    await openRegistry(page, "fail");
+    await expect(await gradeCell(page, "가학생")).toHaveText("—");
+    await expect(page.locator("thead th", { hasText: "출석등급" }).getByRole("button")).toHaveCount(0);
+  });
+
+  test("같은 등급 안에서는 출석률이 높은 순이다", async ({ page }) => {
+    await openRegistry(page);
+    await expect(await gradeCell(page, "가학생")).toHaveText("장결");
+    const nameIdx = await columnIndex(page, "이름");
+    const names = () => page.locator("tbody tr").locator(`td:nth-child(${nameIdx + 1})`).allInnerTexts();
+    await page.getByRole("button", { name: "출석등급" }).click();
+    // 상(100·82) → 중(81·22) → 하(21·1) → 장결 → 새친구
+    await expect.poll(names).toEqual(["사학생", "바학생", "마학생", "라학생", "다학생", "나학생", "가학생", "아새친"]);
+  });
 });

@@ -64,3 +64,11 @@
 
 - 배포 전 필요 없음 (시트·API 변경 없음, 교적부는 개발 서버 전용)
 - 원하면: 로컬 `npm run dev`로 실제 교적부를 열어 등급 분포가 예상과 맞는지 눈으로 확인 (읽기만, 예배 시간 피해서)
+
+## 재검증 (2026-12-09 REVIEW 수정 후)
+
+- 대상: `0cb8cd3` + 작업 트리(리뷰 수정 5건) — 수정 내용은 plan.md "리뷰 결과"
+- `npm run test:e2e` exit 0, **63 passed** (새 3개: 기록 0건 `—`·출석률 없을 때 정렬 버튼 없음·같은 등급 출석률 순 — 수정 전 3개 모두 실패 확인)
+- `npx tsc --noEmit`·`node scripts/verify-notes-lib.mjs`·`npm run build`·`node scripts/verify-local-only-routes.mjs` 모두 exit 0
+- 교적부 360·1280px 화면 다시 확인 — 출석등급 머리 크기·nowrap 변화 없음
+- 이후 리뷰 2번(기록 0건 `—`)을 목사님 요청으로 되돌림 — 기록 0건이면 학년 학생 전원 장결, 새친구는 `새친구`. 되돌린 뒤 E2E 63개·tsc·build·verify-local-only-routes·verify-notes-lib 다시 통과

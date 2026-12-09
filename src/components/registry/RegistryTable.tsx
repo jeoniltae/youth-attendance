@@ -32,7 +32,7 @@ import {
   newFamilyLabel,
   newFamilyTeachersOf,
 } from "@/lib/homeroom";
-import { attendanceGrade, gradeRank as attGradeRank, type AttendanceGrade } from "@/lib/attendance-grade";
+import { attendanceGrade, GRADE_RANK, type AttendanceGrade } from "@/lib/attendance-grade";
 import { formatPhoneDisplay, splitPhones } from "@/lib/phone";
 import type { HalfTermStats } from "@/api/stats";
 import type { Session, Student, Teacher } from "@/types";
@@ -71,9 +71,10 @@ const gradeSort: SortingFn<RegistryRow> = (a, b, id) =>
 const classSort: SortingFn<RegistryRow> = (a, b, id) =>
   String(a.getValue(id)).localeCompare(String(b.getValue(id)), "ko", { numeric: true });
 
-// 출석등급 상 → 중 → 하 → 장결 → 새친구 (오름차순 클릭 시 이 순서)
+// 출석등급 상 → 중 → 하 → 장결 → 새친구 (오름차순 클릭 시 이 순서). 같은 등급은 출석률 높은 순
 const attGradeSort: SortingFn<RegistryRow> = (a, b, id) =>
-  attGradeRank(b.getValue(id)) - attGradeRank(a.getValue(id));
+  GRADE_RANK[b.getValue<RegistryRow["attGrade"]>(id)] - GRADE_RANK[a.getValue<RegistryRow["attGrade"]>(id)] ||
+  b.original.rate1y - a.original.rate1y;
 
 // 출석등급 배지 — 장결은 채움으로 가장 눈에 띄게, 새친구는 등급이 아니라 색 없는 글자
 const GRADE_BADGE: Record<RegistryRow["attGrade"], string> = {
@@ -240,9 +241,12 @@ export function RegistryTable({
       {
         id: "attendanceGrade",
         header: "출석등급",
-        // 표에 보이는 출석률(rate1y)로 계산 — 숫자와 등급이 항상 맞는다. 출석률이 없으면 같이 "—"
+        // 표에 보이는 출석률(rate1y)로 계산 — 숫자와 등급이 항상 맞는다.
+        // 출석률 응답 전·실패면 "—"이고 정렬도 끈다("—"뿐인 열을 정렬하면 새친구 행만 따로 움직인다).
+        // 출석 기록이 0건(새 연도 시트 첫 주일 전, rates가 빈 객체)이면 전원 장결 — 목사님 요청(2026-12-09)
         accessorKey: "attGrade",
         sortingFn: attGradeSort,
+        enableSorting: !!rates,
         cell: (c) => (rates ? <GradeBadge grade={c.getValue<RegistryRow["attGrade"]>()} /> : "—"),
         meta: { align: "center" } satisfies ColMeta,
       },
