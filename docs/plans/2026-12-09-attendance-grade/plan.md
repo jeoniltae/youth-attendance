@@ -1,0 +1,123 @@
+# 구현 계획: 교적부 출석등급 컬럼
+
+- spec: ./spec.md
+- 상태: 초안 (승인 대기)
+
+## 개요
+
+교적부(`/registry`) 학생 표의 출석률(1년기준) 바로 뒤에 `출석등급`(상·중·하·장결, 새친구는 `새친구`) 컬럼을 추가한다. 등급은 표에 보이는 출석률(정수 %)에서 계산하고, 출석률 막대(`RateBar`) 색 경계도 같은 상수로 맞춘다. 시트·타입·API는 바꾸지 않는다.
+
+## 설계 결정
+
+- **경계값은 `src/lib/attendance-grade.ts` 한 곳에 둔다.**
+  - `GRADE_HIGH = 82`, `GRADE_MID = 22` 상수와 `attendanceGrade(rate)` 함수: `rate >= 82` 상 / `>= 22` 중 / `> 0` 하 / 그 외 장결.
+  - 입력은 정수 %라서 "1% 이상"과 "0 초과"가 같다. 음수·100 초과 같은 이상값은 범위 밖 그대로 비교한다(음수는 장결, 100 초과는 상).
+  - 정렬 순위 함수 `gradeRank`도 여기에 둔다: 상 4 > 중 3 > 하 2 > 장결 1 > 새친구 0.
+- **새친구 판단은 학년 값(`grade === "새친구"`)으로 한다.** 교적부의 새친구 탭·`gradeRank`와 같은 기준이다.
+- **표 값은 `RegistryRow`에 합친다.** 기존 주석대로 rates가 늦게 도착할 때 행 값 캐시 문제가 있어 accessorFn을 쓰지 않는다. `RegistryRow`에 `attGrade: "상" | "중" | "하" | "장결" | "새친구"`를 추가하고, `data` useMemo에서 `rate1y`와 함께 계산한다.
+- **rates가 없을 때(응답 전·실패)는 셀에 `—`를 그린다.** 출석률 셀과 같은 조건(`rates ?`)을 쓴다. 새친구도 rates가 없으면 `—`로 통일한다.
+- **배지 모양:** 기존 토큰만 쓴다. 상 `teal`, 중 `gold`, 하 `stamp` 테두리, 장결 `stamp` 채움(+ `stamp-foreground` 글자), 새친구는 색 없는 `ink/60` 글자. 크기는 표의 다른 작은 글자(`text-xs`)에 맞춘다.
+- **`RateBar` 색 경계:** `tone`이 `GRADE_HIGH`·`GRADE_MID`를 import해서 쓴다. 0%는 막대 폭이 0이라 색이 보이지 않으므로 장결용 색은 따로 두지 않는다. 파일 머리 주석의 80/50 설명도 고친다. `AttendanceHighlights.tsx` 주석("중간 gold = RateBar의 중간 대역")은 의미가 그대로라 고치지 않는다.
+- **테스트:** 새 파일 `tests/e2e/attendance-grade.spec.ts`. `homeroom.spec.ts`의 `openRegistry` 방식대로 `/api/roster`·`/api/stats/rates` 가짜 응답과 `registry_token` sessionStorage로 진입한다. 더미 이름만 쓴다.
+- **스킬:** `karpathy-guidelines`, `ponytail`(lite), `react-best-practices`. `design: existing`이라 `frontend-design`은 부르지 않는다.
+
+## 작업 목록
+
+### 1단계: 기반
+- [ ] 작업 1: 등급 계산 lib와 `RateBar` 색 경계 변경
+
+### 체크포인트: 기반
+- [ ] `npx tsc --noEmit` 통과, `npm run test:e2e` 기존 테스트 통과
+- [ ] 사용자 확인 후 다음으로 진행
+
+### 2단계: 핵심 기능
+- [ ] 작업 2: 교적부 `출석등급` 컬럼 + E2E
+
+### 체크포인트: 핵심 기능
+- [ ] spec 시나리오 1~5 E2E 통과, 360·1280px 화면 확인
+- [ ] 사용자 확인 후 다음으로 진행
+
+### 3단계: 마무리
+- [ ] 작업 3: 문서 갱신
+
+### 체크포인트: 완료
+- [ ] spec 성공 기준 모두 충족
+- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [ ] REVIEW 준비됨
+
+## 작업 상세
+
+#### 작업 1: 등급 계산 lib와 `RateBar` 색 경계 변경
+
+**설명:**
+- `src/lib/attendance-grade.ts`를 만든다: `GRADE_HIGH`·`GRADE_MID`, `AttendanceGrade` 타입, `attendanceGrade(rate)`, `gradeRank(grade)`.
+- `RateBar.tsx`의 `tone`을 `v >= GRADE_HIGH ? teal : v >= GRADE_MID ? gold : stamp`로 바꾸고 머리 주석을 고친다.
+- 이 변경으로 `/teachers`와 `/history` 명단 모달 기간 모드의 막대 색도 바뀐다(spec에서 확정).
+
+**완료 기준:**
+- [ ] 새 파일 상단에 한국어 한 줄 주석
+- [ ] `RateBar`에 숫자 경계(82·22)가 직접 적혀 있지 않고 상수를 쓴다
+
+**검증:**
+- [ ] `npx tsc --noEmit`, `npm run test:e2e` (기존 테스트 통과)
+
+**의존:** 없음
+**예상 파일:** `src/lib/attendance-grade.ts`(신규), `src/components/registry/RateBar.tsx`
+**규모:** S
+
+#### 작업 2: 교적부 `출석등급` 컬럼 + E2E
+
+**설명:**
+- `RegistryTable.tsx`
+  - `RegistryRow`에 `attGrade` 추가(학생의 학년 필드 `grade`와 헷갈리지 않게 이름을 다르게 둔다), `data` useMemo에서 `s.grade === "새친구" ? "새친구" : attendanceGrade(rate1y)`로 채운다.
+  - `attendanceRate` 다음, `notes` 앞에 `{ id: "attendanceGrade", header: "출석등급", accessorKey: "attGrade" }` 추가. `sortingFn`은 `gradeRank` 비교, 가운데 정렬.
+  - 셀은 `rates ? <GradeBadge …/> : "—"`. 배지는 같은 파일 안의 작은 컴포넌트로 둔다(다른 곳에서 안 씀).
+  - 표 `min-w-[1180px]`이 부족하면 폭을 조금 늘린다.
+- `tests/e2e/attendance-grade.spec.ts`
+  - 경계값: 출석률 0·1·21·22·81·82·100% 학생 → 장결·하·하·중·중·상·상
+  - 새친구 학생(출석률 100%) → `새친구`
+  - rates 응답 실패(500) → 출석등급 셀이 `—`
+  - `출석등급` 머리 클릭 → 상 → 중 → 하 → 장결 → 새친구 순
+  - 컬럼 순서: `출석률(1년기준)` 바로 다음이 `출석등급`
+  - 막대 색: 81% 행은 `bg-gold`, 82%는 `bg-teal`, 21%는 `bg-stamp`
+
+**완료 기준:**
+- [ ] spec 시나리오 1~5가 E2E로 확인된다
+- [ ] 기존 `homeroom.spec`의 교적부 테스트가 그대로 통과한다
+
+**검증:**
+- [ ] `npm run test:e2e`, `npx tsc --noEmit`
+- [ ] 구글 환경변수를 무효값으로 덮은 `next dev` + `page.route` 가짜 응답으로 360·1280px 화면 확인(스크린샷은 저장소 밖 임시 폴더)
+- [ ] 교적부는 데이터 훅·렌더 차단 분기를 건드리지 않는다(게이트 변경 없음)
+
+**의존:** 작업 1
+**예상 파일:** `src/components/registry/RegistryTable.tsx`, `tests/e2e/attendance-grade.spec.ts`(신규)
+**규모:** M
+
+#### 작업 3: 문서 갱신
+
+**설명:**
+- `docs/architecture.md`: `/registry` 화면 설명, `RegistryTable.tsx`·`RateBar.tsx` 설명, `src/lib/attendance-grade.ts`, `tests/e2e/attendance-grade.spec.ts` 추가
+- `docs/migration-progress.md`: "교적부 출석등급" 항목 추가
+- `docs/context-notes.md` 맨 위: 비율 환산(82/22/1)·표시 출석률을 분모로 쓴 이유·새친구 예외·주수 표시 안 함·막대 색 전역 변경 근거
+- spec 성공 기준 체크, plan 상태 갱신
+
+**완료 기준:**
+- [ ] 실제 이름·연락처·시트 ID가 문서에 없다
+
+**의존:** 작업 2
+**예상 파일:** `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`, 이 폴더의 `spec.md`·`plan.md`
+**규모:** S
+
+## 위험과 대응
+
+| 위험 | 대응 |
+|---|---|
+| `/history` 명단 모달(운영 화면)의 막대 색이 바뀌어 교사들이 낯설어함 | spec에서 확정한 변경. 같은 기준이라 "초록 = 상"으로 설명 가능. SHIP 문서에 변경 사실을 적는다 |
+| rates가 늦게 도착할 때 등급이 초기값(장결)으로 남음 | 값을 `RegistryRow`에 합쳐 data 정체성이 바뀌게 하고, rates 없을 때 `—` E2E로 확인 |
+| 출석률 분모(기록이 있는 날짜 수)가 "49주"와 다를 수 있음 | spec에서 확정한 동작. context-notes에 근거를 남긴다 |
+| 표 폭이 늘어 휴대폰에서 가로 스크롤이 길어짐 | 배지를 짧게(1~3글자) 두고 360px 화면 확인 |
+
+## 열린 질문
+
+- 없음.
