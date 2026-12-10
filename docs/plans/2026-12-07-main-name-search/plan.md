@@ -258,3 +258,8 @@ code-review 9건 — 7건 수정(1번은 부분 수정), 2건 수용. security-r
 - `.next/static` JS 27개에 `.env.local` 값 0건·키 이름 패턴 0건
 - `npm audit --omit=dev` 30건(moderate 12 / high 15 / critical 3) — 의존성 변경이 없어 모두 기존
 - 배포 후(사람): 실제 iPhone Safari·안드로이드에서 탭 한 번에 키보드, 연속 체크 중 키보드 유지, 알림이 키보드 위, 뒤로 버튼·가장자리 스와이프로 닫힘 (예배 시간 피해서, 체크는 테스트 후 취소)
+
+## 후속 수정 (2026-12-10, SHIP 뒤)
+
+- 떠 있는 검색 버튼 크기를 `맨 위로` 버튼과 같게 — 버튼 `size-13` → `size-11`(44px), 아이콘 `size-6` → `size-5` (사용자 요청). 위치·간격(16px) 그대로
+- `npx tsc --noEmit`·`npm run build`·`verify-local-only-routes` 통과, `npm run test:e2e` 91 passed. 무효값 `next dev` + 가짜 응답으로 390·1024px에서 두 버튼 모두 44×44·같은 x 위치 실측

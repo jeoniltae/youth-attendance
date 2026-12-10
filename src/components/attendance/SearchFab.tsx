@@ -31,11 +31,11 @@ export function SearchFab({ anchorRef, onOpen }: SearchFabProps) {
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
       onClick={(e) => onOpen(e.currentTarget)}
-      className={`fixed right-4 bottom-20 z-30 hidden size-13 items-center justify-center rounded-full bg-teal text-paper shadow-[0_8px_20px_rgba(30,34,51,0.28)] transition-all duration-300 ease-out pointer-coarse:flex sm:right-8 sm:bottom-23 ${
+      className={`fixed right-4 bottom-20 z-30 hidden size-11 items-center justify-center rounded-full bg-teal text-paper shadow-[0_8px_20px_rgba(30,34,51,0.28)] transition-all duration-300 ease-out pointer-coarse:flex sm:right-8 sm:bottom-23 ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >
-      <Search className="size-6" strokeWidth={2.5} />
+      <Search className="size-5" strokeWidth={2.5} />
     </button>
   );
 }
