@@ -304,6 +304,22 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): `/history` 기간 모드 명단 모달에서 막대 색(82% 이상 초록·22% 미만 빨강) 확인 — 교사들에게 색 기준이 바뀐 것을 알린다. 교적부는 개발 서버 전용이라 운영 배포 영향 없음
   - [x] 후속 수정(2026-12-09, 학생 비고 스킬 code-review에서 발견): 출석등급 내림차순일 때 같은 등급 안이 출석률 낮은 순으로 뒤집히던 문제 — 정렬 방향을 비교 함수에 넘겨 양방향 모두 높은 순. E2E 1개 추가(수정을 되돌리면 실패 확인), 64개 통과
   - 결정 근거는 `docs/context-notes.md`의 "교적부 출석등급" 섹션 참조
+- [x] 메인 이름 검색 — 2026-12-10 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-main-name-search/`)
+  - [x] DEFINE: 터치 기기(휴대폰·태블릿) 전용, PC는 Ctrl+F. 세 안(메인 안 인라인 결과 / 전체 화면 오버레이 / 제자리 거르기)을 시안으로 비교해 **전체 화면 오버레이** 채택, 애니메이션은 누른 요소에서 늘어나는 안
+  - [x] `src/lib/name-search.ts` — 초성·섞은 입력·공백 무시·입력 중간 글자 매칭, 정렬(앞부분 일치 → 가나다 → 메인 순서), 소속 라벨. `scripts/verify-name-search.mjs`(시트 미접속)
+  - [x] 열기 바(`SearchLauncher`)·떠 있는 버튼(`SearchFab`)·오버레이(`SearchOverlay`)·실행 취소 알림(`UndoToast`) — `pointer-coarse:`일 때만 표시
+  - [x] 연속 체크(탭 → 출석·검색어 비움·포커스 유지), 방금 체크 목록·취소, 5초 실행 취소/되돌리기 알림, 지난 예배 잠금, 30초 폴링 반영, 미출석만 토글(2차)
+  - [x] 애니메이션(clip-path 열기 280ms·닫기 200ms, 도장, 방금 체크 등장, 알림 막대), 동작 줄이기면 전환 0
+  - [x] 기기 뒤로가기로 닫기 — 같은 주소 `pushState` + `popstate`, Next 16 라우터와 충돌 없음 확인(E2E)
+  - [x] 게이트: 열기 바·오버레이를 `isLoading`(인증 포함)이 false일 때만 렌더, 다른 화면을 거쳐 오는 경로 E2E
+  - [x] E2E 86개(이름 검색 22개)·tsc·build·verify-local-only-routes·verify-name-search 통과, 무효값 `next dev` + 가짜 응답으로 360·768·1024px 화면·애니메이션 프레임 확인(실시트 미접속)
+  - [x] VERIFY(2026-12-10, `d491882`): E2E 86개·tsc·verify-notes-lib·verify-name-search·build·verify-local-only-routes 통과, 시나리오 13개+뒤로가기·게이트 통과, regression-check A·B·E·F 통과(실시트 미접속), 360·1024px 미출석만 화면 에러 0 — verify.md
+  - [x] REVIEW(2026-12-10): code-review 9건 중 7건 수정(실행 취소·방금 체크 취소가 지금 상태를 뒤집던 것, 되돌리기 뒤 방금 체크 누락, 입력 중 받침 깜빡임, 빠른 재열기 popstate, 오버레이가 사라질 때 남는 기록, 잠긴 줄 aria-disabled)·2건 수용(공백 이름, 인라인 style). 보안 점검은 스킬 실행 실패로 직접 수행(이상 없음). E2E 91개·tsc·build·검사 스크립트 3개 통과 — plan.md "리뷰 결과"
+  - [x] SHIP 판정(2026-12-10, `fd7b6e8`): GO — 배포 델타는 이 기능 6커밋 18파일(운영 코드 8, `origin/main`에만 있는 36개는 PR 머지 커밋으로 내용 차이 0, 의존성 변경 없음), tsc·build 0, E2E 91개·검사 스크립트 3개 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
+  - [ ] 배포 후(사람): 실제 iPhone Safari·안드로이드에서 탭 한 번에 키보드, 연속 체크 중 키보드 유지, 알림이 키보드 위에 보임, 안드로이드 뒤로 버튼·iOS 가장자리 스와이프로 닫힘
+  - [ ] 후속: 다른 세션 안내(결과 0명일 때 반대 세션 명단 확인), 메인 목록 미출석만 보기
+  - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. 사용 안내에는 아직 이름 검색 절이 없다
+  - 결정 근거는 `docs/context-notes.md`의 "메인 이름 검색" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
   - [x] 메인·`/members` 새친구 섹션 `담당` 칩, `/members` 반 머리 담임·부담임 칩, `/members` 학생 카드 옛 담당 교사 문구 제거
