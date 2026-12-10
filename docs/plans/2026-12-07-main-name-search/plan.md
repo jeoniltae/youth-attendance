@@ -1,7 +1,7 @@
 # 구현 계획: 출석체크 메인 이름 검색 (전체 화면 오버레이)
 
 - spec: ./spec.md
-- 상태: 계획 완료 (BUILD 대기)
+- 상태: 진행 중 (BUILD — 1단계 완료, 체크포인트 확인 대기)
 - 시안: 디자인 캔버스 "출석부 이름 검색 시안" `1. 전체 화면 오버레이` 페이지 (O1~O4, 오버레이 직접 써보기)
 
 ## 개요
@@ -33,12 +33,12 @@
 ## 작업 목록
 
 ### 1단계: 기반
-- [ ] 작업 1: 매칭·검색 대상 함수와 단위 확인 스크립트
-- [ ] 작업 2: 열기 바·오버레이 골격(열기·닫기·포커스·터치 차단·게이트), 애니메이션 없이
+- [x] 작업 1: 매칭·검색 대상 함수와 단위 확인 스크립트
+- [x] 작업 2: 열기 바·오버레이 골격(열기·닫기·포커스·터치 차단·게이트), 애니메이션 없이
 
 ### 체크포인트: 기반
-- [ ] `node scripts/verify-name-search.mjs`, `npx tsc --noEmit`, 기존 E2E 전부 통과
-- [ ] 터치 프로필에서 열기 바가 보이고 데스크톱 프로필에서 안 보임, 열면 입력칸 포커스, 닫힌 오버레이가 메인 탭을 막지 않음 (E2E)
+- [x] `node scripts/verify-name-search.mjs`, `npx tsc --noEmit`, 기존 E2E 전부 통과 (E2E 69개 = 기존 64 + 신규 5)
+- [x] 터치 프로필에서 열기 바가 보이고 데스크톱 프로필에서 안 보임, 열면 입력칸 포커스, 닫힌 오버레이가 메인 탭을 막지 않음 (E2E)
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 핵심 기능
@@ -72,14 +72,15 @@
 - AGENTS.md "실시트 안전"의 안전 스크립트 목록에 `verify-name-search.mjs` 추가.
 
 **완료 기준:**
-- [ ] 위 경우가 모두 assert 통과
-- [ ] 새 파일 상단에 한국어 한 줄 주석, 더미 이름만 사용
+- [x] 위 경우가 모두 assert 통과
+- [x] 새 파일 상단에 한국어 한 줄 주석, 더미 이름만 사용
+- 메모(BUILD): 교사 소속 라벨은 메인 그룹 이름을 따라 `선생님 · 총무팀` (spec 예시의 `교사 · 찬양팀`과 표기만 다름). 검사 스크립트가 node에서 바로 돌도록 `name-search.ts`는 `@/` 별칭의 실행 코드를 가져오지 않고 타입만 가져온다(`allMembers` 대신 같은 펼치기를 직접). 안전 스크립트 목록은 AGENTS.md와 함께 `regression-check` 스킬(SKILL.md)에도 추가
 
 **검증:**
-- [ ] `node scripts/verify-name-search.mjs`, `npx tsc --noEmit`
+- [x] `node scripts/verify-name-search.mjs`, `npx tsc --noEmit`
 
 **의존:** 없음
-**예상 파일:** `src/lib/name-search.ts`(신규), `scripts/verify-name-search.mjs`(신규), `AGENTS.md`
+**예상 파일:** `src/lib/name-search.ts`(신규), `scripts/verify-name-search.mjs`(신규), `AGENTS.md`, `.claude/skills/regression-check/SKILL.md`
 **규모:** S
 
 #### 작업 2: 열기 바·오버레이 골격
@@ -93,13 +94,14 @@
 - E2E 시작: 터치/데스크톱 프로필에서 `(pointer: coarse)` 실제 값부터 확인.
 
 **완료 기준:**
-- [ ] 터치 프로필 열기 바 보임 / 데스크톱 안 보임
-- [ ] 열면 입력칸 포커스, `←`로 닫힘
-- [ ] 닫힌 상태에서 메인 카드·필터칩 탭 정상(오버레이가 가로채지 않음)
-- [ ] 게이트 통과 전 다른 화면을 거쳐 와도 오버레이·열기 바에 데이터 없음
+- [x] 터치 프로필 열기 바 보임 / 데스크톱 안 보임
+- [x] 열면 입력칸 포커스, `←`로 닫힘
+- [x] 닫힌 상태에서 메인 카드·필터칩 탭 정상(오버레이가 가로채지 않음)
+- [x] 게이트 통과 전 다른 화면을 거쳐 와도 오버레이·열기 바에 데이터 없음
+- 메모(BUILD): Playwright `hasTouch`+`isMobile` 프로필에서 `(pointer: coarse)`가 true로 잡힘(첫 E2E로 확인). 닫힌 오버레이는 `inert`라 포커스를 못 받으므로 `open()`이 DOM의 `inert`를 먼저 직접 풀고 동기로 포커스한다. React 19라 `forwardRef` 대신 `ref` prop
 
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run test:e2e` (기존 + 신규)
+- [x] `npx tsc --noEmit`, `npm run test:e2e` (기존 + 신규, 69 통과)
 
 **의존:** 작업 1
 **예상 파일:** `src/components/attendance/SearchLauncher.tsx`(신규), `src/components/attendance/SearchOverlay.tsx`(신규), `src/app/page.tsx`, `tests/e2e/name-search.spec.ts`(신규)

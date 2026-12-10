@@ -15,6 +15,8 @@ import {
 } from "@/components/attendance/FilterChips";
 import { GradeSection } from "@/components/attendance/GradeSection";
 import { GradeSectionSkeleton } from "@/components/attendance/GradeSectionSkeleton";
+import { SearchLauncher } from "@/components/attendance/SearchLauncher";
+import { SearchOverlay, type SearchOverlayHandle } from "@/components/attendance/SearchOverlay";
 import { useRoster } from "@/hooks/useRoster";
 import { useAttendance } from "@/hooks/useAttendance";
 import { useAuthGate } from "@/hooks/useAuthGate";
@@ -46,6 +48,7 @@ export default function Home() {
   const [filter, setFilter] = useState<FilterState>({ level: "all" });
   const summaryRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<SearchOverlayHandle>(null);
 
   // 학년/교사/새친구/확인 필요 등 특정 그룹으로 필터링하면 해당 결과가 화면 아래에 나타나는데,
   // 스크롤 위치는 그대로라 필터 전 스크롤이 깊었으면 빈 영역만 보이는 문제가 있었다.
@@ -278,6 +281,16 @@ export default function Home() {
         loading={isLoading}
       />
 
+      {/* 터치 기기 전용 이름 검색 — 데이터가 준비된 뒤에만(인증 포함) 그린다 */}
+      {!isLoading && !isError && (
+        <div
+          className="hidden animate-[rise-in_0.5s_ease-out_both] pointer-coarse:block"
+          style={{ animationDelay: "175ms" }}
+        >
+          <SearchLauncher onOpen={(from) => searchRef.current?.open(from)} />
+        </div>
+      )}
+
       <div
         className="animate-[rise-in_0.5s_ease-out_both]"
         style={{ animationDelay: "210ms" }}
@@ -308,6 +321,9 @@ export default function Home() {
         )}
       </div>
     </main>
+    {!isLoading && !isError && (
+      <SearchOverlay ref={searchRef} session={session} attended={attendedCount} total={total} />
+    )}
     </PublicGate>
   );
 }
