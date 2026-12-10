@@ -1,7 +1,7 @@
 # 구현 계획: 출석체크 메인 이름 검색 (전체 화면 오버레이)
 
 - spec: ./spec.md
-- 상태: 리뷰 완료
+- 상태: 완료
 - 시안: 디자인 캔버스 "출석부 이름 검색 시안" `1. 전체 화면 오버레이` 페이지 (O1~O4, 오버레이 직접 써보기)
 
 ## 개요
@@ -250,3 +250,11 @@ code-review 9건 — 7건 수정(1번은 부분 수정), 2건 수용. security-r
 | 9 | 인라인 `style`이 코딩 규칙 "인라인 스타일 금지"에 걸림 | 수용 | 누른 위치·키보드 높이처럼 실행 중에 재는 값이라 클래스로 쓸 수 없음. 기존 코드에도 같은 용도가 30곳 넘게 있음 |
 
 - 재검증: `npx tsc --noEmit`·`npm run test:e2e`(91 passed = 86 + 리뷰 5)·`verify-notes-lib`·`verify-name-search`·`npm run build`·`verify-local-only-routes` 모두 exit 0. 레이아웃 변경 없음(방금 체크 `취소` 표시 조건만) — 화면은 E2E로 대신
+
+## SHIP 판정 (2026-12-10, `fd7b6e8`)
+
+- 판정: GO — 배포 델타 6커밋 18파일(운영 코드 8), 의존성 변경 없음, `origin/main`에만 있는 36개는 PR 머지 커밋(내용 차이 0)
+- `npx tsc --noEmit`·`npm run build` exit 0(경고 0), `npm run test:e2e` 91 passed, `verify-name-search`·`verify-notes-lib`·`verify-local-only-routes` 통과
+- `.next/static` JS 27개에 `.env.local` 값 0건·키 이름 패턴 0건
+- `npm audit --omit=dev` 30건(moderate 12 / high 15 / critical 3) — 의존성 변경이 없어 모두 기존
+- 배포 후(사람): 실제 iPhone Safari·안드로이드에서 탭 한 번에 키보드, 연속 체크 중 키보드 유지, 알림이 키보드 위, 뒤로 버튼·가장자리 스와이프로 닫힘 (예배 시간 피해서, 체크는 테스트 후 취소)
