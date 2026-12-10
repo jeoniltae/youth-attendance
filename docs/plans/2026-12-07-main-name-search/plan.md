@@ -1,7 +1,7 @@
 # 구현 계획: 출석체크 메인 이름 검색 (전체 화면 오버레이)
 
 - spec: ./spec.md
-- 상태: 진행 중 (BUILD — 2단계 완료, 체크포인트 확인 대기)
+- 상태: BUILD 완료 (VERIFY 전)
 - 시안: 디자인 캔버스 "출석부 이름 검색 시안" `1. 전체 화면 오버레이` 페이지 (O1~O4, 오버레이 직접 써보기)
 
 ## 개요
@@ -52,16 +52,16 @@
 - [x] 360·768·1024px(터치) 넘침 없음, 열기·닫기·도장 흐름이 시안과 같음 (무효 환경변수 dev 서버 + 가짜 응답 화면 확인)
 - [x] `npx tsc --noEmit`·`npm run build`·`verify-local-only-routes`·`verify-name-search` 통과
 - [ ] 남은 사람 확인 안내: 실제 iPhone Safari·안드로이드에서 탭 한 번에 키보드, 연속 체크 중 키보드 유지, 기기 뒤로가기
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행 (2026-12-10 "계속")
 
 ### 3단계: 2차·마무리
-- [ ] 작업 7: 미출석만 보기 토글 (2차)
-- [ ] 작업 8: 문서 갱신
+- [x] 작업 7: 미출석만 보기 토글 (2차)
+- [x] 작업 8: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족(사람이 할 확인 제외 — 남은 항목으로 표시)
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 모두 충족(사람이 할 확인 제외 — 남은 항목으로 표시)
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과 (E2E 86개, 이름 검색 22개)
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -193,10 +193,11 @@
 - 출석 줄 오른쪽 `미출석만` 토글(`aria-pressed`). 켜면 결과에서 출석한 사람 숨김, 체크하면 바로 빠짐. 닫으면 끔(다음에 열 때 꺼진 상태).
 
 **완료 기준:**
-- [ ] spec 시나리오 13 E2E 통과
+- [x] spec 시나리오 13 E2E 통과
+- 메모(BUILD): 켠 상태에서 결과가 모두 출석이면 `“검색어”와 맞는 사람은 모두 출석했어요`(이름이 없는 경우와 구분). 토글 버튼도 `pointerdown` 기본 동작을 막아 키보드 유지
 
 **검증:**
-- [ ] `npm run test:e2e`
+- [x] `npm run test:e2e`
 
 **의존:** 작업 3
 **예상 파일:** `src/components/attendance/SearchOverlay.tsx`, `tests/e2e/name-search.spec.ts`
@@ -211,7 +212,7 @@
 - spec 성공 기준 체크, plan 상태 갱신.
 
 **완료 기준:**
-- [ ] 위 문서 반영, 실제 이름·비밀값 없음
+- [x] 위 문서 반영, 실제 이름·비밀값 없음
 
 **의존:** 작업 1~7
 **예상 파일:** `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`, `docs/plans/2026-12-07-main-name-search/*`

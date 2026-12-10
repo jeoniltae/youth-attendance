@@ -120,6 +120,8 @@ export function SearchOverlay({
   const [instant, setInstant] = useState(false);
   /** 내가 방금 체크한 사람 — 방금 체크 새 줄 등장·도장을 이 줄에만 */
   const [justChecked, setJustChecked] = useState<string | null>(null);
+  /** 켜면 결과에서 출석한 사람을 숨긴다 — 닫으면 꺼진다 */
+  const [absentOnly, setAbsentOnly] = useState(false);
   /** 열 때 쌓은 기록이 아직 남아 있는지 — 닫을 때 한 번만 걷어낸다 */
   const pushedRef = useRef(false);
   const [query, setQuery] = useState("");
@@ -180,7 +182,8 @@ export function SearchOverlay({
   }, []);
 
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const results = useMemo(() => searchMembers(items, query), [items, query]);
+  const matched = useMemo(() => searchMembers(items, query), [items, query]);
+  const results = absentOnly ? matched.filter((r) => !attendedIds.has(r.id)) : matched;
   const hasQuery = normalizeQuery(query) !== "";
   const recentItems = recent.map((id) => byId.get(id)).filter((item): item is SearchItem => !!item);
 
@@ -206,6 +209,7 @@ export function SearchOverlay({
     setRecent([]);
     setToast(null);
     setJustChecked(null);
+    setAbsentOnly(false);
   }
 
   // 체크(출석)면 검색어를 비우고 방금 체크에 올린다 — 다음 이름을 바로 칠 수 있게.
@@ -299,6 +303,17 @@ export function SearchOverlay({
             {attended} / {total}
           </span>
         </p>
+        <button
+          type="button"
+          aria-pressed={absentOnly}
+          onPointerDown={keepFocus}
+          onClick={() => setAbsentOnly((on) => !on)}
+          className={`min-h-9 shrink-0 rounded-full border px-3 text-[13px] font-semibold transition-colors motion-reduce:transition-none ${
+            absentOnly ? "border-ink bg-ink text-paper" : "border-ink/25 bg-white text-ink"
+          }`}
+        >
+          미출석만
+        </button>
       </div>
 
       <div className="search-fade mx-auto w-full max-w-3xl flex-1 overflow-y-auto overscroll-contain pb-28">
@@ -306,7 +321,11 @@ export function SearchOverlay({
           <>
             <p className="px-1.5 pt-1 pb-1.5 text-sm font-semibold text-ink/70">검색 결과 {results.length}명</p>
             {results.length === 0 ? (
-              <p className="px-2 py-7 text-center text-sm text-ink/70">&ldquo;{query.trim()}&rdquo;와 맞는 이름이 없어요</p>
+              <p className="px-2 py-7 text-center text-sm text-ink/70">
+                {matched.length === 0
+                  ? `“${query.trim()}”와 맞는 이름이 없어요`
+                  : `“${query.trim()}”와 맞는 사람은 모두 출석했어요`}
+              </p>
             ) : (
               <ul className="border-t border-ink/10">
                 {results.map((r) => {

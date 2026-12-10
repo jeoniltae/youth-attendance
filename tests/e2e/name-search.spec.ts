@@ -103,6 +103,13 @@ test.describe("터치 기기", () => {
     await expect(searchInput(page)).toBeFocused();
     await expect(overlay(page).getByText("이름이나 초성을 입력하세요")).toBeVisible();
     await expect(overlay(page).getByText("1 / 8")).toBeVisible();
+    // 동작 줄이기 — 오버레이와 안쪽 요소의 전환 시간이 모두 0
+    const durations = await overlay(page).evaluate((root) =>
+      [root, ...root.querySelectorAll(".search-row, .search-field, .search-fade")].flatMap((el) =>
+        getComputedStyle(el).transitionDuration.split(", "),
+      ),
+    );
+    expect(new Set(durations)).toEqual(new Set(["0s"]));
 
     await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
     await expect(overlay(page)).toBeHidden();
@@ -307,6 +314,36 @@ test.describe("터치 기기", () => {
     await expect(page).toHaveURL(/\/birthday$/);
   });
 
+  test("미출석만을 켜면 출석한 사람이 결과에서 빠지고, 끄면 돌아오며, 닫으면 꺼진다", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    const absentOnly = overlay(page).getByRole("button", { name: "미출석만" });
+    await searchInput(page).fill("ㄱㅁ");
+    await expect(overlay(page).getByRole("listitem")).toHaveCount(3);
+
+    await absentOnly.tap();
+    await expect(absentOnly).toHaveAttribute("aria-pressed", "true");
+    await expect(searchInput(page)).toBeFocused();
+    await expect(overlay(page).getByRole("listitem")).toHaveText([/강민서/, /김민준/]);
+    await expect(overlay(page).getByText("검색 결과 2명")).toBeVisible();
+
+    // 체크한 사람은 다음 검색부터 바로 빠진다
+    await resultRow(page, /김민준/).tap();
+    await expect.poll(() => saves.length).toBe(1);
+    await searchInput(page).fill("김민");
+    await expect(overlay(page).getByRole("listitem")).toHaveCount(0);
+    await expect(overlay(page).getByText("“김민”와 맞는 사람은 모두 출석했어요")).toBeVisible();
+
+    await absentOnly.tap();
+    await expect(overlay(page).getByRole("listitem")).toHaveText([/김민준/, /김민지/]);
+
+    await absentOnly.tap();
+    await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
+    await launcher(page).tap();
+    await expect(absentOnly).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("지난 예배 조회 중에는 검색은 되지만 탭해도 요청·알림이 없다", async ({ page }) => {
     await setup(page);
     await page.clock.setFixedTime(new Date("2026-11-11T11:00:00+09:00")); // 수요일
@@ -346,6 +383,7 @@ test.describe("터치 기기 · 움직임 켬", () => {
     const saves = await captureSaves(page);
     await openSearch(page);
     await expect(overlay(page)).toHaveCSS("clip-path", "inset(0px)");
+    await expect(overlay(page)).toHaveCSS("transition-duration", "0.28s, 0s");
     await searchInput(page).fill("홍길");
     await resultRow(page, /홍길동/).tap();
     await expect(overlay(page).getByText("방금 체크 1명")).toBeVisible();

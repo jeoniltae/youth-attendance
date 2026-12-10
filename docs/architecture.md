@@ -185,7 +185,7 @@ interface AttendanceRecord {
 
 | 경로 | 파일 | 설명 |
 |------|------|------|
-| `/` | `app/page.tsx` | 출석체크 메인 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩) |
+| `/` | `app/page.tsx` | 출석체크 메인 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩). **터치 기기 전용 이름 검색** — 요약바 아래 `이름 검색` 바(스크롤하면 오른쪽 아래 떠 있는 버튼)를 누르면 전체 화면 오버레이가 열린다. 초성·섞은 입력·공백 무시로 세션 전체(필터 무관)에서 찾고, 줄을 탭하면 출석 토글 → 검색어 비움·포커스 유지로 연속 체크, 방금 체크 목록·5초 실행 취소 알림, `미출석만` 토글. 기기 뒤로가기로 닫힘. PC(마우스)는 Ctrl+F를 쓰므로 표시하지 않는다 |
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정). 반 머리 담임·부담임 칩·새친구 섹션 담당 칩은 메인과 같다 |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
@@ -228,6 +228,7 @@ interface AttendanceRecord {
 ### 터치 인터랙션
 - MemberCard 탭 영역 최소 높이 44px (iOS/Android 권장 터치 타겟)
 - 출석 토글은 카드 전체 영역이 탭 가능해야 함
+- 메인 이름 검색은 화면 폭이 아니라 **입력 방식**으로 나눈다 — Tailwind `pointer-coarse:`(= `@media (pointer: coarse)`)일 때만 열기 바·떠 있는 버튼을 보인다(iPad 가로 포함, 마우스 기기 제외)
 
 ## API 엔드포인트 설계
 
@@ -324,7 +325,11 @@ src/
 │   │   ├── HomeroomChips.tsx           ✅ 담임(채움)·부담임(테두리)·`부담임 없음`(점선) 칩(둘 다 없으면 없음) + 새친구 `담당` 칩(gold) — 메인·`/members` 공용
 │   │   ├── GradeSectionSkeleton.tsx    ✅ GradeSection/RosterSection 로딩 스켈레톤 (/ · /members 공용)
 │   │   ├── SummaryBar.tsx              ✅ 전체/출석/결석/출석률 (잉크색 점수판, 숫자는 RollingNumber) + caption(예: "4주 평균")
-│   │   └── FloatingSummaryBar.tsx      ✅ 본문 SummaryBar가 화면 밖으로 나가면 상단에 미끄러져 나타나는 플로팅 요약 바 (caption도 함께 표시)
+│   │   ├── FloatingSummaryBar.tsx      ✅ 본문 SummaryBar가 화면 밖으로 나가면 상단에 미끄러져 나타나는 플로팅 요약 바 (caption도 함께 표시)
+│   │   ├── SearchLauncher.tsx          ✅ 메인 이름 검색 열기 바 (요약바와 필터칩 사이, `pointer-coarse:` 전용)
+│   │   ├── SearchFab.tsx               ✅ 떠 있는 이름 검색 버튼 — 열기 바가 화면 위로 사라졌을 때만, 공통 `맨 위로` 버튼 위에 쌓임
+│   │   ├── SearchOverlay.tsx           ✅ 이름 검색 전체 화면 오버레이 — **항상 마운트**, 닫힘은 clip-path + `pointer-events:none` + `inert` + 닫힘 끝 `visibility:hidden`. `open(from)`이 같은 탭 처리 안에서 inert를 풀고 입력칸에 포커스(iOS 키보드 조건). 열 때 같은 주소로 `pushState`, `popstate`면 닫힘, `←`는 `history.back()`. 움직임은 `globals.css`의 `.search-overlay` 규칙(동작 줄이기면 0). 출석 상태는 `useAttendance`의 `attendedIds`·`toggle`만 쓴다
+│   │   └── UndoToast.tsx               ✅ 이름 검색 실행 취소 알림 (5초, 남은 시간 막대). `visualViewport`로 키보드 바로 위에 띄움
 │   ├── history/
 │   │   ├── ServiceDateSelector.tsx     ✅ 조회 구간 선택 — 기준일(=종료일) + 기간 길이(1/2/4/8/13주·올해 전체·직접 지정)
 │   │   ├── AttendanceListModal.tsx     ✅ 명단 모달 — 제목 고정 + 본문만 스크롤. 1주: 출석/결석 칩 · 기간: 개인별 n/N회 + RateBar. MemberItem.type이 채워져 학생·교사가 섞이면 sticky 머리글로 나눠 표시
@@ -393,6 +398,7 @@ src/
 │   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / readHeaderRow(1행만 — 위치 기반 쓰기 전 칸 이름 확인) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름), 새친구 TopGroup에 `newFamilyTeachers`. 학생 카드 보조 문구(`secondary`)는 쓰지 않는다
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단) / homeroomOf·newFamilyTeachersOf(담당 교사 찾기) / homeroomLabel·newFamilyLabel(팝업·교적부 문구, 없으면 `미배정`)
+│   ├── name-search.ts                  ✅ 메인 이름 검색 — matchName(초성·섞은 입력·공백 무시·입력 중간 글자) / toSearchItems(그룹 → 이름·소속 라벨) / searchMembers(앞부분 일치 → 가나다 → 메인 순서). node 검사(`scripts/verify-name-search.mjs`)에서 바로 돌도록 타입만 import
 │   ├── attendance-grade.ts             ✅ 출석등급 — GRADE_HIGH(82)·GRADE_MID(22) 경계 상수 / attendanceGrade(출석률 정수 % → 상·중·하·장결) / GRADE_RANK(정렬 순위표, 새친구 최하위). 교적부 컬럼·RateBar 색이 함께 쓴다
 │   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)
 │   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수)
@@ -408,7 +414,7 @@ src/
 
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
-tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
+tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
 next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 
