@@ -19,6 +19,14 @@ assert.equal(matchName('홍길동', ''), -1);
 assert.equal(matchName('홍길동', '   '), -1);
 assert.equal(matchName('장예린', 'ㅈㄹ'), -1); // 연속 일치만
 assert.equal(matchName('장예린', 'ㅈㅇㄹ'), 0);
+// 키보드가 다음 글자의 첫소리를 잠시 받침으로 붙인 상태 ("이민" → "임", "김미나" → "김민", "달기" → "닭")
+assert.equal(matchName('이민수', '임'), 0);
+assert.equal(matchName('김미나', '김민'), 0);
+assert.equal(matchName('박달기', '박닭'), 0);
+assert.equal(matchName('이수진', '임'), -1); // 다음 글자 초성이 받침과 다름
+assert.equal(matchName('인민수', '임'), -1); // 이름 글자에 다른 받침이 있음
+assert.equal(matchName('이민수', '임수'), -1); // 마지막 글자가 아니면 그대로 비교
+assert.equal(matchName('이', '임'), -1); // 다음 글자 없음
 
 // 검색 대상 — 메인 그룹 순서·소속 라벨
 const groups = [

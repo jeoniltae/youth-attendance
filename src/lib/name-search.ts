@@ -11,6 +11,22 @@ function syllableIndex(ch: string): number {
   return code >= 0 && code < SYLLABLE_COUNT ? code : -1;
 }
 
+// 받침 → [이름 글자에 남을 받침, 다음 글자의 초성]. 키보드는 다음 글자의 첫소리를 잠시 받침으로 붙인다
+// ("이민"을 치면 "임"을 거침, "달기"를 치면 "닭"을 거침)
+const JONGSEONG = ["", "ㄱ", "ㄲ", "ㄱㅅ", "ㄴ", "ㄴㅈ", "ㄴㅎ", "ㄷ", "ㄹ", "ㄹㄱ", "ㄹㅁ", "ㄹㅂ", "ㄹㅅ", "ㄹㅌ", "ㄹㅍ", "ㄹㅎ", "ㅁ", "ㅂ", "ㅂㅅ", "ㅅ", "ㅆ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"];
+
+/** 입력 중인 마지막 글자의 받침이 사실은 다음 글자의 초성일 때 — n·next는 이름의 그 글자와 다음 글자 */
+function carriesToNext(q: string, n: string, next: string | undefined): boolean {
+  const qi = syllableIndex(q);
+  const ni = syllableIndex(n);
+  const xi = next ? syllableIndex(next) : -1;
+  if (qi < 0 || ni < 0 || xi < 0 || qi % 28 === 0) return false;
+  if (Math.floor(ni / 28) !== Math.floor(qi / 28)) return false;
+  const jong = JONGSEONG[qi % 28];
+  const kept = jong.length === 2 ? jong[0] : "";
+  return JONGSEONG[ni % 28] === kept && CHOSEONG[Math.floor(xi / 588)] === jong[jong.length - 1];
+}
+
 function charMatches(q: string, n: string, isLast: boolean): boolean {
   const ni = syllableIndex(n);
   if (CHOSEONG.includes(q)) return ni >= 0 && CHOSEONG[Math.floor(ni / 588)] === q;
@@ -33,7 +49,8 @@ export function matchName(name: string, query: string): number {
   for (let i = 0; i + q.length <= n.length; i++) {
     let ok = true;
     for (let j = 0; j < q.length && ok; j++) {
-      ok = charMatches(q[j], n[i + j], j === q.length - 1);
+      const isLast = j === q.length - 1;
+      ok = charMatches(q[j], n[i + j], isLast) || (isLast && carriesToNext(q[j], n[i + j], n[i + j + 1]));
     }
     if (ok) return i;
   }

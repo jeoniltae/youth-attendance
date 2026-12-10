@@ -55,6 +55,15 @@ async function setup(page: Page, attended: string[] = ["s-3"]) {
   await page.route("**/api/attendance?*", (route) => route.fulfill({ json: { studentIds: [...state] } }));
 }
 
+// 다른 교사가 바꾼 상황 — 가짜 서버 상태를 바꾸고 창 포커스 재조회로 화면에 반영
+async function changedByOther(page: Page, id: string, attended: boolean) {
+  const state = attendedByPage.get(page);
+  if (!state) throw new Error("setup 먼저");
+  if (attended) state.add(id);
+  else state.delete(id);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+}
+
 // 토글 POST를 받아 가짜 상태에 반영하고 보낸 내용을 모은다 (서버·시트에 닿지 않음)
 async function captureSaves(page: Page) {
   const saves: { studentId: string; status: string }[] = [];
@@ -372,6 +381,98 @@ test.describe("터치 기기", () => {
     attended = ["s-3", "s-1"];
     await page.clock.runFor(31_000);
     await expect(resultRow(page, /홍길동/)).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+test.describe("터치 기기 · REVIEW 수정", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+
+  test("체크 뒤 다른 교사가 해제했으면 실행 취소가 다시 출석시키지 않고, 방금 체크의 취소도 숨는다", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("ㄱㅁㅈ");
+    await resultRow(page, /김민준/).tap();
+    await expect.poll(() => saves.length).toBe(1);
+
+    await changedByOther(page, "s-6", false);
+    await expect(overlay(page).getByText("1 / 8")).toBeVisible();
+    await expect(overlay(page).getByRole("button", { name: "김민준 출석 취소" })).toHaveCount(0);
+
+    await overlay(page).getByRole("button", { name: "실행 취소" }).tap();
+    await expect(overlay(page).getByRole("status")).toHaveCount(0);
+    await expect(overlay(page).getByText("1 / 8")).toBeVisible();
+    expect(saves).toEqual([{ studentId: "s-6", status: "출석" }]);
+  });
+
+  test("방금 체크에서 취소한 뒤 되돌리면 다시 방금 체크에 들어간다", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("홍길");
+    await resultRow(page, /홍길동/).tap();
+    await overlay(page).getByRole("button", { name: "홍길동 출석 취소" }).tap();
+    await expect(overlay(page).getByText("방금 체크")).toHaveCount(0);
+
+    await overlay(page).getByRole("button", { name: "되돌리기" }).tap();
+    await expect(overlay(page).getByText("방금 체크 1명")).toBeVisible();
+    await expect(overlay(page).getByRole("button", { name: "홍길동 출석 취소" })).toBeVisible();
+    await expect.poll(() => saves.map((x) => x.status)).toEqual(["출석", "결석", "출석"]);
+  });
+
+  test("←로 닫자마자 다시 열어도 저절로 닫히지 않고, 뒤로가기 기록도 하나만 남는다", async ({ page }) => {
+    await setup(page);
+    await page.goto("/birthday");
+    await page.goto("/");
+    await launcher(page).tap();
+    await expect(searchInput(page)).toBeFocused();
+    // ←와 열기를 같은 처리 안에서 — history.back()의 popstate가 오기 전에 다시 연다
+    await page.evaluate(() => {
+      (document.querySelector('[aria-label="검색 닫기"]') as HTMLElement).click();
+      (document.querySelector('[aria-label="이름 검색 열기"]') as HTMLElement).click();
+    });
+    await page.waitForTimeout(500);
+    await expect(overlay(page)).toBeVisible();
+
+    await page.goBack();
+    await expect(overlay(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/birthday$/);
+  });
+
+  test("지난 예배 조회 중 잠긴 줄을 탭해도 입력칸 포커스가 남는다", async ({ page }) => {
+    await setup(page);
+    await page.clock.setFixedTime(new Date("2026-11-11T11:00:00+09:00")); // 수요일
+    await openSearch(page);
+    await searchInput(page).fill("박민");
+    const box = await resultRow(page, /박민수/).boundingBox();
+    if (!box) throw new Error("결과 줄 없음");
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(searchInput(page)).toBeFocused();
+  });
+
+  test("열린 채 폴링이 실패해 오버레이가 사라지면 쌓아 둔 뒤로가기 기록도 걷힌다", async ({ page }) => {
+    let fail = false;
+    await page.clock.install({ time: SUNDAY_SERVICE });
+    await page.addInitScript(() => sessionStorage.setItem("session_token", "e2e"));
+    await page.route("**/api/roster?*", (route) =>
+      route.fulfill({ json: { students: STUDENTS, teachers: TEACHERS } }),
+    );
+    await page.route("**/api/attendance?*", (route) =>
+      fail ? route.fulfill({ status: 500, json: {} }) : route.fulfill({ json: { studentIds: ["s-3"] } }),
+    );
+    await page.goto("/birthday");
+    await openSearch(page);
+
+    fail = true;
+    await page.clock.runFor(31_000);
+    await page.clock.runFor(20_000); // React Query 재시도 3번
+    await expect(page.getByRole("dialog", { name: "이름 검색", includeHidden: true })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/birthday$/);
   });
 });
 

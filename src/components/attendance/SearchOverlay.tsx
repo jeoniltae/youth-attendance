@@ -38,6 +38,8 @@ interface ToastState {
   id: string;
   name: string;
   nowOn: boolean;
+  /** 해제 전 방금 체크 목록에 있었는지 — 되돌리면 다시 넣는다 */
+  wasRecent: boolean;
 }
 
 /** 닫힌 모양 — 누른 요소 자리의 clip, 입력칸 줄을 그 자리까지 내린 거리, 입력칸 좌우 여백 */
@@ -124,6 +126,10 @@ export function SearchOverlay({
   const [absentOnly, setAbsentOnly] = useState(false);
   /** 열 때 쌓은 기록이 아직 남아 있는지 — 닫을 때 한 번만 걷어낸다 */
   const pushedRef = useRef(false);
+  /** ←가 부른 history.back()의 popstate가 아직 안 왔는지 — 그 신호로 새로 연 오버레이를 닫지 않게 */
+  const backPendingRef = useRef(false);
+  /** 뒤로가기가 끝나기 전에 다시 열었으면, 그 popstate가 온 뒤에 기록을 쌓는다 */
+  const pushAfterBackRef = useRef(false);
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -147,11 +153,8 @@ export function SearchOverlay({
       input.focus({ preventScroll: true });
       setInstant(false);
       setOpen(true);
-      if (!pushedRef.current) {
-        // 주소는 그대로 — Next 라우터가 자기 기록 상태를 복사해 넣고, 돌아올 때 화면을 다시 만들지 않는다
-        window.history.pushState({ nameSearch: true }, "");
-        pushedRef.current = true;
-      }
+      if (backPendingRef.current) pushAfterBackRef.current = true;
+      else if (!pushedRef.current) pushEntry();
     },
   }));
 
@@ -173,12 +176,27 @@ export function SearchOverlay({
   });
   useEffect(() => {
     const onPopState = () => {
+      if (backPendingRef.current) {
+        backPendingRef.current = false;
+        if (pushAfterBackRef.current) {
+          pushAfterBackRef.current = false;
+          pushEntry();
+        }
+        return;
+      }
       if (!pushedRef.current) return;
       pushedRef.current = false;
       finishCloseRef.current();
     };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      // 열린 채 사라지면(예: 폴링 실패로 메인이 오류 화면) 쌓아 둔 기록을 걷어낸다 — 다음 뒤로가기가 헛돌지 않게
+      if (pushedRef.current) {
+        pushedRef.current = false;
+        window.history.back();
+      }
+    };
   }, []);
 
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -193,16 +211,24 @@ export function SearchOverlay({
     inputRef.current?.focus({ preventScroll: true });
   }
 
+  // 주소는 그대로 — Next 라우터가 자기 기록 상태를 복사해 넣고, 돌아올 때 화면을 다시 만들지 않는다
+  function pushEntry() {
+    window.history.pushState({ nameSearch: true }, "");
+    pushedRef.current = true;
+  }
+
   // ←로 닫으면 쌓아 둔 기록도 걷어낸다 — 안 그러면 다음 뒤로가기가 한 번 헛돈다
   function close() {
     if (pushedRef.current) {
       pushedRef.current = false;
+      backPendingRef.current = true;
       window.history.back();
     }
     finishClose();
   }
 
   function finishClose() {
+    pushAfterBackRef.current = false;
     inputRef.current?.blur();
     setOpen(false);
     setQuery("");
@@ -225,14 +251,20 @@ export function SearchOverlay({
       setRecent((list) => [item.id, ...list.filter((id) => id !== item.id)].slice(0, RECENT_MAX));
       setJustChecked(item.id);
     }
-    setToast((prev) => ({ seq: (prev?.seq ?? 0) + 1, id: item.id, name: item.name, nowOn: !wasAttended }));
+    const wasRecent = recent.includes(item.id);
+    setToast((prev) => ({ seq: (prev?.seq ?? 0) + 1, id: item.id, name: item.name, nowOn: !wasAttended, wasRecent }));
     refocus();
   }
 
+  // 체크 직후 상태 그대로일 때만 되돌린다 — 그 사이 다른 교사·폴링이 바꿨으면 지금 상태를 뒤집는 건 반대 동작이다
   function undo() {
     if (!toast) return;
-    onToggle(toast.id);
-    if (toast.nowOn) setRecent((list) => list.filter((id) => id !== toast.id));
+    if (attendedIds.has(toast.id) === toast.nowOn) {
+      // 잠겨서 못 되돌리면 알림을 남겨 둔다 (5초 뒤 사라짐)
+      if (!onToggle(toast.id)) return;
+      if (toast.nowOn) setRecent((list) => list.filter((id) => id !== toast.id));
+      else if (toast.wasRecent) setRecent((list) => [toast.id, ...list.filter((id) => id !== toast.id)].slice(0, RECENT_MAX));
+    }
     setToast(null);
     refocus();
   }
@@ -335,10 +367,10 @@ export function SearchOverlay({
                       <button
                         type="button"
                         aria-pressed={isOn}
-                        disabled={!checkable}
+                        aria-disabled={!checkable}
                         onPointerDown={keepFocus}
                         onClick={() => tap(r)}
-                        className="flex min-h-15 w-full items-center gap-3 border-b border-ink/10 py-2 pr-1.5 pl-3.5 text-left disabled:cursor-not-allowed"
+                        className="flex min-h-15 w-full items-center gap-3 border-b border-ink/10 py-2 pr-1.5 pl-3.5 text-left aria-disabled:cursor-not-allowed"
                       >
                         <span className="min-w-0 flex-1">
                           <b className={`block text-[17px] font-semibold ${NAME_COLOR[r.variant]}`}>
@@ -373,16 +405,19 @@ export function SearchOverlay({
                     <b className="text-base font-semibold">{item.name}</b>{" "}
                     <small className="text-[13px] text-ink/70">{item.where}</small>
                   </span>
-                  <StatusBadge attended={attendedIds.has(item.id)} locked={false} stamp={item.id === justChecked} />
-                  <button
-                    type="button"
-                    aria-label={`${item.name} 출석 취소`}
-                    onPointerDown={keepFocus}
-                    onClick={() => tap(item)}
-                    className="min-h-11 shrink-0 px-2.5 text-[13px] font-semibold underline"
-                  >
-                    취소
-                  </button>
+                  <StatusBadge attended={attendedIds.has(item.id)} locked={!checkable} stamp={item.id === justChecked} />
+                  {/* 지금 출석인 사람만 취소 — 그 사이 다른 교사가 해제했으면 누르는 순간 출석이 되므로 숨긴다 */}
+                  {checkable && attendedIds.has(item.id) && (
+                    <button
+                      type="button"
+                      aria-label={`${item.name} 출석 취소`}
+                      onPointerDown={keepFocus}
+                      onClick={() => tap(item)}
+                      className="min-h-11 shrink-0 px-2.5 text-[13px] font-semibold underline"
+                    >
+                      취소
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

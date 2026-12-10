@@ -79,3 +79,10 @@
   - 여러 명을 이어서 체크하는 동안 키보드가 유지되는지
   - 실행 취소 알림이 키보드 바로 위에 보이는지
   - 안드로이드 뒤로 버튼·iOS 가장자리 스와이프로 오버레이만 닫히는지
+
+## 재검증 (2026-12-10 REVIEW 수정 후)
+
+- 대상: `0d4e77b` + 작업 트리(리뷰 수정 7건) — 수정 내용은 plan.md "리뷰 결과"
+- `npx tsc --noEmit`·`node scripts/verify-notes-lib.mjs`·`node scripts/verify-name-search.mjs`·`npm run build`·`node scripts/verify-local-only-routes.mjs` 모두 exit 0
+- `npm run test:e2e` exit 0, **91 passed** (새 5개 중 4개는 수정 전 코드에서 실패 확인. 잠긴 줄 포커스 1개는 Chromium에서 수정 전에도 통과 — 회귀 방지용)
+- `verify-name-search` 새 검사 7개는 수정 전 매칭 함수에서 실패 확인
