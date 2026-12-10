@@ -13,8 +13,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       {children}
       <ScrollToTopButton />
+      {/* 로고를 왼쪽 아래에 — 오른쪽 아래의 실행 취소 알림 버튼을 가리지 않게 (개발 서버에서만 보임) */}
       {process.env.NODE_ENV === "development" && (
-        <ReactQueryDevtools initialIsOpen={false} />
+        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
       )}
     </QueryClientProvider>
   );

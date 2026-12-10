@@ -41,16 +41,46 @@ const STUDENTS = [
 
 const TEACHERS = [{ id: "t-1", team: "총무팀", name: "강민서" }].map((t) => ({ ...TEACHER_BASE, ...t }));
 
+// 가짜 서버의 출석 상태 — 토글 POST가 바꾸고 GET이 돌려준다 (토글 뒤 재조회가 실제처럼 반영되도록)
+const attendedByPage = new WeakMap<Page, Set<string>>();
+
 async function setup(page: Page, attended: string[] = ["s-3"]) {
+  const state = new Set(attended);
+  attendedByPage.set(page, state);
   await page.clock.setFixedTime(SUNDAY_SERVICE);
   await page.addInitScript(() => sessionStorage.setItem("session_token", "e2e"));
   await page.route("**/api/roster?*", (route) =>
     route.fulfill({ json: { students: STUDENTS, teachers: TEACHERS } }),
   );
-  await page.route("**/api/attendance?*", (route) => route.fulfill({ json: { studentIds: attended } }));
+  await page.route("**/api/attendance?*", (route) => route.fulfill({ json: { studentIds: [...state] } }));
 }
 
+// 토글 POST를 받아 가짜 상태에 반영하고 보낸 내용을 모은다 (서버·시트에 닿지 않음)
+async function captureSaves(page: Page) {
+  const saves: { studentId: string; status: string }[] = [];
+  const state = attendedByPage.get(page) ?? new Set<string>();
+  await page.route("**/api/attendance", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON() as { studentId: string; status: "출석" | "결석" };
+    saves.push({ studentId: body.studentId, status: body.status });
+    if (body.status === "출석") state.add(body.studentId);
+    else state.delete(body.studentId);
+    await route.fulfill({ json: { status: body.status } });
+  });
+  return saves;
+}
+
+async function openSearch(page: Page) {
+  await page.goto("/");
+  await launcher(page).tap();
+  await expect(searchInput(page)).toBeFocused();
+}
+
+const resultRow = (page: Page, name: RegExp) =>
+  overlay(page).getByRole("listitem").filter({ hasText: name }).getByRole("button").first();
+
 const launcher = (page: Page) => page.getByRole("button", { name: "이름 검색 열기" });
+const fab = (page: Page) => page.getByRole("button", { name: "이름 검색", exact: true });
 const overlay = (page: Page) => page.getByRole("dialog", { name: "이름 검색" });
 const searchInput = (page: Page) => overlay(page).getByRole("textbox", { name: "이름 검색" });
 
@@ -78,6 +108,14 @@ test.describe("터치 기기", () => {
     await expect(overlay(page)).toBeHidden();
   });
 
+  test("태블릿 가로(1024px)에서도 열기 바가 보이고 똑같이 열린다", async ({ page }) => {
+    await setup(page);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openSearch(page);
+    await searchInput(page).fill("ㅎㄱㄷ");
+    await expect(overlay(page).getByRole("listitem")).toHaveText([/홍길동.*1학년 1반/]);
+  });
+
   test("닫힌 오버레이가 메인 카드 탭을 가로채지 않는다", async ({ page }) => {
     await setup(page, []);
     let saved = 0;
@@ -95,6 +133,229 @@ test.describe("터치 기기", () => {
     await expect(card).toHaveAttribute("aria-pressed", "true");
     expect(saved).toBe(1);
   });
+
+  test("초성으로 찾으면 소속과 상태가 붙은 결과가 정렬되어 나온다", async ({ page }) => {
+    await setup(page);
+    await openSearch(page);
+    await searchInput(page).fill("ㄱㅁ");
+
+    await expect(overlay(page).getByText("검색 결과 3명")).toBeVisible();
+    const rows = overlay(page).getByRole("listitem");
+    await expect(rows).toHaveText([/강민서.*선생님 · 총무팀.*체크/, /김민준.*3학년 1반.*체크/, /김민지.*1학년 2반.*출석/]);
+  });
+
+  test("동명이인은 소속으로 구분되고, 섞은 입력·공백도 찾는다", async ({ page }) => {
+    await setup(page);
+    await openSearch(page);
+    await searchInput(page).fill("이 영ㅎ");
+    await expect(overlay(page).getByRole("listitem")).toHaveText([/이영희.*2학년 1반/, /이영희.*새친구/]);
+  });
+
+  test("미출석 줄을 탭하면 출석 + 검색어 비움 + 포커스 유지 + 방금 체크 + 실행 취소 알림", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("ㄱㅁㅈ");
+    await resultRow(page, /김민준/).tap();
+
+    await expect(searchInput(page)).toHaveValue("");
+    await expect(searchInput(page)).toBeFocused();
+    await expect(overlay(page).getByText("방금 체크 1명")).toBeVisible();
+    await expect(overlay(page).getByRole("status")).toContainText("김민준 출석");
+    await expect(overlay(page).getByText("2 / 8")).toBeVisible();
+    expect(saves).toEqual([{ studentId: "s-6", status: "출석" }]);
+  });
+
+  test("실행 취소를 누르면 해제 요청이 가고 방금 체크에서 빠진다", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("박민");
+    await resultRow(page, /박민수/).tap();
+    await overlay(page).getByRole("button", { name: "실행 취소" }).tap();
+
+    await expect(overlay(page).getByText("방금 체크")).toHaveCount(0);
+    await expect(overlay(page).getByText("이름이나 초성을 입력하세요")).toBeVisible();
+    await expect(overlay(page).getByText("1 / 8")).toBeVisible();
+    expect(saves).toEqual([
+      { studentId: "s-2", status: "출석" },
+      { studentId: "s-2", status: "결석" },
+    ]);
+  });
+
+  test("방금 체크의 취소로도 되돌린다", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("홍");
+    await resultRow(page, /홍길동/).tap();
+    await overlay(page).getByRole("button", { name: "홍길동 출석 취소" }).tap();
+
+    await expect(overlay(page).getByText("방금 체크")).toHaveCount(0);
+    expect(saves.map((s) => s.status)).toEqual(["출석", "결석"]);
+  });
+
+  test("이미 출석한 줄을 탭하면 해제되고 검색어는 그대로, 되돌리기 알림", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("김민지");
+    await resultRow(page, /김민지/).tap();
+
+    await expect(searchInput(page)).toHaveValue("김민지");
+    await expect(resultRow(page, /김민지/)).toHaveAttribute("aria-pressed", "false");
+    await expect(overlay(page).getByRole("status")).toContainText("김민지 출석 취소");
+    await expect(overlay(page).getByRole("button", { name: "되돌리기" })).toBeVisible();
+    expect(saves).toEqual([{ studentId: "s-3", status: "결석" }]);
+  });
+
+  test("맞는 이름이 없으면 안내가 나온다", async ({ page }) => {
+    await setup(page);
+    await openSearch(page);
+    await searchInput(page).fill("ㅋㅋ");
+    await expect(overlay(page).getByText("“ㅋㅋ”와 맞는 이름이 없어요")).toBeVisible();
+  });
+
+  test("필터칩이 선택돼 있어도 세션 전체에서 찾고, 닫으면 필터가 그대로다", async ({ page }) => {
+    await setup(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: /^2학년/ }).tap();
+    await expect(page.getByRole("button", { name: "홍길동", exact: true })).toHaveCount(0);
+
+    await launcher(page).tap();
+    await searchInput(page).fill("홍길");
+    await expect(overlay(page).getByRole("listitem")).toHaveText([/홍길동.*1학년 1반/]);
+
+    await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
+    await expect(page.getByRole("button", { name: "이영희", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "홍길동", exact: true })).toHaveCount(0);
+  });
+
+  test("닫으면 검색어·방금 체크가 비고 메인 스크롤 위치가 그대로다", async ({ page }) => {
+    await setup(page);
+    await captureSaves(page);
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "홍길동", exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 300));
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await launcher(page).evaluate((el: HTMLElement) => el.click());
+    await searchInput(page).fill("박민");
+    await resultRow(page, /박민수/).tap();
+    await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
+
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await launcher(page).evaluate((el: HTMLElement) => el.click());
+    await expect(searchInput(page)).toHaveValue("");
+    await expect(overlay(page).getByText("이름이나 초성을 입력하세요")).toBeVisible();
+  });
+
+  test("열기 바가 화면 위로 사라지면 떠 있는 버튼이 생기고, 누르면 그 자리에서 열린다", async ({ page }) => {
+    await setup(page);
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.goto("/");
+    await expect(launcher(page)).toBeVisible();
+    await expect(fab(page)).toBeHidden();
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const before = await page.evaluate(() => window.scrollY);
+    await expect(fab(page)).toBeVisible();
+    await fab(page).tap();
+    await expect(searchInput(page)).toBeFocused();
+    await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
+
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(fab(page)).toBeHidden();
+  });
+
+  test("기기 뒤로가기는 오버레이만 닫고 메인(주소·스크롤·필터)은 그대로, 한 번 더 뒤로가면 이전 화면", async ({ page }) => {
+    await setup(page);
+    await page.setViewportSize({ width: 390, height: 480 });
+    await page.goto("/birthday");
+    await page.goto("/");
+    await page.getByRole("button", { name: /^2학년/ }).tap();
+    await expect(page.getByRole("button", { name: "홍길동", exact: true })).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 120));
+
+    await launcher(page).evaluate((el: HTMLElement) => el.click());
+    await searchInput(page).fill("홍길");
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await page.goBack();
+    await expect(overlay(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+    await expect(page.getByRole("button", { name: "이영희", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "홍길동", exact: true })).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/birthday$/);
+  });
+
+  test("←로 닫은 뒤 뒤로가기는 바로 이전 화면으로 간다", async ({ page }) => {
+    await setup(page);
+    await page.goto("/birthday");
+    await page.goto("/");
+    await launcher(page).tap();
+    await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
+    await expect(overlay(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/birthday$/);
+  });
+
+  test("지난 예배 조회 중에는 검색은 되지만 탭해도 요청·알림이 없다", async ({ page }) => {
+    await setup(page);
+    await page.clock.setFixedTime(new Date("2026-11-11T11:00:00+09:00")); // 수요일
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await searchInput(page).fill("박민");
+    const row = resultRow(page, /박민수/);
+    await expect(row).toContainText("잠김");
+    await expect(row).toBeDisabled();
+    expect(saves).toEqual([]);
+    await expect(overlay(page).getByRole("status")).toHaveCount(0);
+  });
+
+  test("다른 교사가 체크하면 폴링 뒤 결과 상태가 바뀐다", async ({ page }) => {
+    let attended = ["s-3"];
+    await page.clock.install({ time: SUNDAY_SERVICE });
+    await page.addInitScript(() => sessionStorage.setItem("session_token", "e2e"));
+    await page.route("**/api/roster?*", (route) =>
+      route.fulfill({ json: { students: STUDENTS, teachers: TEACHERS } }),
+    );
+    await page.route("**/api/attendance?*", (route) => route.fulfill({ json: { studentIds: attended } }));
+    await openSearch(page);
+    await searchInput(page).fill("홍길");
+    await expect(resultRow(page, /홍길동/)).toHaveAttribute("aria-pressed", "false");
+
+    attended = ["s-3", "s-1"];
+    await page.clock.runFor(31_000);
+    await expect(resultRow(page, /홍길동/)).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+test.describe("터치 기기 · 움직임 켬", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+
+  test("움직임이 있어도 열면 포커스, 체크가 되고, 닫힌 뒤엔 오버레이가 완전히 숨는다", async ({ page }) => {
+    await setup(page);
+    const saves = await captureSaves(page);
+    await openSearch(page);
+    await expect(overlay(page)).toHaveCSS("clip-path", "inset(0px)");
+    await searchInput(page).fill("홍길");
+    await resultRow(page, /홍길동/).tap();
+    await expect(overlay(page).getByText("방금 체크 1명")).toBeVisible();
+    expect(saves).toEqual([{ studentId: "s-1", status: "출석" }]);
+
+    await overlay(page).getByRole("button", { name: "검색 닫기" }).tap();
+    await expect(page.getByRole("dialog", { name: "이름 검색", includeHidden: true })).toHaveCSS("visibility", "hidden");
+    await page.getByRole("button", { name: "박민수", exact: true }).tap();
+    await expect.poll(() => saves.length).toBe(2);
+  });
 });
 
 test.describe("데스크톱", () => {
@@ -106,6 +367,8 @@ test.describe("데스크톱", () => {
     await expect(page.getByRole("button", { name: "홍길동", exact: true })).toBeVisible();
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(false);
     await expect(launcher(page)).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByRole("button", { name: "이름 검색", exact: true, includeHidden: true })).toBeHidden();
   });
 });
 

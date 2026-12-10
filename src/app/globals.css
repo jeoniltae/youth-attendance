@@ -399,3 +399,81 @@
     animation: none !important;
   }
 }
+
+/* 메인 이름 검색 오버레이 (SearchOverlay) — 누른 요소(열기 바·떠 있는 버튼) 모양에서
+   clip-path로 화면 전체까지 늘어나고, 닫으면 같은 경로로 줄어든다.
+   닫힘 끝에 visibility를 숨겨야 줄어든 오버레이가 열기 바 자리에 겹쳐 남지 않는다.
+   시작 모양을 바꾸는 순간(data-instant)은 전환 없이 바로 옮긴다 */
+.search-overlay {
+  --search-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    clip-path 200ms var(--search-ease),
+    visibility 0s 200ms;
+}
+.search-overlay[data-open] {
+  transition:
+    clip-path 280ms var(--search-ease),
+    visibility 0s;
+}
+.search-overlay .search-row,
+.search-overlay .search-field {
+  transition:
+    transform 200ms var(--search-ease),
+    margin 200ms var(--search-ease);
+}
+.search-overlay[data-open] .search-row,
+.search-overlay[data-open] .search-field {
+  transition:
+    transform 280ms var(--search-ease),
+    margin 280ms var(--search-ease);
+}
+/* ←·출석 줄·본문 — 열 때 90ms 늦게 살짝 위로 올라오며 나타난다 */
+.search-overlay .search-fade {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 120ms ease-out,
+    transform 200ms var(--search-ease);
+}
+.search-overlay[data-open] .search-fade {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease-out 90ms,
+    transform 280ms var(--search-ease) 90ms;
+}
+.search-overlay[data-instant],
+.search-overlay[data-instant] * {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-overlay,
+  .search-overlay * {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* 이름 검색 방금 체크 — 새 줄이 맨 위로 밀려 들어온다 */
+@keyframes recent-in {
+  from {
+    opacity: 0;
+    max-height: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    max-height: 64px;
+    transform: none;
+  }
+}
+
+/* 실행 취소 알림 남은 시간 막대 — 왼쪽 기준으로 줄어든다 */
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

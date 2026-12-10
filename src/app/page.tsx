@@ -16,6 +16,7 @@ import {
 import { GradeSection } from "@/components/attendance/GradeSection";
 import { GradeSectionSkeleton } from "@/components/attendance/GradeSectionSkeleton";
 import { SearchLauncher } from "@/components/attendance/SearchLauncher";
+import { SearchFab } from "@/components/attendance/SearchFab";
 import { SearchOverlay, type SearchOverlayHandle } from "@/components/attendance/SearchOverlay";
 import { useRoster } from "@/hooks/useRoster";
 import { useAttendance } from "@/hooks/useAttendance";
@@ -26,6 +27,7 @@ import {
   countMembers,
   type TopGroup,
 } from "@/lib/group-members";
+import { toSearchItems } from "@/lib/name-search";
 import type { MemberType, Session } from "@/types";
 
 function applyFilter(groups: TopGroup[], filter: FilterState): TopGroup[] {
@@ -49,6 +51,7 @@ export default function Home() {
   const summaryRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<SearchOverlayHandle>(null);
+  const launcherRef = useRef<HTMLDivElement>(null);
 
   // 학년/교사/새친구/확인 필요 등 특정 그룹으로 필터링하면 해당 결과가 화면 아래에 나타나는데,
   // 스크롤 위치는 그대로라 필터 전 스크롤이 깊었으면 빈 영역만 보이는 문제가 있었다.
@@ -93,6 +96,7 @@ export default function Home() {
     () => applyFilter(groups, filter),
     [groups, filter],
   );
+  const searchItems = useMemo(() => toSearchItems(groups), [groups]);
   const total = useMemo(
     () => groups.reduce((sum, g) => sum + countMembers(g), 0),
     [groups],
@@ -118,12 +122,14 @@ export default function Home() {
     return map;
   }, [roster]);
 
-  function toggleMember(id: string) {
+  // 토글했으면 true — 이름 검색 오버레이가 알림·방금 체크를 띄울지 판단할 때 쓴다
+  function toggleMember(id: string): boolean {
     // 카드가 이미 잠겨 있어 클릭이 안 되지만, 방어적으로 한 번 더 막는다
-    if (!isCheckable) return;
+    if (!isCheckable) return false;
     const member = memberLookup.get(id);
-    if (!member) return;
+    if (!member) return false;
     toggle({ date, session, studentId: id, ...member });
+    return true;
   }
 
   return (
@@ -283,12 +289,16 @@ export default function Home() {
 
       {/* 터치 기기 전용 이름 검색 — 데이터가 준비된 뒤에만(인증 포함) 그린다 */}
       {!isLoading && !isError && (
-        <div
-          className="hidden animate-[rise-in_0.5s_ease-out_both] pointer-coarse:block"
-          style={{ animationDelay: "175ms" }}
-        >
-          <SearchLauncher onOpen={(from) => searchRef.current?.open(from)} />
-        </div>
+        <>
+          <div
+            ref={launcherRef}
+            className="hidden animate-[rise-in_0.5s_ease-out_both] pointer-coarse:block"
+            style={{ animationDelay: "175ms" }}
+          >
+            <SearchLauncher onOpen={(from) => searchRef.current?.open(from)} />
+          </div>
+          <SearchFab anchorRef={launcherRef} onOpen={(from) => searchRef.current?.open(from)} />
+        </>
       )}
 
       <div
@@ -322,7 +332,16 @@ export default function Home() {
       </div>
     </main>
     {!isLoading && !isError && (
-      <SearchOverlay ref={searchRef} session={session} attended={attendedCount} total={total} />
+      <SearchOverlay
+        ref={searchRef}
+        session={session}
+        items={searchItems}
+        attendedIds={attendedIds}
+        attended={attendedCount}
+        total={total}
+        checkable={isCheckable}
+        onToggle={toggleMember}
+      />
     )}
     </PublicGate>
   );

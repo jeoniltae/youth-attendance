@@ -1,7 +1,7 @@
 # 구현 계획: 출석체크 메인 이름 검색 (전체 화면 오버레이)
 
 - spec: ./spec.md
-- 상태: 진행 중 (BUILD — 1단계 완료, 체크포인트 확인 대기)
+- 상태: 진행 중 (BUILD — 2단계 완료, 체크포인트 확인 대기)
 - 시안: 디자인 캔버스 "출석부 이름 검색 시안" `1. 전체 화면 오버레이` 페이지 (O1~O4, 오버레이 직접 써보기)
 
 ## 개요
@@ -39,17 +39,18 @@
 ### 체크포인트: 기반
 - [x] `node scripts/verify-name-search.mjs`, `npx tsc --noEmit`, 기존 E2E 전부 통과 (E2E 69개 = 기존 64 + 신규 5)
 - [x] 터치 프로필에서 열기 바가 보이고 데스크톱 프로필에서 안 보임, 열면 입력칸 포커스, 닫힌 오버레이가 메인 탭을 막지 않음 (E2E)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행 (2026-12-10 "계속")
 
 ### 2단계: 핵심 기능
-- [ ] 작업 3: 결과 목록·연속 체크·방금 체크·실행 취소 알림(5초)·지난 예배 잠금
-- [ ] 작업 4: 떠 있는 검색 버튼
-- [ ] 작업 5: 애니메이션 (열기·닫기·도장·방금 체크·알림·동작 줄이기)
-- [ ] 작업 6: 기기 뒤로가기로 닫기 (문제 시 빼고 `←`만)
+- [x] 작업 3: 결과 목록·연속 체크·방금 체크·실행 취소 알림(5초)·지난 예배 잠금
+- [x] 작업 4: 떠 있는 검색 버튼
+- [x] 작업 5: 애니메이션 (열기·닫기·도장·방금 체크·알림·동작 줄이기)
+- [x] 작업 6: 기기 뒤로가기로 닫기 (문제 시 빼고 `←`만)
 
 ### 체크포인트: 핵심 기능
-- [ ] spec 시나리오 1~12 E2E 통과
-- [ ] 360·768·1024px(터치) 넘침 없음, 열기·닫기·도장 흐름이 시안과 같음 (무효 환경변수 dev 서버 + 가짜 응답 화면 확인)
+- [x] spec 시나리오 1~12 E2E 통과 (이름 검색 21개, 전체 85개)
+- [x] 360·768·1024px(터치) 넘침 없음, 열기·닫기·도장 흐름이 시안과 같음 (무효 환경변수 dev 서버 + 가짜 응답 화면 확인)
+- [x] `npx tsc --noEmit`·`npm run build`·`verify-local-only-routes`·`verify-name-search` 통과
 - [ ] 남은 사람 확인 안내: 실제 iPhone Safari·안드로이드에서 탭 한 번에 키보드, 연속 체크 중 키보드 유지, 기기 뒤로가기
 - [ ] 사용자 확인 후 다음으로 진행
 
@@ -118,11 +119,12 @@
 - 30초 폴링으로 다른 교사가 바꾼 상태가 결과에 반영(도장 없음).
 
 **완료 기준:**
-- [ ] spec 시나리오 2~7·9·10·11 E2E 통과
-- [ ] 출석 수(요약바·오버레이)가 체크·취소에 맞게 바뀜
+- [x] spec 시나리오 2~7·9·10·11 E2E 통과
+- [x] 출석 수(요약바·오버레이)가 체크·취소에 맞게 바뀜 (오버레이 수를 E2E로 확인, 요약바와 같은 `attendedCount`를 씀)
+- 메모(BUILD): `page.tsx`의 `toggleMember`가 토글했는지 boolean을 돌려줘 오버레이가 알림·방금 체크를 띄울지 정한다. `UndoToast`는 `visualViewport`로 키보드 높이를 재서 키보드 바로 위에 뜬다. E2E 가짜 서버는 토글 POST를 상태에 반영해 GET이 돌려주도록 바꿨다(토글 뒤 재조회가 고정 응답이면 낙관적 반영이 되돌아가 출석 수가 안 바뀜). 개발 서버의 React Query Devtools 로고가 오른쪽 아래 알림 버튼을 가려 `buttonPosition="bottom-left"`로 옮김(`providers.tsx`, 운영 빌드엔 없음)
 
 **검증:**
-- [ ] `npm run test:e2e`, `npx tsc --noEmit`
+- [x] `npm run test:e2e` (80 통과 = 기존 64 + 이름 검색 16), `npx tsc --noEmit`
 
 **의존:** 작업 2
 **예상 파일:** `src/components/attendance/SearchOverlay.tsx`, `src/components/attendance/UndoToast.tsx`(신규), `src/app/page.tsx`, `tests/e2e/name-search.spec.ts`
@@ -135,10 +137,11 @@
 - 탭 → 그 자리에서 오버레이 열기(시작 모양 = 버튼). 메인 스크롤 이동 없음.
 
 **완료 기준:**
-- [ ] 스크롤 전 안 보임 / 스크롤 후 보임 / 탭 → 열림 + 포커스, 닫으면 같은 스크롤 위치 (E2E 시나리오 8)
+- [x] 스크롤 전 안 보임 / 스크롤 후 보임 / 탭 → 열림 + 포커스, 닫으면 같은 스크롤 위치 (E2E 시나리오 8)
+- 메모(BUILD): `SearchFab.tsx`로 따로 뺐다. 모든 화면 공통인 `맨 위로` 버튼이 같은 오른쪽 아래(`bottom-5`)에 있어 그 위(`bottom-20`)에 쌓는다. 열기 바(`이름 검색 열기`)와 이름이 겹치지 않게 접근성 이름은 `이름 검색`
 
 **검증:**
-- [ ] `npm run test:e2e`
+- [x] `npm run test:e2e` (이름 검색 17 통과)
 
 **의존:** 작업 2
 **예상 파일:** `src/components/attendance/SearchFab.tsx`(신규) 또는 `SearchLauncher.tsx`에 함께, `src/app/page.tsx`, `tests/e2e/name-search.spec.ts`
@@ -154,11 +157,12 @@
 - `motion-reduce:`로 모두 즉시 전환. 입력 중 결과에는 움직임 없음.
 
 **완료 기준:**
-- [ ] 화면 확인: 열기·닫기·도장·방금 체크·알림 흐름이 시안 "오버레이 직접 써보기"와 같음 (무효 환경변수 dev 서버 + 가짜 응답, 스크린샷은 저장소 밖)
-- [ ] `reducedMotion: 'reduce'` E2E 통과(동작 결과 동일)
+- [x] 화면 확인: 열기·닫기·도장·방금 체크·알림 흐름이 시안 "오버레이 직접 써보기"와 같음 (무효 환경변수 dev 서버 + 가짜 응답, 애니메이션 10배 느리게 프레임 캡처, 스크린샷은 저장소 밖)
+- [x] `reducedMotion: 'reduce'` E2E 통과(동작 결과 동일) + 움직임 켠 E2E 1개(열기·체크·닫힌 뒤 `visibility: hidden`)
+- 메모(BUILD): 움직임은 `globals.css`의 `.search-overlay` 규칙(`data-open`·`data-instant`)이 맡고, 동작 줄이기면 전환 시간을 0으로. 열 때 누른 요소 자리를 재서 `flushSync`로 시작 모양을 전환 없이 먼저 반영한 뒤 같은 탭 처리 안에서 포커스·열림(iOS 조건 유지). 닫힘 끝에 `visibility: hidden`(200ms 지연) — 줄어든 오버레이가 열기 바 자리에 겹쳐 남는 문제 방지. 떠 있는 버튼처럼 좁은 시작 모양(120px 미만)에서는 입력칸 폭을 맞추지 않는다. 새 키프레임은 `recent-in`·`toast-timer`, 알림 등장은 기존 `rise-in`. 360·768·1024px 가로 넘침 0
 
 **검증:**
-- [ ] `npm run test:e2e`, 화면 확인
+- [x] `npm run test:e2e` (82 통과), `npx tsc --noEmit`, 화면 확인
 
 **의존:** 작업 3, 4
 **예상 파일:** `src/components/attendance/SearchOverlay.tsx`, `src/components/attendance/UndoToast.tsx`, `src/app/globals.css`
@@ -173,10 +177,11 @@
 - **문제가 생기면 이 작업을 되돌리고 `←` 버튼만 남긴다.** spec 성공 기준의 해당 항목을 "뒤로가기 미지원"으로 바꾸고 이유를 메모·`context-notes.md`에 남긴다.
 
 **완료 기준:**
-- [ ] 위 확인 E2E 통과 — 또는 미지원 결정과 이유 기록
+- [x] 위 확인 E2E 통과 — 구현 유지(문제 없음)
+- 메모(BUILD): 열 때 `history.pushState({ nameSearch: true }, "")`(주소 그대로). Next 16은 `pushState`를 감싸 자기 기록 상태(`__NA`·트리)를 복사해 넣고, 돌아올 때 새로고침 없이 같은 트리로 복원한다(`app-router.js` 확인). `popstate`면 오버레이만 닫고, `←`는 `history.back()`으로 쌓은 기록을 걷어낸 뒤 닫는다(안 그러면 다음 뒤로가기가 한 번 헛돎). E2E: 뒤로가기 → 오버레이만 닫힘·주소·스크롤·필터 그대로 → 한 번 더 → 이전 화면, `←` 뒤 뒤로가기 → 바로 이전 화면. 실제 안드로이드 뒤로 버튼·iOS 가장자리 스와이프는 사람이 할 확인
 
 **검증:**
-- [ ] `npm run test:e2e`
+- [x] `npm run test:e2e`
 
 **의존:** 작업 2
 **예상 파일:** `src/components/attendance/SearchOverlay.tsx`, `tests/e2e/name-search.spec.ts`
