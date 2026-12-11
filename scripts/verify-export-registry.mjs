@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import {
-  COLUMNS, addSheet, buildExport, computeStats, countByMember, countServiceDays, fileNameFor,
+  COLUMNS, STUDENT_HEADERS, addSheet, buildExport, computeStats, countByMember, countServiceDays, fileNameFor,
   isOutsideRepo, parseArgs, planPaths, sortStudents, toExportRow,
 } from './export-registry-lib.mjs';
 
@@ -216,6 +216,43 @@ check('범위는 행만 거른다 — 출석률은 범위와 상관없이 같다
   const only = build({ session: '오후', grades: ['2'] }).files[0].sheets[0].rows[0];
   assert.equal(only[col('출석률(1년기준)')], all[col('출석률(1년기준)')]);
   assert.equal(only[col('출석률(1년기준)')], 14);
+});
+
+// ── 리뷰 수정 (2026-12-11) ──
+check('엑셀이 읽는 Students 머리글은 모두 필수 목록(STUDENT_HEADERS)에 있다', () => {
+  const read = new Set();
+  const spy = (base) => new Proxy(base, { get: (o, k) => (typeof k === 'string' && read.add(k), o[k]) });
+  const rows = [spy(student({ ID: 'A', Session: '오전' })), spy(student({ ID: 'B', Session: '오전', Grade: '2' }))];
+  buildExport({ students: rows, attendance, today: TODAY, session: null, grades: ['1', '2'], split: false });
+  const extra = [...read].filter((k) => !STUDENT_HEADERS.includes(k));
+  assert.deepEqual(extra, []);
+  for (const h of ['Phone', 'ParentPhone', 'Address', 'gender', '세례', 'Notes']) assert.ok(read.has(h), h);
+});
+check('세션·학년은 화면처럼 시트 값 그대로 비교한다 (공백이 붙은 값은 거르지 않음)', () => {
+  const rows = [
+    student({ ID: 'P', Session: '오후', Grade: '1', Name: '홍길동' }),
+    student({ ID: 'Q', Session: '오후 ', Grade: '1', Name: '김철수' }), // 화면 명단에 안 나온다
+    student({ ID: 'R', Session: '오후', Grade: '새친구 ', Name: '이영희' }), // 출석 기록 없음 → 0% // 화면은 새친구로 보지 않는다
+  ];
+  const r = buildExport({ students: rows, attendance, today: TODAY, session: '오후', grades: [], split: false });
+  const names = r.files[0].sheets[0].rows.map((x) => x[col('이름')]);
+  assert.deepEqual(names, ['홍길동', '이영희']);
+  assert.equal(r.files[0].sheets[0].rows[1][col('출석등급')], '장결');
+  assert.equal(buildExport({ students: rows, attendance, today: TODAY, session: '오후', grades: ['새친구'], split: false }).error, '범위에 맞는 학생이 없습니다');
+});
+check('비고 외 칸의 줄바꿈은 공백 하나로, 비고는 줄바꿈 유지', () => {
+  const row = toExportRow(student({ Address: '어딘가로 1\r\n 101동 202호', School: '가\n나', Notes: '첫\n둘' }), stats, 1);
+  assert.equal(row[col('주소')], '어딘가로 1 101동 202호');
+  assert.equal(row[col('학교')], '가 나');
+  assert.equal(row[col('비고')], '첫\n둘');
+});
+check('출석률 집계는 /api/stats/rates와 같은 src/lib/attendance-count.ts를 쓴다', () => {
+  const route = readFileSync(join(REPO_ROOT, 'src/app/api/stats/rates/route.local.ts'), 'utf8');
+  assert.match(route, /from '@\/lib\/attendance-count'/);
+  assert.doesNotMatch(route, /function countByMember|function countServiceDays/);
+  const lib = readFileSync(join(REPO_ROOT, 'scripts/export-registry-lib.mjs'), 'utf8');
+  assert.match(lib, /from '\.\.\/src\/lib\/attendance-count\.ts'/);
+  assert.doesNotMatch(lib, /function countByMember|function countServiceDays/);
 });
 
 // ── 저장 위치 ──

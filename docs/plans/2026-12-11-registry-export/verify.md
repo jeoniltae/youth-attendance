@@ -59,5 +59,5 @@
 
 ## 남은 리스크
 
-- 화면 집계 규칙이 바뀌면 `export-registry-lib.mjs`의 옮겨 적은 두 함수도 고쳐야 한다(양쪽 주석으로 연결, 자동 비교는 머리글 순서만)
+- ~~화면 집계 규칙이 바뀌면 옮겨 적은 두 함수도 고쳐야 한다~~ → REVIEW에서 `src/lib/attendance-count.ts` 공용화로 해소
 - `npm audit`의 exceljs 쪽 경고(high 2건)는 읽기·압축 풀기 경로라 쓰기 전용 사용과 무관, devDependency

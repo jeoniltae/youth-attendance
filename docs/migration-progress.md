@@ -334,13 +334,14 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
 - [x] 교적부 엑셀 저장 스킬 — 2026-12-11 완료 (앱 코드 변경 없음, 운영 도구. spec·plan은 `docs/plans/2026-12-11-registry-export/`)
   - [x] `.claude/skills/registry-export/SKILL.md` — 요청 문장 → 인자 대응표(세션·`--split`·학년 여럿), 실패 대응, 만든 파일을 Claude가 열지 않음
   - [x] `scripts/export-registry.mjs` — Students·Attendance를 읽기 전용 `batchGet` 1회로 읽어 바탕화면에 xlsx. 인자·저장 위치는 시트 읽기 전에 검사, 같은 이름 파일이 하나라도 있으면 아무것도 쓰지 않음, 임시 이름으로 쓰고 이름 바꾸기, 출력은 건수·파일 이름만
-  - [x] `scripts/export-registry-lib.mjs` — 순수 함수(인자·집계·행·정렬·파일 이름·저장 경로·시트 서식). 화면 유틸 `.ts` 3개를 그대로 import, 1년 출석률·반기 집계만 `rates/route.local.ts`에서 옮겨 적음(양쪽 주석)
+  - [x] `scripts/export-registry-lib.mjs` — 순수 함수(인자·집계·행·정렬·파일 이름·저장 경로·시트 서식). 화면 유틸 `.ts`를 그대로 import. 1년 출석률·반기 집계는 REVIEW에서 `src/lib/attendance-count.ts`로 빼 `/api/stats/rates`와 같은 코드를 씀
   - [x] `scripts/verify-export-registry.mjs` — 더미 데이터 26개 검사 통과(머리글 순서를 `RegistryTable.tsx`와 비교, 메모리 xlsx 서식 확인), 잘못된 인자 3종은 시트 접속 전 종료(실시트 미접속), tsc 통과
   - [x] `exceljs` devDependency — audit 경고(high: `exceljs`·`unzipper`)는 읽기·압축 풀기 경로라 쓰기 전용 사용과 무관, 운영 번들·`--omit=dev` 영향 없음
   - [x] 운영 시트 첫 실행(2026-12-11, 사용자 요청 `--session 오후 --grade 1,2`, 114명) → 사용자가 엑셀로 열어 연락처 앞자리 0·생년월일·비고 줄바꿈·출석률·등급·고정·필터 확인, 문제 없음
   - [x] 후속(2026-12-11 사용자 요청): 비고 외 열 가운데 정렬(머리글 포함, 비고는 왼쪽·위), 상·하반기 `14주/26주` 표기(화면은 그대로) — verify 27/27·tsc 통과, plan.md 4단계
   - [x] 후속 사람 확인(2026-12-11): 같은 범위로 다시 실행(114명), 사용자가 엑셀에서 정렬·표기 확인, 문제 없음
   - [x] VERIFY(2026-12-11, `594fb66`): tsc·E2E 95개·verify-notes-lib·verify-export-registry 27/27·build·verify-local-only-routes 통과, 운영 번들에 exceljs 0건, regression-check D(주석만)·F 통과(실시트 미접속), spec 시나리오 9개 통과 — verify.md
+  - [x] REVIEW(2026-12-11): code-review 7건 중 6건 수정 — 엑셀이 읽는 머리글 전부 필수 검사(중요), 세션·학년 값 그대로 비교, 같은 이름 파일을 덮지 않는 복사(`COPYFILE_EXCL`), `.env.local` 없음을 `중단:`으로, 집계 함수 `src/lib/attendance-count.ts`로 공용화, 비고 외 줄바꿈을 공백으로. 1건 수용(바탕화면 경로 고정). 보안 점검은 직접 수행(이상 없음). verify 31/31·tsc·E2E 95개·verify-notes-lib·build·verify-local-only-routes 통과 — plan.md "리뷰 결과"
   - 결정 근거는 `docs/context-notes.md`의 "교적부 엑셀 저장 스킬" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)

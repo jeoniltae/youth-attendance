@@ -17,83 +17,33 @@
 //
 // 반기는 '올해'로 고정한다 — 이 앱은 1년 단위로 시트를 새로 만들어 운영하므로
 // (docs/yearly-sheet-operation.md) 시트 내용이 곧 올해 기록이다.
+//
+// 집계 규칙(하루 1회·분모·구간)은 src/lib/attendance-count.ts에 있고, 교적부 엑셀 스크립트도 같은 함수를 쓴다.
 
 import { NextResponse } from 'next/server';
+import { countByMember, countServiceDays, ratesFromCounts, statsRanges } from '@/lib/attendance-count';
 import { countSundays } from '@/lib/date';
 import { readSheet, SHEET } from '@/lib/sheets';
 
-type Row = Record<string, string>;
-
-// ⚠️ 아래 두 집계 함수와 GET의 기준일 계산은 scripts/export-registry-lib.mjs(교적부 엑셀 저장)에 같은 규칙으로 옮겨 적혀 있다.
-// 규칙을 바꾸면 그쪽도 함께 고친다.
-
-/**
- * 기간 내 인원별 출석 '날짜 수'를 센다.
- * 같은 날 중복 행이 있어도 Set이라 1회로 센다.
- * 기록이 없는 인원은 키가 없으므로 클라이언트에서 0으로 간주한다.
- */
-function countByMember(rows: Row[], from: string, to: string): Record<string, number> {
-  const datesById = new Map<string, Set<string>>();
-
-  for (const r of rows) {
-    if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
-    if (!r.StudentID) continue;
-    let set = datesById.get(r.StudentID);
-    if (!set) datesById.set(r.StudentID, (set = new Set()));
-    set.add(r.Date);
-  }
-
-  const counts: Record<string, number> = {};
-  for (const [id, dates] of datesById) counts[id] = dates.size;
-  return counts;
-}
-
-/** 기록이 하나라도 있는 날짜 수 — 1년 출석률의 분모(실제 예배일) */
-function countServiceDays(rows: Row[], from: string, to: string): number {
-  const dates = new Set<string>();
-  for (const r of rows) {
-    if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
-    dates.add(r.Date);
-  }
-  return dates.size;
-}
-
 export async function GET() {
   try {
-    // 한국 시간(UTC+9) 기준 오늘 ~ 1년 전
-    const nowKST = new Date(Date.now() + 9 * 60 * 60 * 1000);
-    const nowStr = nowKST.toISOString().slice(0, 10);
-    const yearAgoKST = new Date(nowKST);
-    yearAgoKST.setUTCFullYear(nowKST.getUTCFullYear() - 1);
-    const yearAgoStr = yearAgoKST.toISOString().slice(0, 10);
-    const year = nowKST.getUTCFullYear();
+    // 한국 시간(UTC+9) 기준 오늘
+    const nowStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const { yearAgo, firstHalf: h1, secondHalf: h2 } = statsRanges(nowStr);
 
     const attendance = await readSheet(SHEET.ATTENDANCE);
 
-    const total1y = countServiceDays(attendance, yearAgoStr, nowStr);
-    const counts1y = countByMember(attendance, yearAgoStr, nowStr);
-
-    const h1From = `${year}-01-01`;
-    const h1To = `${year}-06-30`;
-    const h2From = `${year}-07-01`;
-    const h2To = `${year}-12-31`;
+    const total1y = countServiceDays(attendance, yearAgo, nowStr);
+    const rates = ratesFromCounts(countByMember(attendance, yearAgo, nowStr), total1y);
 
     const firstHalf = {
-      total: countSundays(h1From, h1To),
-      counts: countByMember(attendance, h1From, h1To),
+      total: countSundays(h1.from, h1.to),
+      counts: countByMember(attendance, h1.from, h1.to),
     };
     const secondHalf = {
-      total: countSundays(h2From, h2To),
-      counts: countByMember(attendance, h2From, h2To),
+      total: countSundays(h2.from, h2.to),
+      counts: countByMember(attendance, h2.from, h2.to),
     };
-
-    // id → 출석률(정수 %). 출석 기록 없는 인원은 응답에 없으므로 클라이언트에서 0%로 간주
-    const rates: Record<string, number> = {};
-    if (total1y > 0) {
-      for (const [id, count] of Object.entries(counts1y)) {
-        rates[id] = Math.round((count / total1y) * 100);
-      }
-    }
 
     return NextResponse.json({ total1y, rates, firstHalf, secondHalf });
   } catch (error) {

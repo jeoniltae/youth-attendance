@@ -2,14 +2,23 @@
 // export-registry.mjs가 쓰고 verify-export-registry.mjs가 검사한다. 실제 학생 정보를 이 파일에 적지 않는다(public 저장소).
 //
 // 화면(교적부)과 숫자를 맞추려고 화면 유틸 .ts를 그대로 가져온다(Node 24 type stripping).
-// 1년 출석률·반기 집계만 라우트 파일 안에 있어 옮겨 적었다 — src/app/api/stats/rates/route.local.ts와 같은 규칙.
+// 출석률·반기 집계는 /api/stats/rates와 같은 src/lib/attendance-count.ts를 쓴다.
+// 세션·학년 비교도 화면처럼 시트 값 그대로 한다(공백을 지우지 않는다 — 화면에 없는 학생이 엑셀에 들어가지 않게).
 
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { attendanceGrade } from '../src/lib/attendance-grade.ts';
+import { countByMember, countServiceDays, ratesFromCounts, statsRanges } from '../src/lib/attendance-count.ts';
 import { countSundays } from '../src/lib/date.ts';
 import { formatPhoneDisplay, splitPhones } from '../src/lib/phone.ts';
 
 export const SESSIONS = ['오전', '오후'];
+
+/** 엑셀에 넣으려고 읽는 Students 머리글 — 하나라도 없으면 그 열이 전원 빈 칸이 되므로 실행 스크립트가 멈춘다 */
+export const STUDENT_HEADERS = [
+  'ID', 'Session', 'Grade', 'Class', 'Name', 'Phone', 'ParentPhone', 'Address',
+  'Birthdate', 'School', 'Notes', '세례', 'gender',
+];
+export const ATTENDANCE_HEADERS = ['Date', 'StudentID', 'Status'];
 export const GRADES = ['1', '2', '3', '새친구'];
 
 /** 엑셀 머리글 — 교적부 화면(RegistryTable.tsx)의 컬럼 순서와 같다. verify가 화면 파일과 비교한다 */
@@ -59,71 +68,38 @@ export function parseArgs(argv) {
   return { session, split, grades };
 }
 
-// ── 집계 (rates/route.local.ts와 같은 규칙) ──
+// ── 집계 (/api/stats/rates와 같은 함수) ──
 
-/** 기간 안 인원별 출석 '날짜 수'. 같은 날 중복 행은 Set이라 1회 */
-export function countByMember(rows, from, to) {
-  const datesById = new Map();
-  for (const r of rows) {
-    if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
-    if (!r.StudentID) continue;
-    let set = datesById.get(r.StudentID);
-    if (!set) datesById.set(r.StudentID, (set = new Set()));
-    set.add(r.Date);
-  }
-  const counts = {};
-  for (const [id, dates] of datesById) counts[id] = dates.size;
-  return counts;
-}
-
-/** 기록이 하나라도 있는 날짜 수 — 1년 출석률의 분모 */
-export function countServiceDays(rows, from, to) {
-  const dates = new Set();
-  for (const r of rows) {
-    if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
-    dates.add(r.Date);
-  }
-  return dates.size;
-}
+export { countByMember, countServiceDays };
 
 /** today(YYYY-MM-DD, 한국 시간 오늘) 기준 1년 출석률·올해 상/하반기 집계. 라우트 GET과 같은 계산 */
 export function computeStats(attendance, today) {
-  const now = new Date(`${today}T00:00:00Z`);
-  const yearAgo = new Date(now);
-  yearAgo.setUTCFullYear(now.getUTCFullYear() - 1);
-  const yearAgoStr = yearAgo.toISOString().slice(0, 10);
-  const year = now.getUTCFullYear();
-
-  const total1y = countServiceDays(attendance, yearAgoStr, today);
-  const counts1y = countByMember(attendance, yearAgoStr, today);
-  const rates = {};
-  if (total1y > 0) {
-    for (const [id, count] of Object.entries(counts1y)) rates[id] = Math.round((count / total1y) * 100);
-  }
-
-  const half = (from, to) => ({ total: countSundays(from, to), counts: countByMember(attendance, from, to) });
+  const { yearAgo, firstHalf, secondHalf } = statsRanges(today);
+  const half = ({ from, to }) => ({ total: countSundays(from, to), counts: countByMember(attendance, from, to) });
   return {
-    rates,
-    firstHalf: half(`${year}-01-01`, `${year}-06-30`),
-    secondHalf: half(`${year}-07-01`, `${year}-12-31`),
+    rates: ratesFromCounts(countByMember(attendance, yearAgo, today), countServiceDays(attendance, yearAgo, today)),
+    firstHalf: half(firstHalf),
+    secondHalf: half(secondHalf),
   };
 }
 
 // ── 행 ──
 
-// 학년 1→2→3→새친구 (화면 gradeSort와 같은 순위)
+// 학년 1→2→3→새친구 (화면 gradeSort와 같은 순위, 값 그대로 비교)
 const gradeRank = (g) => (g === '새친구' ? 99 : parseInt(g, 10) || 98);
 
 /** 화면 기본 정렬과 같게 학년 → 반(숫자) → 이름 */
 export function sortStudents(rows) {
   return [...rows].sort(
     (a, b) =>
-      gradeRank(norm(a.Grade)) - gradeRank(norm(b.Grade)) ||
-      norm(a.Class).localeCompare(norm(b.Class), 'ko', { numeric: true }) ||
-      norm(a.Name).localeCompare(norm(b.Name), 'ko'),
+      gradeRank(a.Grade) - gradeRank(b.Grade) ||
+      String(a.Class ?? '').localeCompare(String(b.Class ?? ''), 'ko', { numeric: true }) ||
+      String(a.Name ?? '').localeCompare(String(b.Name ?? ''), 'ko'),
   );
 }
 
+// 비고 외 칸의 줄바꿈은 공백 하나로 — 화면(HTML)도 줄바꿈을 공백으로 보여 주고, 엑셀에서 옆 칸에 잘리지 않게
+const oneLine = (v) => norm(v).replace(/\s*[\r\n]+\s*/g, ' ');
 const phoneText = (v) => splitPhones(norm(v)).map(formatPhoneDisplay).join(', ');
 // 화면은 "14/26"이지만 엑셀은 "14주/26주" — 사용자 요청(2026-12-11), 엑셀만 다르다
 const halfText = (count, stats) => (stats.total > 0 ? `${count}주/${stats.total}주` : '');
@@ -134,21 +110,21 @@ const halfText = (count, stats) => (stats.total > 0 ? `${count}주/${stats.total
  */
 export function toExportRow(row, stats, number) {
   const id = row.ID;
-  const grade = norm(row.Grade);
+  const grade = row.Grade ?? '';
   const rate = stats.rates[id] ?? 0;
-  const cls = norm(row.Class);
+  const cls = oneLine(row.Class);
   return [
     number,
-    norm(row.Name),
-    grade,
+    oneLine(row.Name),
+    oneLine(grade),
     cls ? `${cls}반` : '',
-    norm(row.gender),
-    norm(row.School),
-    norm(row.Birthdate),
+    oneLine(row.gender),
+    oneLine(row.School),
+    oneLine(row.Birthdate),
     phoneText(row.Phone),
     phoneText(row.ParentPhone),
-    norm(row.Address),
-    norm(row['세례']),
+    oneLine(row.Address),
+    oneLine(row['세례']),
     halfText(stats.firstHalf.counts[id] ?? 0, stats.firstHalf),
     halfText(stats.secondHalf.counts[id] ?? 0, stats.secondHalf),
     rate,
@@ -242,7 +218,7 @@ export function buildExport({ students, attendance, today, session, grades, spli
 
   const perSession = sessions.map((s) => {
     const picked = students.filter(
-      (r) => norm(r.Session) === s && (grades.length === 0 || grades.includes(norm(r.Grade))),
+      (r) => r.Session === s && (grades.length === 0 || grades.includes(r.Grade)),
     );
     const rows = sortStudents(picked).map((r, i) => toExportRow(r, stats, i + 1));
     return { session: s, rows };

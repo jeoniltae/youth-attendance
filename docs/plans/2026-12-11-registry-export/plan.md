@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 엑셀 저장 스킬
 
 - spec: ./spec.md
-- 상태: 검증 완료 (2026-12-11 VERIFY `594fb66` — verify.md. 이력: 1~4단계 구현·사람 확인 완료. BUILD 끝에 `완료`로 적었던 것을 워크플로우 순서에 맞게 `검증 완료`로 바로잡음) (이력: 1~3단계 구현 완료 2026-12-11 `3be9c6a`, 운영 시트 첫 실행·사람 확인 완료 2026-12-11)
+- 상태: 리뷰 완료 (2026-12-11 REVIEW — 6건 수정·1건 수용. 이력: VERIFY `594fb66` 검증 완료, 1~4단계 구현·사람 확인 완료)
 
 ## 개요
 
@@ -197,12 +197,27 @@
 **예상 파일:** `scripts/export-registry-lib.mjs`, `scripts/verify-export-registry.mjs`, `docs/plans/2026-12-11-registry-export/spec.md`, `docs/context-notes.md`, `docs/migration-progress.md`
 **규모:** XS
 
+## 리뷰 결과 (2026-12-11, 기준 `45b0825`, 범위 `e30e438~1..HEAD`)
+
+| # | 심각도 | 지적 | 처리 |
+|---|---|---|---|
+| 1 | 중요 | Students 머리글 검사가 5개뿐 — 다른 열 이름이 바뀌면 전원 빈 칸 엑셀이 성공으로 나옴 | 수정: `STUDENT_HEADERS`(엑셀이 읽는 13개) 전부 필수. verify가 Proxy로 실제로 읽는 키가 목록 안에 있는지 확인 |
+| 2 | 경미 | 세션·학년을 공백 제거 후 비교 — 화면(값 그대로)과 다른 학생이 나올 수 있음 | 수정: 값 그대로 비교·정렬. verify 추가 |
+| 3 | 경미 | 존재 검사 뒤 `renameSync`가 그 사이 생긴 같은 이름 파일을 덮음 | 수정: `copyFileSync(…, COPYFILE_EXCL)`, `EEXIST`면 이번 실행분만 지우고 `중단:`. 스크래치에서 EEXIST·기존 내용 보존 확인 |
+| 4 | 경미 | 바탕화면 `홈/Desktop` 고정 — OneDrive 이동 PC에서 틀릴 수 있음 | 수용(사용자): 이 PC는 그 위치가 실제 바탕화면, 2회 실행 확인 |
+| 5 | 경미 | `.env.local` 없으면 스택 출력 | 수정: `중단: .env.local을 읽지 못했습니다` (코드 확인 — 실제 파일을 옮겨 시험하지 않음) |
+| 6 | 경미 | 집계 함수를 라우트에서 손으로 옮겨 적음 — 조용히 어긋날 수 있음 | 수정: `src/lib/attendance-count.ts`로 빼서 라우트·스크립트 공용. verify가 두 파일 import 확인 |
+| 7 | 경미 | 비고 외 칸 줄바꿈이 엑셀에서 잘림 | 수정: 공백 하나로(화면과 같게). verify 추가 |
+
+- 보안 점검: `security-review`는 커밋 안 된 변경만 보는데 작업 트리가 깨끗해 범위 diff로 직접 수행 — 비밀값·출력·경로 조작·수식 주입(exceljs가 글자로 저장)·exceljs 취약점 경로 모두 이상 없음. `security-checklist.md` 4항목 통과
+- 다시 검증: verify-export-registry 31/31, tsc, E2E 95개, verify-notes-lib, build, verify-local-only-routes 통과, 운영 번들 exceljs 0건. `/api/stats/rates`는 E2E가 가짜 응답이라 코드 대조로 동작이 같음을 확인(구간·반올림·분모 0 처리)
+
 ## 위험과 대응
 
 | 위험 | 영향 | 대응 |
 |---|---|---|
 | `.ts` import가 저장소 설정(`package.json` type 등) 때문에 실패 | 중 | 작업 1에서 먼저 확인, 실패 시 사용자와 대안 결정 |
-| 화면 집계 로직이 나중에 바뀌어 엑셀 숫자와 어긋남 | 중 | 두 함수만 옮겨 적고 양쪽 주석으로 연결, 나머지는 `.ts` import. 컬럼 순서는 verify가 `RegistryTable.tsx`와 비교 |
+| 화면 집계 로직이 나중에 바뀌어 엑셀 숫자와 어긋남 | 중 | REVIEW에서 `src/lib/attendance-count.ts` 공용화로 해소. 컬럼 순서는 verify가 `RegistryTable.tsx`와 비교 |
 | 실행 중 오류로 반쯤 쓴 파일이 남음 | 하 | 임시 이름으로 쓰고 이름 바꾸기, 실패 시 이번 실행분 삭제 |
 | 결과 파일이 저장소 안에 생겨 커밋됨 | 상 | 바탕화면 고정 + 저장소 안 경로 거절 |
 | 실행이 운영 시트 읽기 한도를 씀 | 하 | `batchGet` 한 번, 요청할 때만 실행 |

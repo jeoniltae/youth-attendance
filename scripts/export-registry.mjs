@@ -11,13 +11,15 @@
 // 출력은 세션별 인원과 파일 이름뿐이다. 학생 정보는 화면에 찍지 않는다.
 // 같은 이름 파일이 하나라도 있으면 아무 파일도 쓰지 않고 멈춘다.
 
-import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { constants, copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import { google } from 'googleapis';
-import { addSheet, buildExport, isOutsideRepo, parseArgs, planPaths } from './export-registry-lib.mjs';
+import {
+  ATTENDANCE_HEADERS, STUDENT_HEADERS, addSheet, buildExport, isOutsideRepo, parseArgs, planPaths,
+} from './export-registry-lib.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DESKTOP = join(homedir(), 'Desktop');
@@ -28,7 +30,12 @@ function fail(msg) {
 }
 
 function loadEnvLocal() {
-  const text = readFileSync(new URL('../.env.local', import.meta.url), 'utf8');
+  let text;
+  try {
+    text = readFileSync(new URL('../.env.local', import.meta.url), 'utf8');
+  } catch {
+    fail('.env.local을 읽지 못했습니다');
+  }
   const env = {};
   for (const line of text.split('\n')) {
     const trimmed = line.trim();
@@ -82,8 +89,8 @@ try {
     valueRenderOption: 'FORMATTED_VALUE',
   });
   const [s, a] = res.data.valueRanges ?? [];
-  students = toObjects(s?.values, 'Students', ['ID', 'Session', 'Grade', 'Class', 'Name']);
-  attendance = toObjects(a?.values, 'Attendance', ['Date', 'StudentID', 'Status']);
+  students = toObjects(s?.values, 'Students', STUDENT_HEADERS);
+  attendance = toObjects(a?.values, 'Attendance', ATTENDANCE_HEADERS);
 } catch (e) {
   fail(`시트를 읽지 못했습니다: ${e.message}`);
 }
@@ -95,23 +102,29 @@ if (result.error) fail(result.error);
 const planned = planPaths(DESKTOP, result.files, existsSync);
 if (planned.error) fail(`${planned.error} — 옮기거나 지운 뒤 다시 실행하세요`);
 
-// ── 엑셀 ── 임시 이름으로 쓰고 이름을 바꾼다. 하나라도 실패하면 이번 실행에서 만든 파일을 모두 지운다
+// ── 엑셀 ── 임시 이름으로 쓴 뒤 '같은 이름이 있으면 실패하는' 복사로 제자리에 놓는다.
+// 위 검사와 이 사이(시트 읽기·파일 쓰기 동안)에 같은 이름 파일이 생겨도 덮어쓰지 않는다.
+// 하나라도 실패하면 이번 실행에서 만든 파일만 지운다(원래 있던 파일은 written에 들어가지 않는다)
 const written = [];
+const tmps = [];
 try {
   for (const [i, file] of result.files.entries()) {
     const workbook = new ExcelJS.Workbook();
     for (const sheet of file.sheets) addSheet(workbook, sheet);
     const path = planned.paths[i];
     const tmp = `${path}.tmp`;
-    written.push(tmp);
+    tmps.push(tmp);
     await workbook.xlsx.writeFile(tmp);
-    renameSync(tmp, path);
+    copyFileSync(tmp, path, constants.COPYFILE_EXCL);
     written.push(path);
   }
 } catch (e) {
   for (const p of written) rmSync(p, { force: true });
+  for (const p of tmps) rmSync(p, { force: true });
+  if (e.code === 'EEXIST') fail(`바탕화면에 같은 이름의 파일이 생겼습니다 — 아무 파일도 남기지 않았습니다. 옮기거나 지운 뒤 다시 실행하세요`);
   fail(`파일을 쓰지 못했습니다: ${e.message}`);
 }
+for (const p of tmps) rmSync(p, { force: true });
 
 const countText = result.counts.map((c) => `${c.session} ${c.count}명`).join(' · ');
 console.log(`${countText} → 바탕화면 ${result.files.map((f) => f.fileName).join(', ')}`);

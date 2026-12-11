@@ -59,7 +59,7 @@
   - `src/lib/attendance-grade.ts` — `attendanceGrade` (상·중·하·장결)
   - `src/lib/date.ts` — `countSundays` (반기 분모)
   - `src/lib/phone.ts` — `formatPhoneDisplay`, `splitPhones`
-- 라우트 파일 안에 있어 import할 수 없는 `countByMember`·`countServiceDays`(`src/app/api/stats/rates/route.local.ts`)는 lib에 옮겨 적는다. 같은 규칙(Status `출석`, 날짜 Set으로 하루 1회, 기간 양 끝 포함)인지 verify로 확인하고, 두 곳에 서로를 가리키는 주석을 단다.
+- ~~라우트 파일 안의 `countByMember`·`countServiceDays`는 lib에 옮겨 적는다~~ → REVIEW(2026-12-11)에서 바꿈: 두 함수와 구간 계산을 `src/lib/attendance-count.ts`로 빼서 `/api/stats/rates`와 스크립트가 같은 코드를 쓴다(손으로 옮긴 사본이 조용히 어긋나는 위험 제거).
 - 범위(세션·학년)는 **행만 거른다.** 출석률·반기 집계는 범위와 상관없이 같은 값이다.
 
 **엑셀 내용** (컬럼 순서는 교적부 화면과 같다)
