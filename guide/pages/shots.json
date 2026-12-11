@@ -157,6 +157,180 @@
       ]
     },
     {
+      "id": "25-search-open",
+      "url": "/",
+      "touch": true,
+      "marks": [
+        {
+          "css": "[aria-label=\"이름 검색 열기\"]",
+          "label": "①"
+        }
+      ]
+    },
+    {
+      "id": "26-search-type",
+      "url": "/",
+      "touch": true,
+      "actions": [
+        {
+          "click": {
+            "css": "[aria-label=\"이름 검색 열기\"]"
+          }
+        },
+        {
+          "wait": 600
+        },
+        {
+          "fill": [
+            {
+              "css": "input[aria-label=\"이름 검색\"]"
+            },
+            "ㄷ"
+          ]
+        },
+        {
+          "wait": 600
+        }
+      ],
+      "marks": [
+        {
+          "css": ".search-field",
+          "label": "①"
+        },
+        {
+          "contains": "강다온",
+          "tag": ".search-overlay li *",
+          "label": "②"
+        }
+      ]
+    },
+    {
+      "id": "27-search-check",
+      "url": "/",
+      "touch": true,
+      "actions": [
+        {
+          "click": {
+            "css": "[aria-label=\"이름 검색 열기\"]"
+          }
+        },
+        {
+          "wait": 600
+        },
+        {
+          "fill": [
+            {
+              "css": "input[aria-label=\"이름 검색\"]"
+            },
+            "ㄷ"
+          ]
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": {
+            "contains": "강다온",
+            "tag": ".search-overlay li *"
+          }
+        },
+        {
+          "wait": 5800
+        }
+      ],
+      "marks": [
+        {
+          "css": ".search-overlay li",
+          "self": true,
+          "label": "①"
+        }
+      ]
+    },
+    {
+      "id": "28-search-undo",
+      "url": "/",
+      "touch": true,
+      "actions": [
+        {
+          "click": {
+            "css": "[aria-label=\"이름 검색 열기\"]"
+          }
+        },
+        {
+          "wait": 600
+        },
+        {
+          "fill": [
+            {
+              "css": "input[aria-label=\"이름 검색\"]"
+            },
+            "ㄷ"
+          ]
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": {
+            "contains": "강다온",
+            "tag": ".search-overlay li *"
+          }
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "marks": [
+        {
+          "text": "실행 취소",
+          "label": "①"
+        }
+      ]
+    },
+    {
+      "id": "29-search-absent",
+      "url": "/",
+      "touch": true,
+      "actions": [
+        {
+          "click": {
+            "css": "[aria-label=\"이름 검색 열기\"]"
+          }
+        },
+        {
+          "wait": 600
+        },
+        {
+          "fill": [
+            {
+              "css": "input[aria-label=\"이름 검색\"]"
+            },
+            "ㄷ"
+          ]
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": {
+            "contains": "미출석만",
+            "tag": "button"
+          }
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "marks": [
+        {
+          "contains": "미출석만",
+          "tag": "button",
+          "pad": 8,
+          "label": "①"
+        }
+      ]
+    },
+    {
       "id": "30-history-entry",
       "url": "/",
       "actions": [

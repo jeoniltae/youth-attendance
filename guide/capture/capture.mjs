@@ -1,5 +1,6 @@
 // 가이드 촬영 스크립트 — guide/pages/shots.json의 장면을 순서대로 찍어 guide/capture/raw/<id>.png(+.json 네모 좌표)로 저장한다.
 // 사용: node guide/capture/capture.mjs [장면id ...]   (id를 주면 그 장면만 다시 찍음)
+// 터치 장면("touch": true)은 Playwright chromium(hasTouch)으로 찍는다 — agent-browser 기기 흉내로는 pointer: coarse가 잡히지 않아 터치 전용 화면이 안 나온다
 // 전제: 촬영용 dev 서버가 GUIDE_BASE(기본 http://localhost:3100)에서 구글 설정을 무효값으로 덮은 채 떠 있어야 한다 — guide/README.md 참고
 import { execFileSync, execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -66,9 +67,10 @@ function __locate(loc) {
   return el;
 }`;
 
-function runAction(a) {
-  if (a.wait) return ab("wait", String(a.wait));
-  if (a.open) return ab("open", BASE + a.open);
+async function runAction(d, a) {
+  const evalJs = d.eval;
+  if (a.wait) return d.wait(a.wait);
+  if (a.open) return d.open(BASE + a.open);
   if (a.click) return evalJs(`${LOCATE}; __locate(${JSON.stringify(a.click)}).click(); true`);
   if (a.scrollTo) {
     return evalJs(`${LOCATE}; __locate(${JSON.stringify(a.scrollTo)}).scrollIntoView({ block: "${a.block ?? "center"}" }); true`);
@@ -96,9 +98,9 @@ function runAction(a) {
 }
 
 // 빨간 네모 위치를 화면 대비 %로 측정
-function measureMarks(marks = []) {
+async function measureMarks(d, marks = []) {
   if (!marks.length) return [];
-  const out = evalJs(`${LOCATE};
+  const out = await d.eval(`${LOCATE};
     JSON.stringify(${JSON.stringify(marks)}.map((m) => {
       const r = __locate(m).getBoundingClientRect();
       const pad = m.pad ?? 4;
@@ -127,6 +129,38 @@ async function main() {
     `window.__GUIDE_DATA = ${readFileSync(join(GUIDE, "mock", "data.json"), "utf8")};\n` +
       readFileSync(join(GUIDE, "mock", "intercept.js"), "utf8"),
   );
+  // 장면마다 브라우저가 다르다 — 보통 장면은 agent-browser, 터치 장면은 Playwright. 필요한 쪽만 띄운다
+  const drivers = {};
+  const driverFor = async (shot) => {
+    const kind = shot.touch ? "touch" : "plain";
+    drivers[kind] ??= await (shot.touch ? startTouchDriver(initPath) : startAbDriver(initPath));
+    return drivers[kind];
+  };
+
+  try {
+    mkdirSync(RAW, { recursive: true });
+    for (const shot of targets) {
+      const d = await driverFor(shot);
+      // 장면마다 가짜 상태를 처음부터 — 앞 장면의 출석·등록 결과가 섞이지 않게
+      await d.open(BASE + shot.url);
+      await d.eval(`sessionStorage.clear(); ${shot.noAuth ? 'sessionStorage.setItem("guide_noauth", "1");' : ""} ${shot.clockDays ? `sessionStorage.setItem("guide_clock_days", "${shot.clockDays}");` : ""} true`);
+      await d.open(BASE + shot.url);
+      await d.wait(shot.settle ?? 1500);
+      for (const a of shot.actions ?? []) await runAction(d, a);
+      await d.wait(shot.after ?? 700); // 등장 애니메이션이 끝난 뒤에 찍는다
+      const marks = await measureMarks(d, shot.marks);
+      await d.screenshot(join(RAW, `${shot.id}.png`));
+      writeFileSync(join(RAW, `${shot.id}.json`), JSON.stringify({ viewport: VIEWPORT, marks }, null, 2));
+      console.log(`✓ ${shot.id}`);
+    }
+  } finally {
+    // 중간에 실패해도 브라우저를 남기지 않는다
+    for (const d of Object.values(drivers)) await d.close();
+  }
+}
+
+// agent-browser 드라이버 — 기존 장면 42장을 찍던 방식 그대로
+async function startAbDriver(initPath) {
   try {
     ab("close");
   } catch {
@@ -145,30 +179,45 @@ async function main() {
   }
   // 안전장치 2: 가로채기가 놓친 /api 요청은 서버에 닿기 전에 끊는다
   ab("network", "route", "**/api/**", "--abort");
+  return {
+    open: (url) => ab("open", url),
+    eval: evalJs,
+    wait: (ms) => ab("wait", String(ms)),
+    screenshot: (path) => ab("screenshot", path),
+    close: () => {
+      try {
+        ab("close");
+      } catch {
+        /* 이미 닫힘 */
+      }
+    },
+  };
+}
 
-  try {
-    mkdirSync(RAW, { recursive: true });
-    for (const shot of targets) {
-      // 장면마다 가짜 상태를 처음부터 — 앞 장면의 출석·등록 결과가 섞이지 않게
-      ab("open", BASE + shot.url);
-      evalJs(`sessionStorage.clear(); ${shot.noAuth ? 'sessionStorage.setItem("guide_noauth", "1");' : ""} ${shot.clockDays ? `sessionStorage.setItem("guide_clock_days", "${shot.clockDays}");` : ""} true`);
-      ab("open", BASE + shot.url);
-      ab("wait", String(shot.settle ?? 1500));
-      for (const a of shot.actions ?? []) runAction(a);
-      ab("wait", String(shot.after ?? 700)); // 등장 애니메이션이 끝난 뒤에 찍는다
-      const marks = measureMarks(shot.marks);
-      ab("screenshot", join(RAW, `${shot.id}.png`));
-      writeFileSync(join(RAW, `${shot.id}.json`), JSON.stringify({ viewport: VIEWPORT, marks }, null, 2));
-      console.log(`✓ ${shot.id}`);
-    }
-  } finally {
-    // 중간에 실패해도 브라우저 세션을 남기지 않는다
-    try {
-      ab("close");
-    } catch {
-      /* 이미 닫힘 */
-    }
-  }
+// Playwright 드라이버 — 터치 장면용. 화면 크기·배율과 안전장치(가짜 데이터 init script, /api 차단)는 agent-browser 쪽과 같다
+async function startTouchDriver(initPath) {
+  const { chromium } = await import("@playwright/test");
+  const browser = await chromium.launch();
+  const context = await browser.newContext({
+    viewport: { width: VIEWPORT.w, height: VIEWPORT.h },
+    deviceScaleFactor: VIEWPORT.scale,
+    hasTouch: true,
+    isMobile: true,
+    // 1초마다 굴러가는 시계 숫자(NumberFlow)가 도는 중에 찍히지 않게 — NumberFlow는 동작 줄이기면 굴리지 않는다.
+    // 검색 화면의 열림·등장 전환도 즉시 끝나므로 정지 캡처 결과는 같다
+    reducedMotion: "reduce",
+  });
+  await context.addInitScript({ path: initPath });
+  await context.route("**/api/**", (route) => route.abort()); // 안전장치 2
+  const page = await context.newPage();
+  return {
+    open: (url) => page.goto(url),
+    // agent-browser eval과 같게 블록으로 감싸 마지막 식 값을 돌려받는다
+    eval: (js) => page.evaluate(`{\n${js}\n}`),
+    wait: (ms) => page.waitForTimeout(Number(ms)),
+    screenshot: (path) => page.screenshot({ path }),
+    close: () => browser.close(),
+  };
 }
 
 main().catch((e) => {

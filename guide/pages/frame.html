@@ -48,6 +48,9 @@
     if (m.label) {
       const badge = document.createElement("span");
       badge.textContent = m.label;
+      // 네모가 화면 오른쪽 끝에 닿으면(스크롤바 자리가 없는 터치 장면) 배지가 틀 밖으로 잘리므로 넘친 만큼만 안쪽으로 들인다
+      const room = phone.clientWidth * (1 - (m.l + m.w) / 100) - 2;
+      if (room < 12) badge.style.right = `${-room}px`; // 틀 밖까지 나간 네모(room < 0)면 그만큼 안쪽으로
       el.appendChild(badge);
     }
     phone.appendChild(el);
