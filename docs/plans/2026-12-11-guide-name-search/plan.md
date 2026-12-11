@@ -37,7 +37,7 @@
 - [ ] 360·1280px 화면 확인
 
 ### 3단계: 문서
-- [ ] 작업 4: `guide/README.md`·`docs/architecture.md`·`docs/migration-progress.md`·`docs/context-notes.md` 갱신
+- [x] 작업 4: `guide/README.md`·`docs/architecture.md`·`docs/migration-progress.md`·`docs/context-notes.md` 갱신
 
 ### 체크포인트: 완료
 - [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
@@ -121,8 +121,8 @@
 **설명:** `guide/README.md`에 `touch` 필드, Playwright로 찍는 이유, 장면 번호 2x 범위(25~29 이름 검색)를 적는다. `docs/architecture.md`의 `/guide` 설명에 이름 검색 절을 추가한다. `docs/migration-progress.md`에는 항목을 추가하고(남은 사람 확인 포함), `docs/context-notes.md` 맨 위에는 "agent-browser 기기 흉내로는 pointer: coarse가 안 잡혀 터치 장면만 Playwright로 찍는다"를 날짜와 함께 적는다.
 
 **완료 기준:**
-- [ ] 네 문서에 위 내용이 들어가고, `context-notes.md` 목차가 갱신된다
-- [ ] 문서에 실제 이름·비밀값이 없다
+- [x] 네 문서에 위 내용이 들어가고, `context-notes.md` 목차가 갱신된다
+- [x] 문서에 실제 이름·비밀값이 없다
 
 **검증:**
 - [ ] `npm run build`·`node scripts/verify-local-only-routes.mjs` (완료 체크포인트에서 전체 검증 순서로)

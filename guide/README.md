@@ -15,7 +15,7 @@ guide/
 │   ├── data.json      가짜 명단(학생·교사), 오늘 출석자(todayPresent)
 │   └── intercept.js   촬영 브라우저의 fetch("/api/*")를 가로채 가짜 시트처럼 응답 + 시계를 최근 일요일 11:00으로 고정
 ├── capture/
-│   ├── capture.mjs    shots.json대로 화면을 찍어 raw/<id>.png + 빨간 네모 좌표(raw/<id>.json) 저장
+│   ├── capture.mjs    shots.json대로 화면을 찍어 raw/<id>.png + 빨간 네모 좌표(raw/<id>.json) 저장 (터치 장면은 Playwright)
 │   ├── raw/           원본 캡처 (git 제외)
 │   └── tmp/           임시 파일 (git 제외)
 ├── pages/
@@ -29,6 +29,7 @@ guide/
 
 - Node.js (프로젝트와 같은 버전)
 - [agent-browser](https://www.npmjs.com/package/agent-browser): `npm i -g agent-browser` → `agent-browser install`(크롬 내려받기)
+- 터치 장면용 Playwright chromium — 프로젝트 의존성 `@playwright/test`(E2E와 같은 것). 처음이면 `npx playwright install chromium`
 
 ## 다시 찍는 순서
 
@@ -90,7 +91,8 @@ node guide/pages/compose.mjs 12-check-card  # 일부만
 
 | 필드 | 뜻 |
 |---|---|
-| `id` | 파일 이름. 앞 숫자는 가이드 절 순서(1x 출석 체크, 2x 출석 확인, 3x 출석현황, 4x 생일자, 5x·6x·7x 학생 관리, 8x 말씀노트) |
+| `id` | 파일 이름. 앞 숫자는 가이드 절 순서(1x 출석 체크, 20~22 출석 확인, 25~29 이름 검색, 3x 출석현황, 4x 생일자, 5x·6x·7x 학생 관리, 8x 말씀노트) |
+| `touch` | `true`면 터치 기기(`pointer: coarse`)로 찍는다 — 이름 검색처럼 터치 기기에서만 보이는 화면용. 아래 "터치 장면" 참고 |
 | `url` | 시작 화면 경로 |
 | `noAuth` | `true`면 비밀번호 창부터 시작(그 외에는 교사용·관리자 인증이 된 상태) |
 | `clockDays` | 시계를 일요일에서 N일 뒤로(지난 예배 잠금 장면용). 데이터 기준일은 그대로 |
@@ -123,10 +125,18 @@ node guide/pages/compose.mjs 12-check-card  # 일부만
 - 지난 주일 출석은 `rate`(출석 확률)로 매번 같은 결과가 나오게 만든다.
 - 장면마다 가짜 상태를 처음부터 다시 시작한다(앞 장면의 등록·삭제가 섞이지 않음).
 
+### 터치 장면 (`"touch": true`)
+
+이름 검색 바·떠 있는 돋보기 버튼은 주 입력이 터치인 기기(`pointer: coarse`)에서만 보인다. agent-browser의 기기 흉내(`set device "iPhone 12"`)나 실행 인자 `--touch-events=enabled`로는 `pointer: coarse`가 잡히지 않아(2026-12-11 확인), 이 장면만 Playwright chromium(`hasTouch`·`isMobile`)으로 찍는다.
+
+- 화면 크기·배율(390×844, 2배)과 안전장치(가짜 데이터 init script, `/api/**` 차단, 시작 시 서버 점검)는 agent-browser 장면과 같다. 장면 동작(`click`·`fill`…)과 빨간 네모 측정도 같은 코드를 쓴다.
+- 동작 줄이기(`reducedMotion: "reduce"`)로 연다 — 머리 시계 숫자(NumberFlow)가 1초마다 굴러가는 도중에 찍히지 않게. 검색 화면 전환도 바로 끝난다.
+- 실제 휴대폰처럼 오른쪽 스크롤바 자리가 없어 화면이 꽉 찬다(agent-browser 장면은 약 15px 빈 자리). 그래서 오른쪽 끝에 닿는 네모는 `frame.html`이 ① 배지를 넘친 만큼만 안쪽으로 들인다.
+
 ## 안전장치 (실시트에 닿지 않는 이유)
 
 1. **가로채기** — 촬영 브라우저의 `/api/*` 요청은 `intercept.js`가 브라우저 안에서 처리한다. 서버로 나가지 않는다.
-2. **차단** — 가로채기가 놓친 `/api/*` 요청은 `agent-browser network route --abort`가 서버에 닿기 전에 끊는다.
+2. **차단** — 가로채기가 놓친 `/api/*` 요청은 `agent-browser network route --abort`(터치 장면은 Playwright `context.route` 차단)가 서버에 닿기 전에 끊는다.
 3. **서버 분리** — 촬영용 서버는 구글 설정이 무효값이라 요청이 와도 시트에 접속하지 못한다(500).
 4. **사전 점검** — `capture.mjs`는 시작할 때 서버에 명단을 한 번 요청해 본다. 200(시트 연결됨)이면 촬영하지 않고 멈춘다.
 
