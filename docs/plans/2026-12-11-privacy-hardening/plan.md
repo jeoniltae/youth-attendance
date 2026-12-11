@@ -1,7 +1,7 @@
 # 구현 계획: 학생 개인정보 보호 강화
 
 - spec: ./spec.md (`docs/plans/2026-12-11-privacy-hardening/spec.md`)
-- 상태: 리뷰 완료
+- 상태: 완료
 
 ## 개요
 
@@ -311,3 +311,11 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
   - [사소] `scripts/verify-write-api.mjs` 401 안내 추가, `auth.ts` 탭 열쇠 주석 수정
 - 그대로 둔 것: 401 하나로 같은 API의 다른 role 표시도 지워지는 점(위험 표에서 수용)
 - 재검증: tsc 0, E2E 109개 통과(시도 제한 role 분리·동시 요청 테스트 2개 추가), build 0, verify-local-only-routes 통과
+
+## SHIP 판정 (2026-12-11, `b8b1453`)
+
+- GO. 배포 델타는 dev 7커밋(`origin/main`에만 있는 40커밋은 내용 없는 머지 커밋)
+- tsc·build 0, E2E 109개, verify-local-only-routes·verify-notes-lib·verify-name-search·verify-export-registry 31/31 통과
+- `.next/static` JS 27개에 비밀값 이름·실제 값 7종 0건, diff에 `.env`·`legacy-gas.json` 없음(`.env.local.example`은 빈 값)
+- 운영 의존성 취약점 30건(critical 3·high 15·moderate 12)은 package 변경이 없어 모두 기존
+- 배포 전 사람 확인: Vercel에 `AUTH_SECRET` 등록(로컬과 다른 값), 예배 시간을 피해 배포, 배포 후 태블릿 재로그인

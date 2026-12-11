@@ -345,7 +345,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] SHIP 판정(2026-12-11, `093e280`): GO — 배포 델타 17파일(이 기능 16 + 앞서 커밋된 student-notes 스킬 문서 1, `origin/main`에만 있는 39개는 병합 커밋으로 내용 차이 0). 운영 코드 변화 없음 — 바뀐 라우트·`attendance-count.ts`는 개발 서버 전용(운영 라우트 25개에 없음), `exceljs`는 devDependency(번들 0건). tsc·build 0, E2E 95개·verify-local-only-routes·verify-export-registry 31/31 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
   - 배포 전후 사람이 할 일 없음(시트·환경변수 변경 없음). 다음 엑셀 실행 때 머리글 13개 필수 검사가 운영 시트에서 통과하는지 자연히 확인됨
   - 결정 근거는 `docs/context-notes.md`의 "교적부 엑셀 저장 스킬" 섹션 참조
-- [ ] 학생 개인정보 보호 강화 — 2026-12-11 REVIEW 완료, SHIP 남음 (spec·plan은 `docs/plans/2026-12-11-privacy-hardening/`)
+- [x] 학생 개인정보 보호 강화 — 2026-12-11 SHIP GO (spec·plan은 `docs/plans/2026-12-11-privacy-hardening/`)
   - [x] 필드 최소화 — `/api/roster`는 이름·학년·반·팀·담임 배정만, `/api/birthdays`는 월·일(MM-DD)만. 교적부는 개발 서버 전용 `/api/registry`, `/teachers`는 `/api/teachers`로 분리
   - [x] 데이터 API 서버 인증 — role별 서명 쿠키 + 탭 열쇠(`X-Auth-Tab`), `requireRole`을 라우트 14개 파일에(`/api/notes/class` 제외). 화면은 `apiFetch`, 401이면 게이트 복귀
   - [x] 로그인 시도 제한(실패 1초 지연, IP+role별 15분 10회 초과 → 429, 비교 전에 셈), 비밀번호 비교 `timingSafeEqual`
@@ -354,6 +354,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] E2E 107개·tsc·build·verify-local-only-routes 통과(실시트 미접속)
   - [x] VERIFY(2026-12-11, `79f4883`): tsc·E2E 107개·verify-notes-lib·verify-name-search·verify-export-registry 31/31·build·verify-local-only-routes 통과, regression-check A~F 통과(범위 `bd0c929..HEAD`, 실시트 미접속), 운영 번들 비밀값 0건, spec 시나리오 10개 통과(6·8의 서버 쪽은 코드 확인) — verify.md
   - [x] REVIEW(2026-12-11): code-review 8건 중 7건 수정(시도 제한 role별·비교 전 계수, 쿠키 갱신 1분, `/teachers` 폴링, 주석·스크립트 안내) — tsc·E2E 109개·build·verify-local-only-routes 재통과. 상세는 plan.md "리뷰 결과"
+  - [x] SHIP 판정(`b8b1453` GO): 배포 델타 dev 7커밋(main 쪽은 머지 커밋뿐), tsc·build 0, E2E 109개·verify-local-only-routes·verify-notes-lib·verify-name-search·verify-export-registry 31/31 통과, 클라이언트 번들 27개에 비밀값(이름·값 7종) 0건, 운영 의존성 취약점 30건은 모두 기존(package 변경 없음)
   - [ ] 배포 전 필수(사람): Vercel에 `AUTH_SECRET` 등록(`.env.local`과 다른 값), 예배 시간을 피해 배포. 로컬 `.env.local`에도 `AUTH_SECRET` 추가
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
