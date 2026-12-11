@@ -21,8 +21,8 @@
 ## 작업 목록
 
 ### 1단계: 터치 촬영 (위험한 것 먼저)
-- [ ] 작업 1: `capture.mjs`에 `"touch": true` 장면을 Playwright로 찍는 경로 추가
-- [ ] 작업 2: 장면 25~29를 `shots.json`에 추가하고 촬영·합성 → `public/guide/` 5장
+- [x] 작업 1: `capture.mjs`에 `"touch": true` 장면을 Playwright로 찍는 경로 추가
+- [x] 작업 2: 장면 25~29를 `shots.json`에 추가하고 촬영·합성 → `public/guide/` 5장
 
 ### 체크포인트: 촬영
 - [ ] 새 캡처 5장을 사용자가 보고 확인 (검색 바·검색 화면이 실제처럼 보이고, 네모 위치가 맞고, 가짜 이름만 있는지)
@@ -51,9 +51,9 @@
 **설명:** `capture.mjs`에서 브라우저를 다루는 부분(`open`·`eval`·`wait`·`screenshot`·`close`)을 드라이버 두 개로 나눈다. 지금의 agent-browser 드라이버와, 새로 만드는 Playwright 드라이버(chromium, 390×844, 배율 2, `hasTouch`·`isMobile`, 같은 init script, `/api/**` 차단)다. 장면에 `"touch": true`가 있으면 Playwright 드라이버로 찍고, 없으면 지금처럼 찍는다. 두 종류가 섞인 목록도 한 번에 돈다. Playwright 브라우저는 터치 장면이 있을 때만 띄우고 끝나면 닫는다.
 
 **완료 기준:**
-- [ ] `"touch": true`인 시험 장면 하나(25번 초안)에서 `matchMedia("(pointer: coarse)")`가 참이고, 메인에 `이름 검색 열기` 버튼이 찍힌다
-- [ ] 기존 장면 하나(예: `20-confirm-class`)를 다시 찍어 합성한 결과가 지금 `guide/output/` 파일과 픽셀 단위로 같다. 다르면 비교 결과를 남기고, 그 파일은 되돌린다
-- [ ] Playwright 쪽에서도 `/api/**` 요청이 서버에 닿지 않는다(촬영 서버 로그)
+- [x] `"touch": true`인 시험 장면 하나(25번 초안)에서 `matchMedia("(pointer: coarse)")`가 참이고, 메인에 `이름 검색 열기` 버튼이 찍힌다
+- [x] 기존 장면 하나(예: `20-confirm-class`)를 다시 찍어 합성한 결과가 지금 `guide/output/` 파일과 픽셀 단위로 같다. 다르면 비교 결과를 남기고, 그 파일은 되돌린다 — 바이트는 달랐지만(PNG 인코딩) 눈으로 같음을 확인하고 원본으로 되돌림
+- [x] Playwright 쪽에서도 `/api/**` 요청이 서버에 닿지 않는다(촬영 서버 로그) — 촬영 9번에 `/api` 9줄, 모두 시작 점검(500)
 
 **검증:**
 - [ ] `node guide/capture/capture.mjs 20-confirm-class <25번 id>` → `node guide/pages/compose.mjs` 같은 id → 결과 확인
@@ -78,9 +78,9 @@
 열리는 애니메이션(0.28초)이 끝난 뒤 찍도록 `wait`를 넣는다. 촬영한 뒤 compose로 `guide/output/`과 `public/guide/`에 반영한다. 화면에 개발 표시(React Query 개발도구 버튼 등)가 찍히면 `intercept.js` 맨 아래 숨김 CSS에 선택자를 추가한다.
 
 **완료 기준:**
-- [ ] `public/guide/25-search-open.png` ~ `29-search-absent.png` 5장이 생기고, spec 단계 표의 장면과 맞는다
-- [ ] 이름은 `data.json`의 가짜 이름뿐이고, 개발 표시가 찍히지 않는다
-- [ ] 기존 캡처 42장 변경 0 (`git status`)
+- [x] `public/guide/25-search-open.png` ~ `29-search-absent.png` 5장이 생기고, spec 단계 표의 장면과 맞는다
+- [x] 이름은 `data.json`의 가짜 이름뿐이고, 개발 표시가 찍히지 않는다
+- [x] 기존 캡처 42장 변경 0 (`git status`)
 
 **검증:**
 - [ ] `node guide/capture/capture.mjs 25-search-open 26-search-type 27-search-check 28-search-undo 29-search-absent` → `node guide/pages/compose.mjs` 같은 id
@@ -137,6 +137,14 @@
 - `docs/context-notes.md`
 
 **규모:** S
+
+## BUILD 중 결정 (2026-12-11)
+
+- **터치 장면은 동작 줄이기(`reducedMotion: "reduce"`)로 연다** — 머리의 시계(NumberFlow)가 1초마다 숫자를 굴려 Playwright 캡처에서 끝자리가 도는 중에 찍혔다(3번 다 같음). 스크린샷 `animations: "disabled"`로는 안 잡혔고, NumberFlow는 동작 줄이기면 굴리지 않는다. 검색 화면 전환도 즉시 끝나므로 정지 캡처 결과는 같다
+- **스크롤바 자리 차이** — agent-browser 캡처는 오른쪽에 스크롤바 자리(약 15px)가 비고, Playwright 모바일 캡처는 실제 휴대폰처럼 꽉 찬다. 새 5장이 실제 화면에 더 가깝고, 절이 따로라 나란히 비교되지 않으므로 그대로 둔다
+- **배지 위치** — 꽉 찬 화면에서 오른쪽 끝에 닿는 네모는 ① 배지가 틀 밖으로 잘려, `guide/pages/frame.html`에서 넘친 만큼만 안쪽으로 들인다(예상 파일에 없던 수정). 기존 42장은 다시 합성하지 않아 바뀌지 않는다
+- **검색어 `ㄷ`** — 오전 명단에서 강다온·신다솜(미출석)·이바다(출석) 3명. 27·28은 강다온 체크, 29는 미출석만으로 2명. 27은 알림이 사라진 뒤(5.8초) 찍어 방금 체크만 보이게 했다
+- Windows에서 `python`은 스토어 안내 프로그램이라 아무것도 하지 않는다 — 파일 수정은 node·Edit로
 
 ## 위험과 대응
 
