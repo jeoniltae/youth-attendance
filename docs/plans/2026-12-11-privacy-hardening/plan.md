@@ -1,7 +1,7 @@
 # 구현 계획: 학생 개인정보 보호 강화
 
 - spec: ./spec.md (`docs/plans/2026-12-11-privacy-hardening/spec.md`)
-- 상태: 진행 중
+- 상태: 검증 완료
 
 ## 개요
 
@@ -107,8 +107,8 @@
 - [x] 작업 12: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 모두 충족 (verify.md — 시나리오 6·8의 서버 쪽은 코드 확인)
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -118,8 +118,8 @@
 - [x] roster 응답에 `phone`·`parentPhone`·`address`·`birthdate`·`notes`·`school`·`baptism`·`gender`·`attendanceRate`가 없다
 - [x] `group-members.ts`·`homeroom.ts`·`src/api/roster.ts`가 좁은 타입을 쓰고 tsc 0
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run test:e2e`(출석·이름 검색·담임 spec)
-- [ ] 수동 확인: roster 라우트 코드에서 반환 객체 필드 확인
+- [x] `npx tsc --noEmit`, `npm run test:e2e`(출석·이름 검색·담임 spec)
+- [x] 수동 확인: roster 라우트 코드에서 반환 객체 필드 확인 (`member-rows.ts` 코드 확인)
 **의존:** 없음
 **예상 파일:** `src/types/index.ts`, `src/lib/member-rows.ts`(신규), `src/app/api/roster/route.ts`, `src/api/roster.ts`, `src/lib/group-members.ts`·`src/lib/homeroom.ts`
 **규모:** M
@@ -131,7 +131,7 @@
 - [x] 운영 빌드 라우트 목록에 `/api/registry`가 없다 (2단계 체크포인트에서 확인)
 - [x] 메인을 거쳐 들어가도 교적부·교사 현황 게이트 뒤에 명단이 없다(기존 gates spec)
 **검증:**
-- [ ] `npm run test:e2e`(gates·homeroom·attendance-grade spec의 registry 가짜 응답 경로를 `/api/registry`로 갱신), `npx tsc --noEmit`, `npm run build`, `node scripts/verify-local-only-routes.mjs`
+- [x] `npm run test:e2e`(gates·homeroom·attendance-grade spec의 registry 가짜 응답 경로를 `/api/registry`로 갱신), `npx tsc --noEmit`, `npm run build`, `node scripts/verify-local-only-routes.mjs`
 **의존:** 작업 1
 - 구현 메모: `useRegistry` 훅 파일은 만들지 않고 화면에서 `useQuery`를 직접 썼다. `/teachers`도 `useTeachers`가 `isPlaceholderData`를 돌려주지 않아 `getTeachers` + `useQuery`(같은 캐시 키 `["teachers", session]`)로 썼다.
 
@@ -145,8 +145,8 @@
 - [x] 월별 그룹·음력 환산 결과가 바뀌지 않는다
 - 구현 메모: 사용 안내 촬영용 가짜 응답(`guide/mock/intercept.js`)도 `/api/birthdays`를 실제 모양(`birthMonthDay`)으로 맞췄다. E2E `tests/e2e/birthday.spec.ts` 추가.
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run test:e2e`
-- [ ] 수동 확인: `/birthday` 가짜 응답으로 월 전환·음력 표시(E2E가 없으면 이 작업에서 짧은 spec 추가)
+- [x] `npx tsc --noEmit`, `npm run test:e2e`
+- [x] 수동 확인: `/birthday` 가짜 응답으로 월 전환·음력 표시(E2E가 없으면 이 작업에서 짧은 spec 추가) — `tests/e2e/birthday.spec.ts`로 확인
 **의존:** 작업 1(`member-rows.ts`)
 **예상 파일:** `src/app/api/birthdays/route.ts`, `src/api/birthdays.ts`, `src/lib/birthdays.ts`, `src/lib/member-rows.ts`, `src/types/index.ts`
 **규모:** S
@@ -162,7 +162,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] 맞는 비밀번호 → 해당 role 쿠키 발급. 틀리면 약 1초 뒤 401, 15분 안에 10번 틀리면 429
 - [x] `AUTH_SECRET`이 없으면 로그인·`requireRole` 모두 500 (코드 경로 확인 — E2E 서버는 값이 있어 자동 검사는 없음)
 **검증:**
-- [ ] `npx tsc --noEmit`, 작업 8의 E2E
+- [x] `npx tsc --noEmit`, 작업 8의 E2E
 **의존:** 없음
 **예상 파일:** `src/lib/auth.ts`(신규), `src/lib/login-throttle.ts`(신규), `src/app/api/auth/route.ts`, `.env.local.example`
 **규모:** M
@@ -182,7 +182,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] 기존 E2E 전부 통과
 - 구현 메모: 탭 열쇠는 `crypto.randomUUID` 대신 `crypto.getRandomValues`로 만든다 — 같은 망 IP(http)로 개발 서버를 열면 randomUUID가 없다. 역할 표시 키·`AuthRole` 타입은 `src/api/http.ts`로 옮기고 `useAuthGate`가 다시 내보낸다.
 **검증:**
-- [ ] `npm run test:e2e`(401 가짜 응답 → 게이트 복귀 시나리오 추가), `npx tsc --noEmit`
+- [x] `npm run test:e2e`(401 가짜 응답 → 게이트 복귀 시나리오 추가), `npx tsc --noEmit`
 **의존:** 작업 4
 **예상 파일:** `src/api/http.ts`(신규), `src/api/*.ts` 7개(같은 패턴의 한 줄 교체), `src/hooks/useAuthGate.ts`
 **규모:** M (파일 수는 많지만 교체 패턴이 같다)
@@ -192,7 +192,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 **완료 기준:**
 - [x] 쿠키나 헤더가 없으면 401, 시트 미접속
 **검증:**
-- [ ] 작업 8 E2E, `npx tsc --noEmit`
+- [x] 작업 8 E2E, `npx tsc --noEmit`
 **의존:** 작업 4·5
 **예상 파일:** `api/roster`, `api/attendance`, `api/attendance/range`, `api/birthdays`, `api/summary`의 `route.ts`
 **규모:** S
@@ -203,7 +203,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] 교사용 쿠키로 관리자 API를 부르면 401
 - [x] 수정·삭제 메서드 포함
 **검증:**
-- [ ] 작업 8 E2E, `npx tsc --noEmit`, `npm run build`
+- [x] 작업 8 E2E, `npx tsc --noEmit`, `npm run build`
 **의존:** 작업 4·5
 **예상 파일:** `api/students`, `api/students/[id]`, `api/teachers`, `api/teachers/[id]`, `api/stats`, `api/stats/member`, `api/notes/summary`, `api/stats/rates`(local), `api/registry`(local) — 패턴은 같은 두 줄
 **규모:** S~M
@@ -224,7 +224,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] 실시트 접속 없음(무효 구글 환경변수)
 - 구현 메모: 로그인 헬퍼 `tests/e2e/auth.ts`(더미 비밀번호). 실제 `/api/teachers`를 부르던 `homeroom.spec.ts` "교사 저장 검증" 4개는 관리자로 로그인한 뒤 부르게 고쳤다. 401 → 게이트 복귀 시나리오는 `gates.spec.ts`에 넣었다. 보안 헤더 검사는 작업 9에서 추가한다.
 **검증:**
-- [ ] `npm run test:e2e`
+- [x] `npm run test:e2e`
 **의존:** 작업 6·7
 **예상 파일:** `playwright.config.ts`, `tests/e2e/api-auth.spec.ts`(신규)
 **규모:** S
@@ -234,7 +234,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 **완료 기준:**
 - [x] 페이지 응답에 4개 헤더, `/api/*` 응답에 `Cache-Control: no-store`
 **검증:**
-- [ ] E2E에 헤더 확인 테스트 1개 추가, `npm run build`
+- [x] E2E에 헤더 확인 테스트 1개 추가, `npm run build`
 **의존:** 없음
 **예상 파일:** `next.config.ts`, `tests/e2e/api-auth.spec.ts`
 **규모:** XS
@@ -246,7 +246,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] 입력이 있으면 유지된다
 - [x] 교사용 화면(`/`)은 30분이 지나도 그대로다
 **검증:**
-- [ ] E2E(`page.clock`으로 31분 진행) 3개 시나리오, `npx tsc --noEmit`
+- [x] E2E(`page.clock`으로 31분 진행) 3개 시나리오, `npx tsc --noEmit`
 **의존:** 작업 5
 **예상 파일:** `src/hooks/useAuthGate.ts`(또는 `src/hooks/useIdleLogout.ts` 신규), `tests/e2e/gates.spec.ts`
 **규모:** S
@@ -257,7 +257,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] `src/app/api`에 `console.error(…, error)` 형태가 없다 (21곳 교체, 남은 2곳은 환경변수 누락 고정 문구)
 - [x] 로그 함수가 오류 객체의 `config`·`response.data`를 출력하지 않는다
 **검증:**
-- [ ] `grep`으로 남은 곳 0, `npx tsc --noEmit`, `npm run build`
+- [x] `grep`으로 남은 곳 0, `npx tsc --noEmit`, `npm run build`
 **의존:** 작업 6·7(같은 파일이라 뒤에 한다)
 **예상 파일:** `src/lib/log.ts`(신규), `src/app/api/**/route*.ts`(같은 한 줄 교체)
 **규모:** S
@@ -278,7 +278,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - [x] `AUTH_SECRET` 등록 안내가 있다 (`security-checklist.md`·`architecture.md`·`.env.local.example`)
 - 구현 메모: `scripts/verify-read-api.mjs`(실시트 확인용)는 고치지 않고 머리말에 "서버 인증 이후 401로 동작하지 않음"을 적었다. 운영 수칙은 `security-checklist.md`의 새 절로 옮겼다.
 **검증:**
-- [ ] `grep -rn "서버 인증이 없\|서버사이드 인증 체크가 없" AGENTS.md docs .claude` 결과 0
+- [x] `grep -rn "서버 인증이 없\|서버사이드 인증 체크가 없" AGENTS.md docs .claude` — `docs/plans/`(당시 기록)를 빼면 2026-12-04 과거 기록 1곳만 남고(결과 0이 아님), 그 줄에 해소 안내를 덧붙였다
 **의존:** 작업 1~11
 **예상 파일:** 위 문서
 **규모:** S
