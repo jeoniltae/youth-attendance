@@ -1,7 +1,7 @@
 # 구현 계획: 사용 안내 — 이름 검색 절 추가
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료
 
 ## 개요
 
@@ -25,24 +25,24 @@
 - [x] 작업 2: 장면 25~29를 `shots.json`에 추가하고 촬영·합성 → `public/guide/` 5장
 
 ### 체크포인트: 촬영
-- [ ] 새 캡처 5장을 사용자가 보고 확인 (검색 바·검색 화면이 실제처럼 보이고, 네모 위치가 맞고, 가짜 이름만 있는지)
-- [ ] `git status`에서 기존 `public/guide/*.png`·`guide/output/*.png` 변경 0
-- [ ] 촬영 서버 로그의 `/api` 줄이 시작 점검 1줄뿐
+- [x] 새 캡처 5장을 사용자가 보고 확인 (검색 바·검색 화면이 실제처럼 보이고, 네모 위치가 맞고, 가짜 이름만 있는지) — 체크포인트에서 보여 드린 뒤 사용자가 커밋(`4f82e18`)하고 계속 진행
+- [x] `git status`에서 기존 `public/guide/*.png`·`guide/output/*.png` 변경 0
+- [x] 촬영 서버 로그의 `/api` 줄이 시작 점검 1줄뿐
 
 ### 2단계: 안내 페이지
 - [x] 작업 3: `/guide`에 `이름 검색` 절·목차·자주 묻는 것 추가 + E2E
 
 ### 체크포인트: 페이지
-- [ ] `npm run test:e2e`·`npx tsc --noEmit` 통과
-- [ ] 360·1280px 화면 확인
+- [x] `npm run test:e2e`·`npx tsc --noEmit` 통과
+- [x] 360·1280px 화면 확인
 
 ### 3단계: 문서
 - [x] 작업 4: `guide/README.md`·`docs/architecture.md`·`docs/migration-progress.md`·`docs/context-notes.md` 갱신
 
 ### 체크포인트: 완료
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] spec 성공 기준 모두 체크
-- [ ] REVIEW 준비됨
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [x] spec 성공 기준 모두 체크
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -56,8 +56,8 @@
 - [x] Playwright 쪽에서도 `/api/**` 요청이 서버에 닿지 않는다(촬영 서버 로그) — 촬영 9번에 `/api` 9줄, 모두 시작 점검(500)
 
 **검증:**
-- [ ] `node guide/capture/capture.mjs 20-confirm-class <25번 id>` → `node guide/pages/compose.mjs` 같은 id → 결과 확인
-- [ ] 수동 확인: 촬영 서버(구글 환경변수 무효값, 포트 3100) 로그에 `/api` 줄이 시작 점검 1줄뿐
+- [x] `node guide/capture/capture.mjs 20-confirm-class <25번 id>` → `node guide/pages/compose.mjs` 같은 id → 결과 확인
+- [x] 수동 확인: 촬영 서버(구글 환경변수 무효값, 포트 3100) 로그에 `/api` 줄이 시작 점검 1줄뿐
 
 **의존:** 없음
 
@@ -83,8 +83,8 @@
 - [x] 기존 캡처 42장 변경 0 (`git status`)
 
 **검증:**
-- [ ] `node guide/capture/capture.mjs 25-search-open 26-search-type 27-search-check 28-search-undo 29-search-absent` → `node guide/pages/compose.mjs` 같은 id
-- [ ] 수동 확인: 완성본 5장을 열어 네모·문구·가짜 이름 확인 (사용자에게도 보여 줌)
+- [x] `node guide/capture/capture.mjs 25-search-open 26-search-type 27-search-check 28-search-undo 29-search-absent` → `node guide/pages/compose.mjs` 같은 id
+- [x] 수동 확인: 완성본 5장을 열어 네모·문구·가짜 이름 확인 (사용자에게도 보여 줌)
 
 **의존:** 작업 1
 
@@ -105,8 +105,8 @@
 - [x] 360·1280px에서 새 절의 캡처·문구가 가로로 넘치지 않는다
 
 **검증:**
-- [ ] `npm run test:e2e` (평소 dev 서버를 끄고), `npx tsc --noEmit`
-- [ ] 수동 확인: 구글 환경변수를 무효값으로 덮은 `next dev` + Playwright로 `/guide#search`를 360·1280px에서 스크린샷(저장소 밖 임시 폴더). 화면 밖으로 나간 요소 0개, 콘솔 에러 0개
+- [x] `npm run test:e2e` (평소 dev 서버를 끄고), `npx tsc --noEmit`
+- [x] 수동 확인: 구글 환경변수를 무효값으로 덮은 `next dev` + Playwright로 `/guide#search`를 360·1280px에서 스크린샷(저장소 밖 임시 폴더). 화면 밖으로 나간 요소 0개, 콘솔 에러 0개
 
 **의존:** 작업 2 (캡처 파일 이름)
 
@@ -125,8 +125,8 @@
 - [x] 문서에 실제 이름·비밀값이 없다
 
 **검증:**
-- [ ] `npm run build`·`node scripts/verify-local-only-routes.mjs` (완료 체크포인트에서 전체 검증 순서로)
-- [ ] 수동 확인: 문서 diff를 다시 읽음
+- [x] `npm run build`·`node scripts/verify-local-only-routes.mjs` (완료 체크포인트에서 전체 검증 순서로) — VERIFY에서 전체 순서로 실행, verify.md
+- [x] 수동 확인: 문서 diff를 다시 읽음
 
 **의존:** 작업 1~3
 
