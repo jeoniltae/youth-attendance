@@ -1,0 +1,233 @@
+// 교적부 엑셀 저장용 순수 함수 — 시트에 접속하지 않고 파일도 쓰지 않는다.
+// export-registry.mjs가 쓰고 verify-export-registry.mjs가 검사한다. 실제 학생 정보를 이 파일에 적지 않는다(public 저장소).
+//
+// 화면(교적부)과 숫자를 맞추려고 화면 유틸 .ts를 그대로 가져온다(Node 24 type stripping).
+// 1년 출석률·반기 집계만 라우트 파일 안에 있어 옮겨 적었다 — src/app/api/stats/rates/route.local.ts와 같은 규칙.
+
+import { isAbsolute, join, relative, sep } from 'node:path';
+import { attendanceGrade } from '../src/lib/attendance-grade.ts';
+import { countSundays } from '../src/lib/date.ts';
+import { formatPhoneDisplay, splitPhones } from '../src/lib/phone.ts';
+
+export const SESSIONS = ['오전', '오후'];
+export const GRADES = ['1', '2', '3', '새친구'];
+
+/** 엑셀 머리글 — 교적부 화면(RegistryTable.tsx)의 컬럼 순서와 같다. verify가 화면 파일과 비교한다 */
+export const COLUMNS = [
+  '번호', '이름', '학년', '반', '성별', '학교', '생년월일', '연락처', '부모님 연락처',
+  '주소', '세례', '상반기', '하반기', '출석률(1년기준)', '출석등급', '비고',
+];
+
+const norm = (v) => String(v ?? '').trim();
+
+// ── 인자 ──
+
+/** "2"·"2학년" → "2", "새친구" → "새친구". 모르는 값은 null */
+function normalizeGrade(value) {
+  const v = norm(value).replace(/학년$/, '');
+  return GRADES.includes(v) ? v : null;
+}
+
+/**
+ * 명령줄 인자 해석. 성공하면 { session, split, grades }, 실패하면 { error }.
+ * session: null이면 오전·오후 둘 다. grades: 빈 배열이면 전체(순서는 1→2→3→새친구로 맞춘다).
+ */
+export function parseArgs(argv) {
+  let session = null;
+  let split = false;
+  let grades = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--split') {
+      split = true;
+    } else if (arg === '--session') {
+      const v = norm(argv[++i]).replace(/반$/, '');
+      if (!SESSIONS.includes(v)) return { error: '--session은 오전 또는 오후입니다' };
+      if (session) return { error: '--session은 한 번만 쓸 수 있습니다' };
+      session = v;
+    } else if (arg === '--grade') {
+      const raw = norm(argv[++i]);
+      const parts = raw.split(/[,·]/).map(normalizeGrade);
+      if (!raw || parts.includes(null)) return { error: '--grade는 1·2·3·새친구를 쉼표로 이어 씁니다 (예: --grade 1,2)' };
+      grades = [...grades, ...parts];
+    } else {
+      return { error: `모르는 인자입니다: ${arg}` };
+    }
+  }
+  if (split && session) return { error: '--split은 오전·오후를 모두 뽑을 때만 씁니다 (--session과 함께 쓸 수 없음)' };
+  grades = GRADES.filter((g) => grades.includes(g));
+  return { session, split, grades };
+}
+
+// ── 집계 (rates/route.local.ts와 같은 규칙) ──
+
+/** 기간 안 인원별 출석 '날짜 수'. 같은 날 중복 행은 Set이라 1회 */
+export function countByMember(rows, from, to) {
+  const datesById = new Map();
+  for (const r of rows) {
+    if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
+    if (!r.StudentID) continue;
+    let set = datesById.get(r.StudentID);
+    if (!set) datesById.set(r.StudentID, (set = new Set()));
+    set.add(r.Date);
+  }
+  const counts = {};
+  for (const [id, dates] of datesById) counts[id] = dates.size;
+  return counts;
+}
+
+/** 기록이 하나라도 있는 날짜 수 — 1년 출석률의 분모 */
+export function countServiceDays(rows, from, to) {
+  const dates = new Set();
+  for (const r of rows) {
+    if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
+    dates.add(r.Date);
+  }
+  return dates.size;
+}
+
+/** today(YYYY-MM-DD, 한국 시간 오늘) 기준 1년 출석률·올해 상/하반기 집계. 라우트 GET과 같은 계산 */
+export function computeStats(attendance, today) {
+  const now = new Date(`${today}T00:00:00Z`);
+  const yearAgo = new Date(now);
+  yearAgo.setUTCFullYear(now.getUTCFullYear() - 1);
+  const yearAgoStr = yearAgo.toISOString().slice(0, 10);
+  const year = now.getUTCFullYear();
+
+  const total1y = countServiceDays(attendance, yearAgoStr, today);
+  const counts1y = countByMember(attendance, yearAgoStr, today);
+  const rates = {};
+  if (total1y > 0) {
+    for (const [id, count] of Object.entries(counts1y)) rates[id] = Math.round((count / total1y) * 100);
+  }
+
+  const half = (from, to) => ({ total: countSundays(from, to), counts: countByMember(attendance, from, to) });
+  return {
+    rates,
+    firstHalf: half(`${year}-01-01`, `${year}-06-30`),
+    secondHalf: half(`${year}-07-01`, `${year}-12-31`),
+  };
+}
+
+// ── 행 ──
+
+// 학년 1→2→3→새친구 (화면 gradeSort와 같은 순위)
+const gradeRank = (g) => (g === '새친구' ? 99 : parseInt(g, 10) || 98);
+
+/** 화면 기본 정렬과 같게 학년 → 반(숫자) → 이름 */
+export function sortStudents(rows) {
+  return [...rows].sort(
+    (a, b) =>
+      gradeRank(norm(a.Grade)) - gradeRank(norm(b.Grade)) ||
+      norm(a.Class).localeCompare(norm(b.Class), 'ko', { numeric: true }) ||
+      norm(a.Name).localeCompare(norm(b.Name), 'ko'),
+  );
+}
+
+const phoneText = (v) => splitPhones(norm(v)).map(formatPhoneDisplay).join(', ');
+const halfText = (count, stats) => (stats.total > 0 ? `${count}/${stats.total}` : '');
+
+/**
+ * Students 시트 행 하나 → 엑셀 한 줄(COLUMNS 순서). 빈 값은 빈 문자열.
+ * 출석률만 숫자(정수 %)이고 나머지는 글자다.
+ */
+export function toExportRow(row, stats, number) {
+  const id = row.ID;
+  const grade = norm(row.Grade);
+  const rate = stats.rates[id] ?? 0;
+  const cls = norm(row.Class);
+  return [
+    number,
+    norm(row.Name),
+    grade,
+    cls ? `${cls}반` : '',
+    norm(row.gender),
+    norm(row.School),
+    norm(row.Birthdate),
+    phoneText(row.Phone),
+    phoneText(row.ParentPhone),
+    norm(row.Address),
+    norm(row['세례']),
+    halfText(stats.firstHalf.counts[id] ?? 0, stats.firstHalf),
+    halfText(stats.secondHalf.counts[id] ?? 0, stats.secondHalf),
+    rate,
+    grade === '새친구' ? '새친구' : attendanceGrade(rate),
+    String(row.Notes ?? '').replace(/\r\n?/g, '\n').trim(),
+  ];
+}
+
+// ── 파일 ──
+
+/** 학년 표기 — ["2"] → "2학년", ["1","2"] → "1·2학년", ["2","새친구"] → "2학년·새친구" */
+function gradeLabel(grades) {
+  const nums = grades.filter((g) => g !== '새친구');
+  const parts = [];
+  if (nums.length) parts.push(`${nums.join('·')}학년`);
+  if (grades.includes('새친구')) parts.push('새친구');
+  return parts.join('·');
+}
+
+/** dir이 저장소 밖인지 — update-student-notes.mjs와 같은 검사('..x'처럼 점 두 개로 시작하는 저장소 안 폴더를 밖으로 착각하지 않게) */
+export function isOutsideRepo(dir, repoRoot) {
+  const rel = relative(repoRoot, dir);
+  return isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`);
+}
+
+/**
+ * 저장할 전체 경로 목록. 하나라도 이미 있으면 { error } — 아무 파일도 쓰지 않게 쓰기 전에 한 번에 본다.
+ * exists는 경로 → boolean (실행 스크립트는 fs.existsSync를 넘긴다)
+ */
+export function planPaths(dir, files, exists) {
+  const paths = files.map((f) => join(dir, f.fileName));
+  const taken = files.filter((_, i) => exists(paths[i])).map((f) => f.fileName);
+  if (taken.length) return { error: `바탕화면에 같은 이름의 파일이 있습니다: ${taken.join(', ')}` };
+  return { paths };
+}
+
+/** 교적부[_세션][_학년]_YYYY-MM-DD.xlsx */
+export function fileNameFor({ session, grades, today }) {
+  const parts = ['교적부'];
+  if (session) parts.push(session);
+  if (grades.length) parts.push(gradeLabel(grades));
+  parts.push(today);
+  return `${parts.join('_')}.xlsx`;
+}
+
+/**
+ * 쓸 파일 목록을 만든다. 실패하면 { error }.
+ * 성공: { files: [{ fileName, sheets: [{ name, rows }] }], counts: [{ session, count }] }
+ * - 범위 전체가 0명이면 실패
+ * - 한 파일 방식: 0명인 세션도 머리글만 있는 시트로 둔다
+ * - 따로 방식(split): 0명인 세션은 파일을 만들지 않는다
+ */
+export function buildExport({ students, attendance, today, session, grades, split }) {
+  const stats = computeStats(attendance, today);
+  const sessions = session ? [session] : SESSIONS;
+
+  const perSession = sessions.map((s) => {
+    const picked = students.filter(
+      (r) => norm(r.Session) === s && (grades.length === 0 || grades.includes(norm(r.Grade))),
+    );
+    const rows = sortStudents(picked).map((r, i) => toExportRow(r, stats, i + 1));
+    return { session: s, rows };
+  });
+
+  const counts = perSession.map(({ session: s, rows }) => ({ session: s, count: rows.length }));
+  if (counts.every((c) => c.count === 0)) return { error: '범위에 맞는 학생이 없습니다' };
+
+  const files = split
+    ? perSession
+        .filter(({ rows }) => rows.length > 0)
+        .map(({ session: s, rows }) => ({
+          fileName: fileNameFor({ session: s, grades, today }),
+          sheets: [{ name: s, rows }],
+        }))
+    : [
+        {
+          fileName: fileNameFor({ session, grades, today }),
+          sheets: perSession.map(({ session: s, rows }) => ({ name: s, rows })),
+        },
+      ];
+
+  return { files, counts };
+}

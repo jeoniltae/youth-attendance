@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 엑셀 저장 스킬
 
 - spec: ./spec.md
-- 상태: 계획 승인 대기
+- 상태: 진행 중
 
 ## 개요
 
@@ -26,11 +26,11 @@
 ## 작업 목록
 
 ### 1단계: 기반
-- [ ] 작업 1: `exceljs` 설치와 `.ts` import 확인
-- [ ] 작업 2: `export-registry-lib.mjs` + `verify-export-registry.mjs`
+- [x] 작업 1: `exceljs` 설치와 `.ts` import 확인
+- [x] 작업 2: `export-registry-lib.mjs` + `verify-export-registry.mjs`
 
 ### 체크포인트: 기반
-- [ ] `node scripts/verify-export-registry.mjs` 통과
+- [x] `node scripts/verify-export-registry.mjs` 통과 (23/23)
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 핵심 기능
@@ -59,11 +59,15 @@
 - 저장소 안에서 `.mjs`가 `../src/lib/attendance-grade.ts`·`date.ts`·`phone.ts`를 import해 함수를 부를 수 있는지 일회성 명령으로 확인한다(파일로 남기지 않는다). 경고(ExperimentalWarning 등)가 나오면 기록하고, 출력에 섞이지 않게 처리할지 정한다.
 
 **완료 기준:**
-- [ ] `package.json`의 `devDependencies`에 `exceljs`
-- [ ] 세 `.ts` 파일 import 성공 (실패하면 멈추고 사용자에게 묻는다)
+- [x] `package.json`의 `devDependencies`에 `exceljs` (4.4.0)
+- [x] 세 `.ts` 파일 import 성공 (실패하면 멈추고 사용자에게 묻는다)
 
 **검증:**
-- [ ] `npx tsc --noEmit`
+- [x] `npx tsc --noEmit`
+
+**결과 (2026-12-11):**
+- `package.json`에 `type`이 없어 `.ts`를 불러올 때 `MODULE_TYPELESS_PACKAGE_JSON` 경고가 한 줄 나온다. `type: module`을 넣으면 앱 설정 파일까지 영향을 받으므로 넣지 않는다. 기존 `verify-notes-lib.mjs`도 같은 경고를 그대로 두므로 따로 거르지 않는다(작업 2에서 결정 변경).
+- `npm audit`에 exceljs 쪽 경고가 늘었다(high: `exceljs`·`unzipper` Zip Slip, moderate: `archiver`·`uuid` 등). 모두 **xlsx를 읽거나 압축을 풀 때**의 문제이거나 쓰지 않는 기능(uuid v3/v5/v6 buf)이다. 이 스킬은 쓰기만 하고 devDependency라 운영 번들·`npm audit --omit=dev`에는 영향이 없다. 대안 `write-excel-file`도 moderate 4건이 있고 자동 필터가 없어 exceljs를 유지한다.
 
 **의존:** 없음
 **예상 파일:** `package.json`, `package-lock.json`
@@ -88,11 +92,15 @@
   - 통과·실패 개수 출력, 실패 시 종료 코드 1
 
 **완료 기준:**
-- [ ] lib는 `node:fs`·`googleapis`·`exceljs`를 import하지 않는다
-- [ ] 코드·주석에 실제 값 없음
+- [x] lib는 `node:fs`·`googleapis`·`exceljs`를 import하지 않는다 (`node:path`만)
+- [x] 코드·주석에 실제 값 없음
 
 **검증:**
-- [ ] `node scripts/verify-export-registry.mjs` 통과
+- [x] `node scripts/verify-export-registry.mjs` 통과 (23/23)
+
+**결과 (2026-12-11):**
+- 저장소 밖 검사(`isOutsideRepo`)와 같은 이름 파일 검사(`planPaths`)도 lib에 순수 함수로 두었다 — spec 성공 기준의 두 항목을 verify로 확인하려고. 실행 스크립트는 `fs.existsSync`만 넘긴다.
+- 반기 분모 기대값은 `countSundays`가 아니라 하루씩 세는 방식으로 따로 구해 비교한다.
 
 **의존:** 작업 1
 **예상 파일:** `scripts/export-registry-lib.mjs`(신규), `scripts/verify-export-registry.mjs`(신규)

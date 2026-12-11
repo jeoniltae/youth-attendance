@@ -1,0 +1,241 @@
+// 교적부 엑셀 저장 lib 검사 (시트 접근 없음, 더미 데이터만)
+// 실행: node scripts/verify-export-registry.mjs
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  COLUMNS, buildExport, computeStats, countByMember, countServiceDays, fileNameFor,
+  isOutsideRepo, parseArgs, planPaths, sortStudents, toExportRow,
+} from './export-registry-lib.mjs';
+
+const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const results = [];
+function check(name, fn) {
+  try {
+    fn();
+    results.push([name, null]);
+  } catch (e) {
+    results.push([name, e]);
+  }
+}
+
+const student = (over) => ({
+  ID: 'x', Session: '오전', Grade: '1', Class: '1', Name: '홍길동', Phone: '', ParentPhone: '',
+  Address: '', Birthdate: '', School: '', Teacher: '', Notes: '', '출석률': '', '세례': '', gender: '',
+  ...over,
+});
+const att = (Date, StudentID, Status = '출석') => ({ Date, StudentID, Status });
+const col = (name) => COLUMNS.indexOf(name);
+
+// 일요일 수를 하루씩 세서 구한다 — countSundays와 다른 방법으로 기대값을 만든다
+function sundaysByLoop(from, to) {
+  let n = 0;
+  for (let d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+    if (d.getUTCDay() === 0) n++;
+  }
+  return n;
+}
+
+const TODAY = '2026-12-11';
+
+// ── 컬럼 ──
+check('머리글 순서가 교적부 화면(RegistryTable.tsx)과 같다', () => {
+  const src = readFileSync(join(REPO_ROOT, 'src/components/registry/RegistryTable.tsx'), 'utf8');
+  const headers = [...src.matchAll(/header: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(COLUMNS, headers);
+});
+
+// ── 집계 ──
+const attendance = [
+  att('2025-12-10', 'A'), // 1년 범위 밖(하루 전)
+  att('2025-12-11', 'A'), // 1년 전 당일 — 포함
+  att('2026-11-01', 'A'), att('2026-11-01', 'A'), // 같은 날 중복 → 1회
+  att('2026-11-08', 'A'), att('2026-11-15', 'A'), att('2026-11-22', 'A'),
+  att('2026-11-01', 'B'),
+  att('2026-11-01', 'C'), att('2026-11-08', 'C'),
+  att('2026-11-29', 'D', '결석'), // 출석이 아닌 행 — 날짜·인원 모두 세지 않음
+  att('2026-03-01', 'E'), att('2026-03-08', 'E'),
+  att('2026-11-01', ''), // StudentID 없음 — 인원으로 세지 않음
+];
+
+check('예배일 수: 출석 행이 있는 날짜만, 1년 전 당일 포함', () => {
+  assert.equal(countServiceDays(attendance, '2025-12-11', TODAY), 7);
+});
+check('인원별 출석: 같은 날 중복 1회, 결석 행·빈 ID 제외', () => {
+  assert.deepEqual(countByMember(attendance, '2025-12-11', TODAY), { A: 5, B: 1, C: 2, E: 2 });
+});
+
+const stats = computeStats(attendance, TODAY);
+check('1년 출석률: 정수 % 반올림, 기록 없는 인원은 키 없음', () => {
+  assert.deepEqual(stats.rates, { A: 71, B: 14, C: 29, E: 29 }); // 5/7, 1/7, 2/7, 2/7
+});
+check('반기 분모는 그 반기 일요일 수, 횟수는 올해만', () => {
+  assert.equal(stats.firstHalf.total, sundaysByLoop('2026-01-01', '2026-06-30'));
+  assert.equal(stats.secondHalf.total, sundaysByLoop('2026-07-01', '2026-12-31'));
+  assert.deepEqual(stats.firstHalf.counts, { E: 2 });
+  assert.deepEqual(stats.secondHalf.counts, { A: 4, B: 1, C: 2 });
+});
+check('출석 기록 0건이면 출석률 없음 → 전원 0%·장결', () => {
+  const empty = computeStats([], TODAY);
+  assert.deepEqual(empty.rates, {});
+  const row = toExportRow(student({ ID: 'A' }), empty, 1);
+  assert.equal(row[col('출석률(1년기준)')], 0);
+  assert.equal(row[col('출석등급')], '장결');
+});
+
+// ── 행 ──
+check('출석등급 경계 0·1·21·22·81·82·100%, 새친구는 출석률과 상관없이 새친구', () => {
+  const rates = { a: 0, b: 1, c: 21, d: 22, e: 81, f: 82, g: 100, n: 100 };
+  const s = { rates, firstHalf: { total: 26, counts: {} }, secondHalf: { total: 26, counts: {} } };
+  const grade = (id, g = '1') => toExportRow(student({ ID: id, Grade: g }), s, 1)[col('출석등급')];
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => grade(id)), ['장결', '하', '하', '중', '중', '상', '상']);
+  assert.equal(grade('n', '새친구'), '새친구');
+});
+
+check('셀 값: 번호·반·반기 n/N·출석률 숫자·빈 값은 빈 칸·비고 줄바꿈', () => {
+  const row = toExportRow(
+    student({ ID: 'A', Class: '3', Name: ' 홍길동 ', Birthdate: '2009-01-01', Notes: '첫 줄\r\n둘째 줄' }),
+    stats,
+    7,
+  );
+  assert.equal(row.length, COLUMNS.length);
+  assert.equal(row[col('번호')], 7);
+  assert.equal(row[col('이름')], '홍길동');
+  assert.equal(row[col('반')], '3반');
+  assert.equal(row[col('생년월일')], '2009-01-01');
+  assert.equal(row[col('상반기')], `0/${stats.firstHalf.total}`);
+  assert.equal(row[col('하반기')], `4/${stats.secondHalf.total}`);
+  assert.equal(row[col('출석률(1년기준)')], 71);
+  assert.equal(row[col('출석등급')], '중');
+  assert.equal(row[col('주소')], '');
+  assert.equal(row[col('비고')], '첫 줄\n둘째 줄');
+  assert.equal(toExportRow(student({ Class: '' }), stats, 1)[col('반')], '');
+});
+
+check('반기 분모가 0이면 빈 칸', () => {
+  const s = { rates: {}, firstHalf: { total: 0, counts: {} }, secondHalf: { total: 0, counts: {} } };
+  assert.equal(toExportRow(student({}), s, 1)[col('상반기')], '');
+});
+
+check('연락처: 하이픈 넣기, 여러 번호(쉼표·줄바꿈)는 ", "로, 번호가 아닌 값은 그대로', () => {
+  const row = toExportRow(
+    student({ Phone: '01000000000', ParentPhone: '010-0000-0000(모)\n01011112222(부)' }),
+    stats,
+    1,
+  );
+  assert.equal(row[col('연락처')], '010-0000-0000');
+  assert.equal(row[col('부모님 연락처')], '010-0000-0000(모), 010-1111-2222(부)');
+  assert.equal(toExportRow(student({ Phone: '휴대폰없음' }), stats, 1)[col('연락처')], '휴대폰없음');
+});
+
+check('정렬: 학년 1→2→3→새친구, 반은 숫자 순, 이름 가나다', () => {
+  const rows = [
+    student({ Grade: '새친구', Class: '', Name: '가' }),
+    student({ Grade: '2', Class: '10', Name: '나' }),
+    student({ Grade: '2', Class: '2', Name: '다' }),
+    student({ Grade: '1', Class: '1', Name: '하' }),
+    student({ Grade: '1', Class: '1', Name: '김' }),
+  ];
+  assert.deepEqual(sortStudents(rows).map((r) => r.Name), ['김', '하', '다', '나', '가']);
+});
+
+// ── 인자 ──
+check('인자: 기본은 오전·오후 둘 다, 한 파일, 전체 학년', () => {
+  assert.deepEqual(parseArgs([]), { session: null, split: false, grades: [] });
+});
+check('인자: 세션·따로·학년 여럿(표기 섞임, 중복, 순서)', () => {
+  assert.deepEqual(parseArgs(['--session', '오후']), { session: '오후', split: false, grades: [] });
+  assert.deepEqual(parseArgs(['--session', '오후반']), { session: '오후', split: false, grades: [] });
+  assert.deepEqual(parseArgs(['--split', '--grade', '2학년']), { session: null, split: true, grades: ['2'] });
+  assert.deepEqual(parseArgs(['--grade', '새친구,2,1학년,2']), { session: null, split: false, grades: ['1', '2', '새친구'] });
+  assert.deepEqual(parseArgs(['--grade', '1', '--grade', '3']), { session: null, split: false, grades: ['1', '3'] });
+});
+check('인자: 잘못된 값·조합은 거절', () => {
+  for (const argv of [
+    ['--grade', '4'], ['--grade', ''], ['--grade'], ['--session', '저녁'], ['--session'],
+    ['--split', '--session', '오전'], ['--session', '오전', '--session', '오후'], ['--all'], ['2학년'],
+  ]) {
+    assert.ok(parseArgs(argv).error, argv.join(' '));
+  }
+});
+
+// ── 파일 ──
+check('파일 이름: 범위 표기', () => {
+  const f = (session, grades) => fileNameFor({ session, grades, today: TODAY });
+  assert.equal(f(null, []), '교적부_2026-12-11.xlsx');
+  assert.equal(f('오후', []), '교적부_오후_2026-12-11.xlsx');
+  assert.equal(f(null, ['2']), '교적부_2학년_2026-12-11.xlsx');
+  assert.equal(f('오후', ['1', '2']), '교적부_오후_1·2학년_2026-12-11.xlsx');
+  assert.equal(f('오후', ['새친구']), '교적부_오후_새친구_2026-12-11.xlsx');
+  assert.equal(f(null, ['2', '새친구']), '교적부_2학년·새친구_2026-12-11.xlsx');
+});
+
+const roster = [
+  student({ ID: 'A', Session: '오전', Grade: '2', Name: '홍길동' }),
+  student({ ID: 'B', Session: '오후', Grade: '2', Name: '김철수' }),
+  student({ ID: 'C', Session: '오후', Grade: '1', Name: '이영희' }),
+  student({ ID: 'N', Session: '오후', Grade: '새친구', Class: '', Name: '박민수' }),
+  student({ ID: 'Z', Session: '', Grade: '1', Name: '세션없음' }), // 화면처럼 어느 세션에도 안 나온다
+];
+const build = (opts) => buildExport({ students: roster, attendance, today: TODAY, session: null, grades: [], split: false, ...opts });
+
+check('기본: 한 파일에 오전·오후 시트, 번호는 시트마다 1부터', () => {
+  const r = build({});
+  assert.equal(r.files.length, 1);
+  assert.equal(r.files[0].fileName, '교적부_2026-12-11.xlsx');
+  assert.deepEqual(r.files[0].sheets.map((s) => s.name), ['오전', '오후']);
+  assert.deepEqual(r.counts, [{ session: '오전', count: 1 }, { session: '오후', count: 3 }]);
+  assert.deepEqual(r.files[0].sheets[1].rows.map((x) => x[0]), [1, 2, 3]);
+});
+check('세션만: 그 세션 시트 하나', () => {
+  const r = build({ session: '오후' });
+  assert.equal(r.files[0].fileName, '교적부_오후_2026-12-11.xlsx');
+  assert.deepEqual(r.files[0].sheets.map((s) => s.name), ['오후']);
+});
+check('학년 + 따로: 세션별 파일, 각 파일에 그 학년만', () => {
+  const r = build({ grades: ['2'], split: true });
+  assert.deepEqual(r.files.map((f) => f.fileName), ['교적부_오전_2학년_2026-12-11.xlsx', '교적부_오후_2학년_2026-12-11.xlsx']);
+  assert.deepEqual(r.files.map((f) => f.sheets[0].rows.map((x) => x[col('이름')])), [['홍길동'], ['김철수']]);
+});
+check('일부 세션 0명: 한 파일은 머리글만 있는 시트, 따로는 그 파일 없음', () => {
+  const one = build({ grades: ['새친구'] });
+  assert.deepEqual(one.files[0].sheets.map((s) => s.rows.length), [0, 1]);
+  assert.deepEqual(one.counts, [{ session: '오전', count: 0 }, { session: '오후', count: 1 }]);
+  const split = build({ grades: ['새친구'], split: true });
+  assert.deepEqual(split.files.map((f) => f.fileName), ['교적부_오후_새친구_2026-12-11.xlsx']);
+});
+check('범위 전체 0명이면 실패', () => {
+  assert.ok(build({ grades: ['3'] }).error);
+  assert.ok(build({ session: '오전', grades: ['새친구'] }).error);
+});
+check('범위는 행만 거른다 — 출석률은 범위와 상관없이 같다', () => {
+  const all = build({}).files[0].sheets[1].rows.find((x) => x[col('이름')] === '김철수');
+  const only = build({ session: '오후', grades: ['2'] }).files[0].sheets[0].rows[0];
+  assert.equal(only[col('출석률(1년기준)')], all[col('출석률(1년기준)')]);
+  assert.equal(only[col('출석률(1년기준)')], 14);
+});
+
+// ── 저장 위치 ──
+check('저장소 안 경로는 거절, 밖은 허용', () => {
+  assert.equal(isOutsideRepo(REPO_ROOT, REPO_ROOT), false);
+  assert.equal(isOutsideRepo(join(REPO_ROOT, 'docs'), REPO_ROOT), false);
+  assert.equal(isOutsideRepo(join(REPO_ROOT, '..x'), REPO_ROOT), false);
+  assert.equal(isOutsideRepo(resolve(REPO_ROOT, '..'), REPO_ROOT), true);
+  assert.equal(isOutsideRepo(resolve(REPO_ROOT, '../other'), REPO_ROOT), true);
+});
+check('같은 이름 파일이 하나라도 있으면 경로를 주지 않는다', () => {
+  const files = [{ fileName: 'a.xlsx' }, { fileName: 'b.xlsx' }];
+  const dir = resolve(REPO_ROOT, '..');
+  assert.deepEqual(planPaths(dir, files, () => false).paths, [join(dir, 'a.xlsx'), join(dir, 'b.xlsx')]);
+  const taken = planPaths(dir, files, (p) => p.endsWith('b.xlsx'));
+  assert.equal(taken.paths, undefined);
+  assert.match(taken.error, /b\.xlsx/);
+});
+
+// ── 결과 ──
+const failed = results.filter(([, e]) => e);
+for (const [name, e] of failed) console.error(`실패: ${name}\n  ${e.message.split('\n')[0]}`);
+console.log(`통과 ${results.length - failed.length} / ${results.length}`);
+process.exit(failed.length ? 1 : 0);
