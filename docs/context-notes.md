@@ -10,6 +10,12 @@
 
 최신 작업이 맨 위입니다. 각 항목은 해당 섹션으로 이동합니다.
 
+- **[교적부 엑셀 저장 스킬 (2026-12-11)](#교적부-엑셀-저장-스킬-2026-12-11)**
+  - [화면 기능이 아니라 요청할 때 쓰는 스킬](#화면-기능이-아니라-요청할-때-쓰는-스킬)
+  - [dev 서버 API가 아니라 시트를 직접 읽는다](#dev-서버-api가-아니라-시트를-직접-읽는다)
+  - [화면 유틸은 .ts를 그대로 import한다](#화면-유틸은-ts를-그대로-import한다)
+  - [CSV·SheetJS가 아니라 exceljs](#csvsheetjs가-아니라-exceljs)
+
 - **[사용 안내 이름 검색 절 (2026-12-11)](#사용-안내-이름-검색-절-2026-12-11)**
   - [따로 된 절, 꼬리표는 기능 이름](#따로-된-절-꼬리표는-기능-이름)
   - [터치 장면만 Playwright로 찍는다](#터치-장면만-playwright로-찍는다)
@@ -180,6 +186,24 @@
   - [실시간 동기화: Polling 30초 간격 채택](#실시간-동기화-polling-30초-간격-채택)
   - [출석 상태 저장 방식: 레코드 유무로 판단](#출석-상태-저장-방식-레코드-유무로-판단)
   - [관리자 인증: 세션 기반 간이 인증](#관리자-인증-세션-기반-간이-인증)
+
+---
+
+## 교적부 엑셀 저장 스킬 (2026-12-11)
+
+교적부와 같은 컬럼의 학생 명단을 xlsx로 바탕화면에 만드는 `registry-export` 스킬과 `scripts/export-registry.mjs`를 만들었다. spec·plan은 `docs/plans/2026-12-11-registry-export/`. 시트는 읽기만 한다.
+
+### 화면 기능이 아니라 요청할 때 쓰는 스킬
+처음에는 교적부 화면에 다운로드 버튼을 넣는 안을 검토했지만 사용자가 일회성 스킬로 정했다. 교적부는 주소·생년월일·부모 연락처를 모은 화면이라, 버튼이 있으면 개인정보 파일이 앱 밖으로 쉽게 퍼진다. 스킬은 사용자가 요청할 때만 돌고 결과는 바탕화면에만 생긴다. 저장소 안 경로는 거절한다. 스크립트와 스킬을 저장소에 올리는 것은 `student-notes`와 같은 판단이다 — 코드에는 비밀값도 실데이터도 없다. 대화에는 건수만 나오고, Claude는 만든 파일을 열지 않는다(열면 학생 정보가 대화로 들어온다).
+
+### dev 서버 API가 아니라 시트를 직접 읽는다
+`/api/roster`·`/api/stats/rates`를 부르면 화면과 같은 코드로 계산하는 장점이 있다. 하지만 `AGENTS.md`가 `.env.local` 서버에 대한 `curl` 접속을 금지한다. 그래서 `update-student-notes.mjs`처럼 `.env.local` 서비스 계정으로 Students·Attendance를 `batchGet` 한 번에 읽고, 권한은 `spreadsheets.readonly`로 요청한다. dev 서버가 꺼져 있어도 돈다.
+
+### 화면 유틸은 .ts를 그대로 import한다
+숫자가 화면과 어긋나지 않게 `attendance-grade.ts`·`date.ts`(`countSundays`)·`phone.ts`를 복사하지 않고 `.mjs`에서 바로 import한다. 세 파일은 다른 파일을 import하지 않아 Node 24 type stripping으로 읽힌다. `package.json`에 `type`이 없어 경고가 한 줄 나오는데, `type: module`은 앱 설정 파일까지 바꾸므로 넣지 않고 `verify-notes-lib.mjs`처럼 그대로 둔다. 1년 출석률·반기 집계(`countByMember`·`countServiceDays`·기준일)는 `rates/route.local.ts` 안에 있어 import할 수 없으므로 lib에 옮겨 적고 양쪽에 주석을 달았다. 머리글 순서는 verify가 `RegistryTable.tsx`의 `header:`를 읽어 비교하므로 화면 컬럼이 바뀌면 verify가 실패한다.
+
+### CSV·SheetJS가 아니라 exceljs
+CSV는 셀 형식을 정할 수 없어 엑셀이 하이픈 없는 연락처의 앞자리 0을 지우고 생년월일을 날짜로 바꾼다. SheetJS(`xlsx`)는 npm 최신판(0.18.5)에 알려진 취약점이 있다. exceljs도 `npm audit`에 high 2건(`exceljs`·`unzipper` Zip Slip)이 잡히지만 xlsx를 읽거나 압축을 풀 때의 문제라 쓰기만 하는 이 스킬과 무관하고, devDependency라 운영 번들에는 들어가지 않는다. 대안 `write-excel-file`은 moderate 4건이 있고 자동 필터가 없었다. 시트 서식 함수(`addSheet`)는 lib에 두고 verify가 메모리에서 쓰고 다시 읽어 확인한다 — 실시트로 돌리기 전에 서식 문제를 잡으려고.
 
 ---
 

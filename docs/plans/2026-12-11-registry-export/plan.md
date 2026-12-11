@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 엑셀 저장 스킬
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 구현 완료 (2026-12-11) — 남은 것: 운영 시트 첫 실행과 사람 확인(사용자 요청 시)
 
 ## 개요
 
@@ -43,12 +43,12 @@
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 마무리
-- [ ] 작업 5: 문서 갱신
+- [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족
-- [ ] `node scripts/verify-export-registry.mjs` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과 (앱 코드가 바뀌지 않아 E2E는 회귀 확인용으로 한 번)
-- [ ] REVIEW 준비됨
+- [ ] spec 성공 기준 모두 충족 — verify·검증 명령 항목은 충족, 사람 확인 2개(실제 파일 열기, 범위 요청)는 첫 실행 때
+- [x] `node scripts/verify-export-registry.mjs`(26/26) → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과, E2E 95개 통과, `.next/static`에 exceljs 없음
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -157,10 +157,10 @@
 - `docs/context-notes.md` 맨 위: `.ts` 직접 import를 고른 이유, dev 서버 API 호출을 버린 이유, 집계 두 함수를 옮겨 적은 이유
 
 **완료 기준:**
-- [ ] 문서에 실제 값 없음
+- [x] 문서에 실제 값 없음
 
 **검증:**
-- [ ] 문서 검토
+- [x] 문서 검토
 
 **의존:** 작업 4
 **예상 파일:** `AGENTS.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`

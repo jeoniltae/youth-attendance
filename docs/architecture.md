@@ -418,6 +418,10 @@ tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백�
 next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 
+scripts/export-registry.mjs             ✅ 교적부 엑셀 저장(`registry-export` 스킬) — 운영 시트 읽기 전용, 바탕화면에 xlsx. 요청할 때만 실행
+scripts/export-registry-lib.mjs         ✅ 위 스크립트의 순수 함수 — 화면 유틸 .ts를 그대로 import, 1년·반기 집계는 rates/route.local.ts와 같은 규칙. 검사는 verify-export-registry.mjs(실시트 미접속)
+.claude/skills/registry-export/         ✅ 교적부 엑셀 저장 절차 — 요청 문장 → 인자(세션·--split·학년)
+
 guide/                                  ✅ 사용 안내 캡처 작업 폴더(배포·앱 참조 없음) — 실행 방법은 guide/README.md
 ├── mock/                               가짜 시트: data.json(더미 명단) + intercept.js(촬영 브라우저 fetch 가로채기, 시계를 최근 일요일 11:00으로 고정)
 ├── capture/capture.mjs                 shots.json대로 촬영 → capture/raw/(git 제외). 시작 시 서버가 실시트에 연결돼 있으면(200) 중단

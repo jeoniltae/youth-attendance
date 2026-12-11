@@ -331,6 +331,14 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람, 선택): 휴대폰으로 `/guide#search`를 열어 캡처·문구 확인
   - 시트·타입·API·앱 화면 변경 없음 — 배포 전 사람이 할 일 없음
   - 결정 근거는 `docs/context-notes.md`의 "사용 안내 이름 검색 절" 섹션 참조
+- [ ] 교적부 엑셀 저장 스킬 — 2026-12-11 BUILD 완료 (앱 코드 변경 없음, 운영 도구. spec·plan은 `docs/plans/2026-12-11-registry-export/`)
+  - [x] `.claude/skills/registry-export/SKILL.md` — 요청 문장 → 인자 대응표(세션·`--split`·학년 여럿), 실패 대응, 만든 파일을 Claude가 열지 않음
+  - [x] `scripts/export-registry.mjs` — Students·Attendance를 읽기 전용 `batchGet` 1회로 읽어 바탕화면에 xlsx. 인자·저장 위치는 시트 읽기 전에 검사, 같은 이름 파일이 하나라도 있으면 아무것도 쓰지 않음, 임시 이름으로 쓰고 이름 바꾸기, 출력은 건수·파일 이름만
+  - [x] `scripts/export-registry-lib.mjs` — 순수 함수(인자·집계·행·정렬·파일 이름·저장 경로·시트 서식). 화면 유틸 `.ts` 3개를 그대로 import, 1년 출석률·반기 집계만 `rates/route.local.ts`에서 옮겨 적음(양쪽 주석)
+  - [x] `scripts/verify-export-registry.mjs` — 더미 데이터 26개 검사 통과(머리글 순서를 `RegistryTable.tsx`와 비교, 메모리 xlsx 서식 확인), 잘못된 인자 3종은 시트 접속 전 종료(실시트 미접속), tsc 통과
+  - [x] `exceljs` devDependency — audit 경고(high: `exceljs`·`unzipper`)는 읽기·압축 풀기 경로라 쓰기 전용 사용과 무관, 운영 번들·`--omit=dev` 영향 없음
+  - [ ] 운영 시트 첫 실행(사용자 요청 시) → 사람이 엑셀로 열어 연락처 앞자리 0·생년월일·비고 줄바꿈·출석률·등급을 화면과 비교
+  - 결정 근거는 `docs/context-notes.md`의 "교적부 엑셀 저장 스킬" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
   - [x] 메인·`/members` 새친구 섹션 `담당` 칩, `/members` 반 머리 담임·부담임 칩, `/members` 학생 카드 옛 담당 교사 문구 제거
