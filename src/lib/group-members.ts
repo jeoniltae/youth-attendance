@@ -1,7 +1,7 @@
 // 학생/교사 목록을 학년·반 또는 교사팀 단위로 묶는 유틸 (정렬: 학년→반→이름, 한국어 localeCompare)
 
 import { homeroomOf, newFamilyTeachersOf } from "@/lib/homeroom";
-import type { MemberType, Student, Teacher } from "@/types";
+import type { MemberType, RosterStudent, RosterTeacher } from "@/types";
 
 export interface MemberItem {
   id: string;
@@ -47,7 +47,7 @@ export const TEAM_ORDER = [
 // "확인 필요" 그룹으로 모아 보여준다 — 조용히 사라지면 그 사람 출석 자체가
 // 누락될 수 있어, 데이터를 고쳐야 함을 눈에 띄게 드러내는 쪽을 택함.
 // 새친구는 반 개념이 없는 게 정상이라 반 누락 판정에서 제외한다.
-function missingStudentFields(s: Student): string[] {
+function missingStudentFields(s: RosterStudent): string[] {
   const missing: string[] = [];
   if (!s.id) missing.push("ID 없음");
   if (!s.name) missing.push("이름 없음");
@@ -56,7 +56,7 @@ function missingStudentFields(s: Student): string[] {
   return missing;
 }
 
-function missingTeacherFields(t: Teacher): string[] {
+function missingTeacherFields(t: RosterTeacher): string[] {
   const missing: string[] = [];
   if (!t.id) missing.push("ID 없음");
   if (!t.name) missing.push("이름 없음");
@@ -65,8 +65,8 @@ function missingTeacherFields(t: Teacher): string[] {
 }
 
 export function groupStudentsAndTeachers(
-  students: Student[],
-  teachers: Teacher[],
+  students: RosterStudent[],
+  teachers: RosterTeacher[],
 ): TopGroup[] {
   const groups: TopGroup[] = [];
 

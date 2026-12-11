@@ -35,7 +35,7 @@ import {
 import { attendanceGrade, GRADE_RANK, type AttendanceGrade } from "@/lib/attendance-grade";
 import { formatPhoneDisplay, splitPhones } from "@/lib/phone";
 import type { HalfTermStats } from "@/api/stats";
-import type { Session, Student, Teacher } from "@/types";
+import type { RosterTeacher, Session, Student } from "@/types";
 
 // 셀/헤더의 sticky·정렬 부가정보 (TanStack ColumnMeta로 전달)
 // clamp: 긴 텍스트를 폭 고정 + 최대 2줄로 자름 — 나머지는 nowrap 유지
@@ -117,7 +117,7 @@ function centerTab(el: HTMLElement) {
 interface RegistryTableProps {
   students: Student[];
   /** 같은 세션 교사 — 반별 담임·부담임·새친구 담당 칩용 */
-  teachers: Teacher[];
+  teachers: RosterTeacher[];
   session: Session;
   onSessionChange: (session: Session) => void;
   /** id → 1년 출석률(정수 %). 시트의 출석률 컬럼이 비어 있어 Attendance에서 계산한 값 */

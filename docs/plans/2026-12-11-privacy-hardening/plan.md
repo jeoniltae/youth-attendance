@@ -74,12 +74,12 @@
 ## 작업 목록
 
 ### 1단계: 필드 최소화
-- [ ] 작업 1: roster 응답 축소와 좁은 타입
-- [ ] 작업 2: 교적부 전용 API, `/teachers` 데이터 출처 변경
-- [ ] 작업 3: 생일자 응답 축소(연락처·주소·생년 제거)
+- [x] 작업 1: roster 응답 축소와 좁은 타입
+- [x] 작업 2: 교적부 전용 API, `/teachers` 데이터 출처 변경
+- [x] 작업 3: 생일자 응답 축소(연락처·주소·생년 제거)
 
 ### 체크포인트: 필드 최소화
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` 통과
+- [x] `npm run test:e2e` → `npx tsc --noEmit` 통과 (E2E 96개 — 기존 95 + 생일자 1)
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 서버 인증·시도 제한
@@ -115,8 +115,8 @@
 #### 작업 1: roster 응답 축소와 좁은 타입
 **설명:** `/api/roster`가 `RosterStudent`·`RosterTeacher` 필드만 내려준다. 출석체크·출석 현황 코드가 이 타입으로 동작하게 한다. 교적부·교사 현황은 작업 2 전까지 잠시 필드가 빈다. 체크포인트 전에 작업 2까지 끝낸다.
 **완료 기준:**
-- [ ] roster 응답에 `phone`·`parentPhone`·`address`·`birthdate`·`notes`·`school`·`baptism`·`gender`·`attendanceRate`가 없다
-- [ ] `group-members.ts`·`homeroom.ts`·`src/api/roster.ts`가 좁은 타입을 쓰고 tsc 0
+- [x] roster 응답에 `phone`·`parentPhone`·`address`·`birthdate`·`notes`·`school`·`baptism`·`gender`·`attendanceRate`가 없다
+- [x] `group-members.ts`·`homeroom.ts`·`src/api/roster.ts`가 좁은 타입을 쓰고 tsc 0
 **검증:**
 - [ ] `npx tsc --noEmit`, `npm run test:e2e`(출석·이름 검색·담임 spec)
 - [ ] 수동 확인: roster 라우트 코드에서 반환 객체 필드 확인
@@ -127,20 +127,23 @@
 #### 작업 2: 교적부 전용 API, `/teachers` 데이터 출처 변경
 **설명:** `src/app/api/registry/route.local.ts`(학생 전체 + `RosterTeacher`)와 `useRegistry` 훅(`["registry", session]`, keepPrevious)을 만들어 `/registry`가 쓰게 한다. `/teachers`는 `useTeachers(session, isAuthenticated)`로 바꾼다. `verify-local-only-routes.mjs`의 `LOCAL_ONLY`에 `/api/registry`를 넣는다.
 **완료 기준:**
-- [ ] `/registry`·`/teachers`가 roster를 쓰지 않는다
-- [ ] 운영 빌드 라우트 목록에 `/api/registry`가 없다
-- [ ] 메인을 거쳐 들어가도 교적부·교사 현황 게이트 뒤에 명단이 없다(기존 gates spec)
+- [x] `/registry`·`/teachers`가 roster를 쓰지 않는다
+- [ ] 운영 빌드 라우트 목록에 `/api/registry`가 없다 (build·verify-local-only-routes는 2단계 체크포인트에서 확인)
+- [x] 메인을 거쳐 들어가도 교적부·교사 현황 게이트 뒤에 명단이 없다(기존 gates spec)
 **검증:**
 - [ ] `npm run test:e2e`(gates·homeroom·attendance-grade spec의 registry 가짜 응답 경로를 `/api/registry`로 갱신), `npx tsc --noEmit`, `npm run build`, `node scripts/verify-local-only-routes.mjs`
 **의존:** 작업 1
+- 구현 메모: `useRegistry` 훅 파일은 만들지 않고 화면에서 `useQuery`를 직접 썼다. `/teachers`도 `useTeachers`가 `isPlaceholderData`를 돌려주지 않아 `getTeachers` + `useQuery`(같은 캐시 키 `["teachers", session]`)로 썼다.
+
 **예상 파일:** `src/app/api/registry/route.local.ts`(신규), `src/api/registry.ts`·`src/hooks/useRegistry.ts`(신규), `src/app/registry/page.local.tsx`, `src/app/teachers/page.local.tsx`, `scripts/verify-local-only-routes.mjs` (+ E2E 가짜 응답 경로)
 **규모:** M
 
 #### 작업 3: 생일자 응답 축소
 **설명:** `/api/birthdays`는 학생 `{id, grade, class, name, birthMonthDay}`, 교사 `{id, name, birthMonthDay, lunarBirthdate}`만 준다. `src/lib/birthdays.ts`는 `MM-DD`를 읽는다.
 **완료 기준:**
-- [ ] 생일자 응답에 연락처·주소·생년이 없다
-- [ ] 월별 그룹·음력 환산 결과가 바뀌지 않는다
+- [x] 생일자 응답에 연락처·주소·생년이 없다
+- [x] 월별 그룹·음력 환산 결과가 바뀌지 않는다
+- 구현 메모: 사용 안내 촬영용 가짜 응답(`guide/mock/intercept.js`)도 `/api/birthdays`를 실제 모양(`birthMonthDay`)으로 맞췄다. E2E `tests/e2e/birthday.spec.ts` 추가.
 **검증:**
 - [ ] `npx tsc --noEmit`, `npm run test:e2e`
 - [ ] 수동 확인: `/birthday` 가짜 응답으로 월 전환·음력 표시(E2E가 없으면 이 작업에서 짧은 spec 추가)

@@ -1,46 +1,12 @@
-// 생일자 조회 — 세션별 학생/교사 전체 반환 (월 필터링/그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당)
+// 생일자 조회 — 세션별 학생/교사 반환 (월 필터링/그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당)
+// 이름·학년·반과 생일 월·일(MM-DD)만 내려준다 — 생년·연락처·주소는 이 화면에 필요 없다
 
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
-import { homeroomFromRow } from '@/lib/homeroom';
-import type { Session, Student, Teacher } from '@/types';
+import { toBirthdayStudent, toBirthdayTeacher } from '@/lib/member-rows';
+import type { Session } from '@/types';
 
 const SESSIONS: Session[] = ['오전', '오후'];
-
-function toStudent(row: Record<string, string>): Student {
-  return {
-    id: row.ID,
-    session: row.Session as Session,
-    grade: row.Grade,
-    class: row.Class,
-    name: row.Name,
-    phone: row.Phone,
-    parentPhone: row.ParentPhone,
-    address: row.Address,
-    birthdate: row.Birthdate,
-    school: row.School,
-    teacher: row.Teacher,
-    notes: row.Notes,
-    attendanceRate: row['출석률'],
-    baptism: row['세례'],
-    gender: row.gender,
-  };
-}
-
-function toTeacher(row: Record<string, string>): Teacher {
-  return {
-    id: row.ID,
-    session: row.Session as Session,
-    team: row.Team,
-    name: row.Name,
-    phone: row.Phone,
-    address: row.Address,
-    birthdate: row.Birthdate,
-    notes: row.Notes,
-    lunarBirthdate: row.Lunar === 'TRUE',
-    ...homeroomFromRow(row),
-  };
-}
 
 export async function GET(request: NextRequest) {
   const session = request.nextUrl.searchParams.get('session');
@@ -58,8 +24,8 @@ export async function GET(request: NextRequest) {
       readSheet(SHEET.TEACHERS),
     ]);
 
-    const students = studentRows.filter((r) => r.Session === session).map(toStudent);
-    const teachers = teacherRows.filter((r) => r.Session === session).map(toTeacher);
+    const students = studentRows.filter((r) => r.Session === session).map(toBirthdayStudent);
+    const teachers = teacherRows.filter((r) => r.Session === session).map(toBirthdayTeacher);
 
     return NextResponse.json({ students, teachers });
   } catch (error) {

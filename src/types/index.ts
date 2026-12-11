@@ -39,6 +39,21 @@ export interface Teacher {
 
 export type HomeroomRole = "" | "담임" | "부담임";
 
+/** 출석체크·출석 현황용 명단 — 연락처·주소·생년월일 같은 개인정보를 뺀 필드만 (/api/roster) */
+export type RosterStudent = Pick<Student, 'id' | 'session' | 'grade' | 'class' | 'name'>;
+export type RosterTeacher = Pick<
+  Teacher,
+  'id' | 'session' | 'team' | 'name' | 'homeroomClass' | 'homeroomRole'
+>;
+
+/** 생일자 화면용 — 생년 없이 월·일만(`MM-DD`), 연락처·주소 없음 (/api/birthdays) */
+export type BirthdayStudent = Pick<Student, 'id' | 'grade' | 'class' | 'name'> & {
+  birthMonthDay: string;
+};
+export type BirthdayTeacher = Pick<Teacher, 'id' | 'name' | 'lunarBirthdate'> & {
+  birthMonthDay: string;
+};
+
 export interface AttendanceRecord {
   date: string;
   session: Session;

@@ -5,13 +5,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { AuthGateModal } from "@/components/common/AuthGateModal";
 import { TeacherRegistryTable } from "@/components/registry/TeacherRegistryTable";
 import { TeacherRegistryTableSkeleton } from "@/components/registry/TeacherRegistryTableSkeleton";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useRoster } from "@/hooks/useRoster";
+import { getTeachers } from "@/api/teachers";
 import { getAttendanceRates } from "@/api/stats";
 import type { Session } from "@/types";
 
@@ -21,12 +21,18 @@ export default function TeachersPage() {
 
   const { isAuthenticated, checked, login } = useAuthGate("admin");
 
+  // 관리자 API(/api/teachers) — 출석체크용 roster에는 교사 연락처·주소가 없다. /members의 useTeachers와 같은 캐시 키
   const {
-    data: roster,
+    data: teachersData,
     isLoading,
     isError,
     isPlaceholderData,
-  } = useRoster(session, isAuthenticated, true);
+  } = useQuery({
+    queryKey: ["teachers", session],
+    queryFn: () => getTeachers(session),
+    enabled: isAuthenticated,
+    placeholderData: keepPreviousData,
+  });
 
   // 1년 출석률(계산값) — 교사 id 포함. 학생 교적부와 동일 엔드포인트 재사용
   const { data: ratesData } = useQuery({
@@ -36,7 +42,7 @@ export default function TeachersPage() {
     staleTime: 5 * 60_000,
   });
 
-  const teachers = roster?.teachers ?? [];
+  const teachers = teachersData?.teachers ?? [];
 
   // sessionStorage 확인 전 — 빈 화면 flash 방지
   if (!checked) return null;
@@ -74,8 +80,8 @@ export default function TeachersPage() {
       >
         {/*
           ⚠️ 인증 전에는 표를 아예 렌더하지 않는다 — /registry와 동일한 이유.
-          useRoster의 enabled:false는 새 요청만 막고, 메인(/)이 같은
-          queryKey(["roster", session])로 받아둔 캐시는 그대로 읽힌다.
+          useQuery의 enabled:false는 새 요청만 막고, /members가 같은
+          queryKey(["teachers", session])로 받아둔 캐시는 그대로 읽힌다.
         */}
         {!isAuthenticated ? null : isLoading ? (
           <TeacherRegistryTableSkeleton />

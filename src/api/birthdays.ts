@@ -1,10 +1,10 @@
 // 생일자 조회 — Route Handler 호출 (월 필터링은 클라이언트의 groupBirthdaysByMonth가 담당)
 
-import type { Session, Student, Teacher } from "@/types";
+import type { BirthdayStudent, BirthdayTeacher, Session } from "@/types";
 
 export interface BirthdaysResponse {
-  students: Student[];
-  teachers: Teacher[];
+  students: BirthdayStudent[];
+  teachers: BirthdayTeacher[];
 }
 
 export async function getBirthdayRoster(

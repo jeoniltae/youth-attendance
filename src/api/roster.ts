@@ -1,10 +1,10 @@
 // 세션별 학생/교사 명단 조회 — Route Handler 호출 (출석체크/출석현황 공통)
 
-import type { Session, Student, Teacher } from "@/types";
+import type { RosterStudent, RosterTeacher, Session } from "@/types";
 
 export interface RosterResponse {
-  students: Student[];
-  teachers: Teacher[];
+  students: RosterStudent[];
+  teachers: RosterTeacher[];
 }
 
 export async function getRoster(session: Session): Promise<RosterResponse> {

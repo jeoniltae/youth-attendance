@@ -293,7 +293,7 @@ test.describe("학생 팝업 담당 교사", () => {
 
 // /registry(개발 서버 전용 — E2E 서버가 next dev라 라우트가 있다). 반별 칩 줄 = "담임 및 부담임"/"담당 교사" 라벨이 있는 줄
 async function openRegistry(page: Page, roster: typeof ROSTER = ROSTER) {
-  await page.route("**/api/roster?*", (route) => route.fulfill({ json: roster }));
+  await page.route("**/api/registry?*", (route) => route.fulfill({ json: roster }));
   await page.route("**/api/stats/rates*", (route) => route.fulfill({ json: { rates: {} } }));
   await page.addInitScript(() => sessionStorage.setItem("registry_token", "e2e"));
   await page.goto("/registry");
