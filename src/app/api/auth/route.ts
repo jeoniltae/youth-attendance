@@ -9,7 +9,7 @@ import {
   requireRole,
   type AuthRole,
 } from '@/lib/auth';
-import { clearFailures, clientIp, isBlocked, recordFailure } from '@/lib/login-throttle';
+import { clearFailures, clientIp, tryAttempt } from '@/lib/login-throttle';
 
 // role별 비교 대상 환경변수
 //   admin    : /members(데이터 수정) · /teachers(교사 명단)
@@ -34,14 +34,6 @@ function samePassword(given: string, expected: string): boolean {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = clientIp(request);
-  if (isBlocked(ip)) {
-    return NextResponse.json(
-      { error: '비밀번호를 여러 번 틀렸습니다. 15분 뒤에 다시 시도해주세요' },
-      { status: 429 },
-    );
-  }
-
   let body: { password?: unknown; role?: unknown; tab?: unknown };
   try {
     body = await request.json();
@@ -72,13 +64,21 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 
+  // 비교 전에 센다 — 동시에 몰아 보내도 한도를 넘는 시도는 비교 없이 막힌다(src/lib/login-throttle.ts)
+  const throttleKey = `${role}:${clientIp(request)}`;
+  if (!tryAttempt(throttleKey)) {
+    return NextResponse.json(
+      { error: '비밀번호를 여러 번 틀렸습니다. 15분 뒤에 다시 시도해주세요' },
+      { status: 429 },
+    );
+  }
+
   if (!samePassword(password, expectedPassword)) {
-    recordFailure(ip);
     await new Promise((resolve) => setTimeout(resolve, FAILURE_DELAY_MS));
     return NextResponse.json({ error: '비밀번호가 올바르지 않습니다' }, { status: 401 });
   }
 
-  clearFailures(ip);
+  clearFailures(throttleKey);
   await issueAuthCookie(secret, role, tab);
   return NextResponse.json({ ok: true });
 }

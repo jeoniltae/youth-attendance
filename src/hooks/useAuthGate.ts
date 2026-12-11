@@ -18,8 +18,9 @@ export type { AuthRole };
 
 // 교적부·관리자만 30분 동안 입력이 없으면 로그아웃한다. 교사용은 태블릿에 출석 화면을 계속 띄워 두므로 걸지 않는다
 const IDLE_LOGOUT_MS = 30 * 60_000;
-// 입력은 있는데 데이터 요청이 없을 때(긴 폼 작성 등) 서버 쿠키 30분 만료가 먼저 오지 않게 10분마다 갱신한다
-const REFRESH_MS = 10 * 60_000;
+// 입력은 있는데 데이터 요청이 없을 때(긴 폼 작성 등) 서버 쿠키 30분 만료가 먼저 오지 않게, 입력이 있으면 1분에 한 번 갱신한다.
+// 간격이 길면 마지막 입력보다 서버 갱신이 그만큼 앞서 있어, 화면의 30분보다 서버 쿠키가 먼저 끝난다
+const REFRESH_MS = 60_000;
 const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
 
 export function useAuthGate(role: AuthRole) {

@@ -32,6 +32,7 @@ export default function TeachersPage() {
     queryFn: () => getTeachers(session),
     enabled: isAuthenticated,
     placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
   });
 
   // 1년 출석률(계산값) — 교사 id 포함. 학생 교적부와 동일 엔드포인트 재사용

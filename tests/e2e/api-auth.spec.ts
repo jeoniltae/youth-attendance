@@ -87,6 +87,38 @@ test("틀린 비밀번호는 1초 늦게 답하고, 10번 틀리면 같은 IP는
   expect(Date.now() - okStarted).toBeLessThan(900);
 });
 
+test("시도 제한은 비밀번호 종류별로 세고, 교사용 로그인 성공이 관리자 기록을 지우지 못한다", async ({ request }) => {
+  const ip = uniqueIp();
+  const attempt = (role: "session" | "admin", password: string) =>
+    request.post("/api/auth", {
+      data: { password, role, tab: "e2e-throttle-tab-00000" },
+      headers: { "x-forwarded-for": ip },
+    });
+
+  const wrong = await Promise.all(Array.from({ length: 10 }, () => attempt("admin", "wrong")));
+  expect(wrong.map((r) => r.status())).toEqual(Array(10).fill(401));
+
+  // 같은 IP라도 교사용 로그인은 막히지 않는다
+  expect((await attempt("session", PASSWORD.session)).status()).toBe(200);
+  // 교사용 성공 뒤에도 관리자는 그대로 막혀 있다
+  expect((await attempt("admin", PASSWORD.admin)).status()).toBe(429);
+});
+
+test("동시에 몰아 보내도 한도(10번)를 넘는 시도는 비밀번호 비교 없이 막힌다", async ({ request }) => {
+  const ip = uniqueIp();
+  const burst = await Promise.all(
+    Array.from({ length: 15 }, () =>
+      request.post("/api/auth", {
+        data: { password: "wrong", role: "admin", tab: "e2e-throttle-tab-00000" },
+        headers: { "x-forwarded-for": ip },
+      }),
+    ),
+  );
+  const statuses = burst.map((r) => r.status());
+  expect(statuses.filter((s) => s === 401)).toHaveLength(10);
+  expect(statuses.filter((s) => s === 429)).toHaveLength(5);
+});
+
 test("로그인한 탭을 두고 새 탭을 열면 다시 비밀번호를 묻고, 주소창으로 API를 열면 401이다", async ({ context, page }) => {
   await mockGateApis(page);
   await page.goto("/");

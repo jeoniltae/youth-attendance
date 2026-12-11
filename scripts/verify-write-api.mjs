@@ -8,6 +8,8 @@
 //   6) 최종 무결성 — 세 시트의 행 수·ID 집합이 시작 시점과 동일한지
 // 개인정보 보호: 실제 학생/교사의 이름·ID는 출력하지 않음 (더미 데이터만 출력)
 // 실행: (dev 서버 실행 상태에서) node scripts/verify-write-api.mjs
+// ⚠️ 2026-12-11 데이터 API 서버 인증 도입 이후 이 스크립트는 로그인 쿠키·X-Auth-Tab 없이 호출하므로 모두 401로 실패한다.
+//    다시 쓰려면 /api/auth 로그인(쿠키 보관)과 X-Auth-Tab 헤더를 붙이도록 고쳐야 한다(src/lib/auth.ts)
 
 import { readFileSync } from 'node:fs';
 import { google } from 'googleapis';

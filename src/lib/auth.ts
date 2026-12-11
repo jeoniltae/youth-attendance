@@ -35,7 +35,7 @@ export function isAuthRole(value: unknown): value is AuthRole {
   return typeof value === 'string' && (AUTH_ROLES as readonly string[]).includes(value);
 }
 
-// 탭 열쇠는 화면이 crypto.randomUUID()로 만든다 — 형식만 확인해 쿠키에 이상한 값이 서명되지 않게 한다
+// 탭 열쇠는 화면이 crypto.getRandomValues로 만든 32자 16진수다(src/api/http.ts) — 형식만 확인해 쿠키에 이상한 값이 서명되지 않게 한다
 export function isTabKey(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9-]{16,64}$/.test(value);
 }

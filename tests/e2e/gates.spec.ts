@@ -65,7 +65,7 @@ test.describe("교적부·관리자 30분 자동 로그아웃", () => {
     await page.route("**/api/students?*", (route) => route.fulfill({ json: { students } }));
     await page.route("**/api/teachers?*", (route) => route.fulfill({ json: { teachers: [] } }));
     await page.route("**/api/stats?*", (route) => route.fulfill({ status: 500, json: { error: "e2e" } }));
-    // 입력이 있으면 10분마다 쿠키를 갱신한다 — 가짜 서버는 통과시킨다
+    // 입력이 있으면 1분에 한 번 쿠키를 갱신한다 — 가짜 서버는 통과시킨다
     await page.route("**/api/auth?role=*", (route) => route.fulfill({ status: 204 }));
     await page.addInitScript(() => sessionStorage.setItem("admin_token", "e2e"));
     await page.clock.install();
