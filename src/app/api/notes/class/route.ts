@@ -7,6 +7,7 @@ import { isNoteTarget, resolveClassToken } from '@/lib/notes-token';
 import type { ClassKey } from '@/lib/notes-token';
 import { getTodayInSeoul, toInputDateValue } from '@/lib/date';
 import { checkableSundays } from '@/lib/notes-period';
+import { logApiError } from '@/lib/log';
 
 type Row = Record<string, string>;
 
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
         .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
     });
   } catch (error) {
-    console.error('[api/notes/class][GET]', error);
+    logApiError('[api/notes/class][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ status });
   } catch (error) {
-    console.error('[api/notes/class][POST]', error);
+    logApiError('[api/notes/class][POST]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

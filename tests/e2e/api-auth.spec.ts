@@ -104,3 +104,14 @@ test("로그인한 탭을 두고 새 탭을 열면 다시 비밀번호를 묻고
   const direct = await fresh.goto("/api/roster?session=오전");
   expect(direct?.status()).toBe(401);
 });
+
+test("보안 헤더 — 페이지는 iframe 금지·noindex, API는 저장 금지", async ({ request }) => {
+  const page = await request.get("/guide");
+  expect(page.headers()["x-frame-options"]).toBe("DENY");
+  expect(page.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(page.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(page.headers()["x-robots-tag"]).toContain("noindex");
+
+  const api = await request.get("/api/roster?session=오전");
+  expect(api.headers()["cache-control"]).toContain("no-store");
+});

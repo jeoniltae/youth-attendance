@@ -25,6 +25,7 @@ import { countByMember, countServiceDays, ratesFromCounts, statsRanges } from '@
 import { countSundays } from '@/lib/date';
 import { readSheet, SHEET } from '@/lib/sheets';
 import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 export async function GET(request: NextRequest) {
   const denied = await requireRole(request, ['registry', 'admin']);
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ total1y, rates, firstHalf, secondHalf });
   } catch (error) {
-    console.error('[api/stats/rates][GET]', error);
+    logApiError('[api/stats/rates][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

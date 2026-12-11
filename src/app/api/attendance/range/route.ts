@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
 import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ dates });
   } catch (error) {
-    console.error('[api/attendance/range][GET]', error);
+    logApiError('[api/attendance/range][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

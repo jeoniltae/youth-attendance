@@ -12,9 +12,15 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AUTH_EXPIRED_EVENT, ROLE_FLAG_KEY, getTabKey, type AuthRole } from "@/api/http";
+import { AUTH_EXPIRED_EVENT, ROLE_FLAG_KEY, apiFetch, getTabKey, type AuthRole } from "@/api/http";
 
 export type { AuthRole };
+
+// 교적부·관리자만 30분 동안 입력이 없으면 로그아웃한다. 교사용은 태블릿에 출석 화면을 계속 띄워 두므로 걸지 않는다
+const IDLE_LOGOUT_MS = 30 * 60_000;
+// 입력은 있는데 데이터 요청이 없을 때(긴 폼 작성 등) 서버 쿠키 30분 만료가 먼저 오지 않게 10분마다 갱신한다
+const REFRESH_MS = 10 * 60_000;
+const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
 
 export function useAuthGate(role: AuthRole) {
   const storageKey = ROLE_FLAG_KEY[role];
@@ -56,6 +62,31 @@ export function useAuthGate(role: AuthRole) {
     queryClient.clear();
     void fetch(`/api/auth?role=${role}`, { method: "DELETE" }).catch(() => {});
   }, [role, storageKey, queryClient]);
+
+  useEffect(() => {
+    if (!isAuthenticated || role === "session") return;
+
+    let lastActive = Date.now();
+    let lastRefresh = Date.now();
+    const onActivity = () => {
+      lastActive = Date.now();
+      if (lastActive - lastRefresh >= REFRESH_MS) {
+        lastRefresh = lastActive;
+        // 401이면 apiFetch가 표시를 지우고 게이트를 다시 띄운다
+        void apiFetch(`/api/auth?role=${role}`).catch(() => {});
+      }
+    };
+    for (const type of ACTIVITY_EVENTS) window.addEventListener(type, onActivity, { passive: true });
+    // 1분마다 확인 — 실제 로그아웃은 30~31분 사이에 일어난다
+    const timer = window.setInterval(() => {
+      if (Date.now() - lastActive >= IDLE_LOGOUT_MS) logout();
+    }, 60_000);
+
+    return () => {
+      for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onActivity);
+      window.clearInterval(timer);
+    };
+  }, [isAuthenticated, role, logout]);
 
   return { isAuthenticated, checked, login, logout };
 }
