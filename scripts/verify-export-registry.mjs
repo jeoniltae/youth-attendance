@@ -1,12 +1,13 @@
-// 교적부 엑셀 저장 lib 검사 (시트 접근 없음, 더미 데이터만)
+// 교적부 엑셀 저장 lib 검사 (시트 접근 없음, 더미 데이터만, 파일을 쓰지 않음)
 // 실행: node scripts/verify-export-registry.mjs
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ExcelJS from 'exceljs';
 import {
-  COLUMNS, buildExport, computeStats, countByMember, countServiceDays, fileNameFor,
+  COLUMNS, addSheet, buildExport, computeStats, countByMember, countServiceDays, fileNameFor,
   isOutsideRepo, parseArgs, planPaths, sortStudents, toExportRow,
 } from './export-registry-lib.mjs';
 
@@ -233,6 +234,42 @@ check('같은 이름 파일이 하나라도 있으면 경로를 주지 않는다
   assert.equal(taken.paths, undefined);
   assert.match(taken.error, /b\.xlsx/);
 });
+
+// ── 엑셀 시트 (메모리에서 쓰고 다시 읽는다, 파일 없음) ──
+{
+  const workbook = new ExcelJS.Workbook();
+  const rows = build({ session: '오후' }).files[0].sheets[0].rows;
+  rows[0][col('비고')] = '첫 줄\n둘째 줄';
+  addSheet(workbook, { name: '오후', rows });
+  addSheet(workbook, { name: '오전', rows: [] });
+  const back = new ExcelJS.Workbook();
+  await back.xlsx.load(await workbook.xlsx.writeBuffer());
+  const ws = back.getWorksheet('오후');
+  const cell = (r, name) => ws.getRow(r).getCell(col(name) + 1);
+
+  check('xlsx: 머리글 굵게·순서, 첫 행·번호·이름 열 고정, 자동 필터', () => {
+    assert.deepEqual(ws.getRow(1).values.slice(1), COLUMNS);
+    assert.equal(ws.getRow(1).font?.bold, true);
+    assert.equal(ws.views[0].state, 'frozen');
+    assert.equal(ws.views[0].xSplit, 2);
+    assert.equal(ws.views[0].ySplit, 1);
+    assert.ok(ws.autoFilter);
+  });
+  check('xlsx: 연락처·생년월일은 글자, 출석률은 0~1 숫자 + % 서식, 번호는 숫자', () => {
+    const r = rows.findIndex((x) => x[col('이름')] === '김철수') + 2;
+    assert.equal(cell(r, '번호').value, r - 1);
+    assert.equal(cell(r, '출석률(1년기준)').value, 0.14);
+    assert.equal(cell(r, '출석률(1년기준)').numFmt, '0%');
+    assert.equal(cell(r, '연락처').numFmt, '@');
+    assert.equal(cell(r, '생년월일').numFmt, '@');
+    assert.equal(typeof cell(r, '반').value, 'string');
+  });
+  check('xlsx: 비고 줄바꿈 유지·셀 안 줄바꿈, 빈 세션은 머리글만', () => {
+    assert.equal(cell(2, '비고').value, '첫 줄\n둘째 줄');
+    assert.equal(cell(2, '비고').alignment?.wrapText, true);
+    assert.equal(back.getWorksheet('오전').rowCount, 1);
+  });
+}
 
 // ── 결과 ──
 const failed = results.filter(([, e]) => e);

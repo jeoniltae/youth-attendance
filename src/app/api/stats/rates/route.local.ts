@@ -24,6 +24,9 @@ import { readSheet, SHEET } from '@/lib/sheets';
 
 type Row = Record<string, string>;
 
+// ⚠️ 아래 두 집계 함수와 GET의 기준일 계산은 scripts/export-registry-lib.mjs(교적부 엑셀 저장)에 같은 규칙으로 옮겨 적혀 있다.
+// 규칙을 바꾸면 그쪽도 함께 고친다.
+
 /**
  * 기간 내 인원별 출석 '날짜 수'를 센다.
  * 같은 날 중복 행이 있어도 Set이라 1회로 센다.

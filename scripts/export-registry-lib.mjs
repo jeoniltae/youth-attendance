@@ -156,6 +156,39 @@ export function toExportRow(row, stats, number) {
   ];
 }
 
+// ── 엑셀 시트 ──
+
+const RATE_COL = COLUMNS.indexOf('출석률(1년기준)') + 1;
+const NUMBER_COL = COLUMNS.indexOf('번호') + 1;
+const NOTES_COL = COLUMNS.indexOf('비고') + 1;
+
+// 열 너비 — 한글 등 넓은 글자는 2칸으로 센다. 여러 줄이면 가장 긴 줄 기준
+const textWidth = (v) =>
+  Math.max(...String(v).split('\n').map((line) => [...line].reduce((n, ch) => n + (ch.charCodeAt(0) > 0xff ? 2 : 1), 0)));
+
+/**
+ * 넘겨받은 ExcelJS Workbook에 시트 하나를 더한다(이 파일은 exceljs를 import하지 않는다).
+ * 머리글 굵게, 첫 행·번호·이름 열 고정, 자동 필터, 출석률은 0~1 숫자에 % 서식, 나머지는 텍스트 형식.
+ */
+export function addSheet(workbook, { name, rows }) {
+  const ws = workbook.addWorksheet(name, { views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }] });
+  ws.addRow(COLUMNS).font = { bold: true };
+  for (const row of rows) {
+    const r = ws.addRow(row.map((v, i) => (i + 1 === RATE_COL ? v / 100 : v)));
+    r.getCell(RATE_COL).numFmt = '0%';
+  }
+  COLUMNS.forEach((header, i) => {
+    const column = ws.getColumn(i + 1);
+    // 번호·출석률 외에는 텍스트 형식 — 사람이 셀을 고칠 때도 연락처 앞자리 0·생년월일이 바뀌지 않게
+    if (i + 1 !== NUMBER_COL && i + 1 !== RATE_COL) column.numFmt = '@';
+    const widest = Math.max(textWidth(header), ...rows.map((row) => textWidth(i + 1 === RATE_COL ? `${row[i]}%` : row[i])));
+    column.width = Math.min(40, Math.max(6, widest + 2));
+  });
+  ws.getColumn(NOTES_COL).alignment = { wrapText: true, vertical: 'top' };
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNS.length } };
+  return ws;
+}
+
 // ── 파일 ──
 
 /** 학년 표기 — ["2"] → "2학년", ["1","2"] → "1·2학년", ["2","새친구"] → "2학년·새친구" */
