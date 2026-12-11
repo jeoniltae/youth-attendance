@@ -340,6 +340,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 운영 시트 첫 실행(2026-12-11, 사용자 요청 `--session 오후 --grade 1,2`, 114명) → 사용자가 엑셀로 열어 연락처 앞자리 0·생년월일·비고 줄바꿈·출석률·등급·고정·필터 확인, 문제 없음
   - [x] 후속(2026-12-11 사용자 요청): 비고 외 열 가운데 정렬(머리글 포함, 비고는 왼쪽·위), 상·하반기 `14주/26주` 표기(화면은 그대로) — verify 27/27·tsc 통과, plan.md 4단계
   - [x] 후속 사람 확인(2026-12-11): 같은 범위로 다시 실행(114명), 사용자가 엑셀에서 정렬·표기 확인, 문제 없음
+  - [x] VERIFY(2026-12-11, `594fb66`): tsc·E2E 95개·verify-notes-lib·verify-export-registry 27/27·build·verify-local-only-routes 통과, 운영 번들에 exceljs 0건, regression-check D(주석만)·F 통과(실시트 미접속), spec 시나리오 9개 통과 — verify.md
   - 결정 근거는 `docs/context-notes.md`의 "교적부 엑셀 저장 스킬" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
