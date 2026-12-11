@@ -1,3 +1,4 @@
+import { apiFetch } from "@/api/http";
 // 말씀노트 조회/저장 — Route Handler 호출
 
 export interface ClassNoteStudent {
@@ -69,7 +70,7 @@ export interface NotesSummaryResponse {
 }
 
 export async function getNotesSummary(period: string): Promise<NotesSummaryResponse> {
-  const res = await fetch(`/api/notes/summary?period=${encodeURIComponent(period)}`);
+  const res = await apiFetch(`/api/notes/summary?period=${encodeURIComponent(period)}`);
   if (!res.ok) throw new Error("말씀노트 집계를 불러오지 못했습니다");
   return res.json();
 }

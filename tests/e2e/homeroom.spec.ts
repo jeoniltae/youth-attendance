@@ -1,6 +1,7 @@
 // 반별 담임·부담임 E2E — 교사 저장 검증(400은 시트 접근 전이라 실시트에 닿지 않는다), 메인·/members 반 머리·새친구 칩, 교사 팝업 입력
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { loginApi } from "./auth";
 
 const student = (id: string, cls: string, name: string, grade = "1") => ({
   id, session: "오전", grade, class: cls, name, phone: "", parentPhone: "", address: "",
@@ -154,8 +155,15 @@ const TEACHER_BODY = {
 };
 
 test.describe("교사 저장 검증", () => {
+  // 저장 API는 관리자 인증이 있어야 검증 단계까지 간다
+  let headers: Record<string, string>;
+  test.beforeEach(async ({ request }) => {
+    headers = await loginApi(request, "admin");
+  });
+
   test("허용 밖 역할이면 400", async ({ request }) => {
     const res = await request.put("/api/teachers/T-0000-000", {
+      headers,
       data: { ...TEACHER_BODY, homeroomClass: "2", homeroomRole: "반장" },
     });
     expect(res.status()).toBe(400);
@@ -163,6 +171,7 @@ test.describe("교사 저장 검증", () => {
 
   test("반 번호가 1~2자리 숫자가 아니면 400", async ({ request }) => {
     const res = await request.post("/api/teachers", {
+      headers,
       data: { ...TEACHER_BODY, homeroomClass: "2반", homeroomRole: "담임" },
     });
     expect(res.status()).toBe(400);
@@ -171,13 +180,16 @@ test.describe("교사 저장 검증", () => {
   // 학년교사가 아니면 반 배정은 어차피 비워지므로 역할 값을 따지지 않는다 — 검증을 지나 시트 접근(무효 자격증명 → 500)까지 간다
   test("학년교사가 아닌 팀은 역할 값이 이상해도 400이 아니다", async ({ request }) => {
     const res = await request.put("/api/teachers/T-0000-000", {
+      headers,
       data: { ...TEACHER_BODY, team: "총무팀", homeroomClass: "", homeroomRole: "반장" },
     });
     expect(res.status()).not.toBe(400);
+    expect(res.status()).not.toBe(401);
   });
 
   test("반이 있는데 역할이 비면 400", async ({ request }) => {
     const res = await request.post("/api/teachers", {
+      headers,
       data: { ...TEACHER_BODY, homeroomClass: "2", homeroomRole: "" },
     });
     expect(res.status()).toBe(400);
@@ -293,7 +305,7 @@ test.describe("학생 팝업 담당 교사", () => {
 
 // /registry(개발 서버 전용 — E2E 서버가 next dev라 라우트가 있다). 반별 칩 줄 = "담임 및 부담임"/"담당 교사" 라벨이 있는 줄
 async function openRegistry(page: Page, roster: typeof ROSTER = ROSTER) {
-  await page.route("**/api/roster?*", (route) => route.fulfill({ json: roster }));
+  await page.route("**/api/registry?*", (route) => route.fulfill({ json: roster }));
   await page.route("**/api/stats/rates*", (route) => route.fulfill({ json: { rates: {} } }));
   await page.addInitScript(() => sessionStorage.setItem("registry_token", "e2e"));
   await page.goto("/registry");

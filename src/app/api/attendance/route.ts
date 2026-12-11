@@ -6,11 +6,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, findRowNumber, deleteRow, SHEET } from '@/lib/sheets';
 import type { MemberType, Session } from '@/types';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 const MEMBER_TYPES: MemberType[] = ['student', 'teacher'];
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['session']);
+  if (denied) return denied;
+
   const date = request.nextUrl.searchParams.get('date');
   const session = request.nextUrl.searchParams.get('session');
 
@@ -35,7 +40,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ studentIds });
   } catch (error) {
-    console.error('[api/attendance][GET]', error);
+    logApiError('[api/attendance][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }
@@ -53,6 +58,9 @@ interface ToggleBody {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireRole(request, ['session', 'admin']);
+  if (denied) return denied;
+
   let body: Partial<ToggleBody>;
   try {
     body = await request.json();
@@ -111,7 +119,7 @@ export async function POST(request: NextRequest) {
     await deleteRow(SHEET.ATTENDANCE, rowNumber);
     return NextResponse.json({ status: '결석' });
   } catch (error) {
-    console.error('[api/attendance][POST]', error);
+    logApiError('[api/attendance][POST]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

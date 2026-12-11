@@ -6,8 +6,13 @@ import { readSheets, SHEET } from '@/lib/sheets';
 import { countSundays } from '@/lib/date';
 import { periodFromKey } from '@/lib/notes-period';
 import { isNoteTarget } from '@/lib/notes-token';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const period = periodFromKey(request.nextUrl.searchParams.get('period') ?? '');
   if (!period) {
     return NextResponse.json({ error: '기간이 올바르지 않습니다' }, { status: 400 });
@@ -47,7 +52,7 @@ export async function GET(request: NextRequest) {
         ),
     });
   } catch (error) {
-    console.error('[api/notes/summary][GET]', error);
+    logApiError('[api/notes/summary][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

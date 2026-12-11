@@ -1,4 +1,4 @@
-// 개발 서버 전용 라우트(교적부·교사 현황·출석률 집계)가 운영 빌드에 들어가지 않았는지 검사 (시트 접근 없음)
+// 개발 서버 전용 라우트(교적부·교사 현황·출석률 집계·교적부 명단)가 운영 빌드에 들어가지 않았는지 검사 (시트 접근 없음)
 // 실행: npm run build 직후 node scripts/verify-local-only-routes.mjs
 // E2E는 next dev로만 돌아 *.local 라우트가 늘 있으므로, next.config.ts의 pageExtensions 분리가 깨져도 잡지 못한다 — 이 검사가 그 몫이다
 
@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const NEXT = '.next';
-const LOCAL_ONLY = ['/registry', '/teachers', '/api/stats/rates'];
+const LOCAL_ONLY = ['/registry', '/teachers', '/api/stats/rates', '/api/registry'];
 
 // 1. 라우트 목록 — 세 경로가 없고, 같은 빌드에 다른 라우트는 있어야 한다(빈 목록으로 통과하지 않게)
 const routes = Object.values(JSON.parse(readFileSync(join(NEXT, 'app-path-routes-manifest.json'), 'utf8')));

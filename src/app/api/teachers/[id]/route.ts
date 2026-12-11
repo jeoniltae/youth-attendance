@@ -3,6 +3,8 @@ import { findRowNumber, updateRow, deleteRow, deleteRowsWhere, SHEET } from '@/l
 import { HOMEROOM_HEADER_MISSING, homeroomColumnsReady, teacherToRow } from '@/app/api/teachers/route';
 import { normalizeHomeroom } from '@/lib/homeroom';
 import type { Session, Teacher } from '@/types';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -10,6 +12,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const { id } = await params;
 
   let body: Partial<Teacher>;
@@ -58,15 +63,18 @@ export async function PUT(
     await updateRow(SHEET.TEACHERS, rowNumber, teacherToRow(teacher, homeroomReady));
     return NextResponse.json({ teacher });
   } catch (error) {
-    console.error('[api/teachers/[id]][PUT]', error);
+    logApiError('[api/teachers/[id]][PUT]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const { id } = await params;
 
   try {
@@ -81,7 +89,7 @@ export async function DELETE(
     await deleteRowsWhere(SHEET.ATTENDANCE, (r) => r.StudentID === id);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('[api/teachers/[id]][DELETE]', error);
+    logApiError('[api/teachers/[id]][DELETE]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

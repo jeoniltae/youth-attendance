@@ -1,6 +1,6 @@
 // 교사 반 배정(담임·부담임) 규칙 — 팀→학년, 시트 행 읽기, 저장 전 검증·정리
 
-import type { HomeroomRole, Teacher } from "@/types";
+import type { HomeroomRole, RosterTeacher } from "@/types";
 
 export const HOMEROOM_ROLES = ["담임", "부담임"] as const;
 
@@ -20,7 +20,7 @@ export function gradeOfTeam(team: string): string | null {
 const byName = (a: string, b: string) => a.localeCompare(b, "ko");
 
 // 메인·/members는 필수 필드가 다 있는 교사만 쓴다(group-members의 completeTeachers) — 교적부·팝업도 같은 기준으로 맞춘다
-const isComplete = (t: Teacher) => Boolean(t.id && t.name && t.team);
+const isComplete = (t: RosterTeacher) => Boolean(t.id && t.name && t.team);
 
 /**
  * 학년·반에 배정된 교사 이름(역할별, 가나다순). ID·이름·팀이 빈 교사는 뺀다.
@@ -28,7 +28,7 @@ const isComplete = (t: Teacher) => Boolean(t.id && t.name && t.team);
  * 헤더 추가 전 응답·가짜 데이터에는 반 배정 필드가 없을 수 있어 ?? ""로 읽는다
  */
 export function homeroomOf(
-  teachers: Teacher[],
+  teachers: RosterTeacher[],
   grade: string,
   cls: string | undefined,
 ): { head: string[]; sub: string[] } {
@@ -49,7 +49,7 @@ export function homeroomOf(
 }
 
 /** 새친구 담당 — `새친구반` 팀 교사 이름(가나다순) */
-export function newFamilyTeachersOf(teachers: Teacher[]): string[] {
+export function newFamilyTeachersOf(teachers: RosterTeacher[]): string[] {
   return teachers
     .filter((t) => isComplete(t) && t.team === "새친구반")
     .map((t) => t.name)

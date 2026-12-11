@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findRowNumber, readSheet, retireRowsWhere, updateRow, deleteRowsWhere, SHEET } from '@/lib/sheets';
 import { studentToRow } from '@/app/api/students/route';
 import type { Session, Student } from '@/types';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -9,6 +11,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const { id } = await params;
 
   let body: Partial<Student>;
@@ -52,15 +57,18 @@ export async function PUT(
     await updateRow(SHEET.STUDENTS, rowNumber, studentToRow(student));
     return NextResponse.json({ student });
   } catch (error) {
-    console.error('[api/students/[id]][PUT]', error);
+    logApiError('[api/students/[id]][PUT]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const { id } = await params;
 
   try {
@@ -78,7 +86,7 @@ export async function DELETE(
     await deleteRowsWhere(SHEET.STUDENTS, (r) => r.ID === id);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('[api/students/[id]][DELETE]', error);
+    logApiError('[api/students/[id]][DELETE]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

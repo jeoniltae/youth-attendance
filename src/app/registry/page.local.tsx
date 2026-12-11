@@ -10,13 +10,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { AuthGateModal } from "@/components/common/AuthGateModal";
 import { RegistryTable } from "@/components/registry/RegistryTable";
 import { RegistryTableSkeleton } from "@/components/registry/RegistryTableSkeleton";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useRoster } from "@/hooks/useRoster";
+import { getRegistry } from "@/api/registry";
 import { getAttendanceRates } from "@/api/stats";
 import type { Session } from "@/types";
 
@@ -47,17 +47,24 @@ export default function RegistryPage() {
     );
   };
 
-  // 단일 인스턴스만 유지 — 아래 useRoster/rates의 enabled와 게이트 모달이 같은 state를
+  // 단일 인스턴스만 유지 — 아래 명단/rates 조회의 enabled와 게이트 모달이 같은 state를
   // 봐야 로그인 직후 데이터 조회가 함께 열린다 (훅을 두 번 호출하면 state가 갈라진다)
   const registryAuth = useAuthGate("registry");
 
   const {
-    data: roster,
+    data: registry,
     isLoading,
     isError,
     // 세션 전환 중 이전 데이터를 보여주는 동안 true — 그리드를 살짝 흐리게 해 "새 세션 로딩 중"을 표시
     isPlaceholderData,
-  } = useRoster(session, registryAuth.isAuthenticated, true);
+  } = useQuery({
+    // 출석체크용 ["roster", session]과 캐시를 나눈다 — roster에는 연락처·주소가 없다
+    queryKey: ["registry", session],
+    queryFn: () => getRegistry(session),
+    refetchInterval: 30_000,
+    enabled: registryAuth.isAuthenticated,
+    placeholderData: keepPreviousData,
+  });
 
   // 1년 출석률(계산값) — 시트의 출석률 컬럼은 비어 있어 Attendance 기록에서 산출.
   // 세션 무관·변동이 잦지 않아 5분 캐시로 재조회 최소화
@@ -68,8 +75,8 @@ export default function RegistryPage() {
     staleTime: 5 * 60_000,
   });
 
-  const students = roster?.students ?? [];
-  const teachers = roster?.teachers ?? [];
+  const students = registry?.students ?? [];
+  const teachers = registry?.teachers ?? [];
 
   // sessionStorage 확인 전 — 빈 화면 flash 방지 (/teachers와 동일)
   if (!registryAuth.checked) return null;
@@ -111,11 +118,11 @@ export default function RegistryPage() {
         style={{ animationDelay: "70ms" }}
       >
         {/*
-          ⚠️ 인증 전에는 표를 아예 렌더하지 않는다. useRoster의 enabled:false는 '새 요청'만
-          막고 캐시 읽기는 막지 못한다 — 메인(/)이 같은 queryKey(["roster", session])로
-          이미 받아둔 데이터가 있으면 여기서 그대로 꺼내져 isLoading이 false가 되고,
+          ⚠️ 인증 전에는 표를 아예 렌더하지 않는다. useQuery의 enabled:false는 '새 요청'만
+          막고 캐시 읽기는 막지 못한다 — 인증이 풀린 뒤 다시 들어오면 앞서 같은
+          queryKey(["registry", session])로 받아둔 데이터가 있으면 여기서 그대로 꺼내져 isLoading이 false가 되고,
           모달 뒤에 명단 전체가 그려진다. 주소창으로 직접 들어오면 캐시가 비어 있어
-          증상이 안 보이므로, 반드시 메인을 거쳐 들어와서 확인해야 한다.
+          증상이 안 보이므로, 반드시 다른 화면을 거쳐 들어와서 확인해야 한다.
         */}
         {!registryAuth.isAuthenticated ? null : isLoading ? (
           <RegistryTableSkeleton />

@@ -133,8 +133,13 @@
       if (!body.password) return [401, { error: "비밀번호가 올바르지 않습니다" }];
       return [200, { token: "guide-mock-token" }];
     }
-    if (method === "GET" && (path === "/api/roster" || path === "/api/birthdays")) {
+    if (method === "GET" && path === "/api/roster") {
       return [200, { students: bySession(state.students, session), teachers: bySession(state.teachers, session) }];
+    }
+    // 생일자 API는 생년 없이 월·일(birthMonthDay: MM-DD)만 내려준다 — 실제 API와 같은 모양으로 맞춘다
+    if (method === "GET" && path === "/api/birthdays") {
+      const withMonthDay = (m) => ({ ...m, birthMonthDay: (m.birthdate || "").split("-").slice(1).join("-") });
+      return [200, { students: bySession(state.students, session).map(withMonthDay), teachers: bySession(state.teachers, session).map(withMonthDay) }];
     }
     if (method === "GET" && path === "/api/attendance") {
       const ids = new Set(bySession(allMembers(), session).map((m) => m.id));

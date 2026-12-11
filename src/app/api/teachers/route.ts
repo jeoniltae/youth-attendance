@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, readHeaderRow, appendRow, SHEET } from '@/lib/sheets';
 import { homeroomFromRow, normalizeHomeroom } from '@/lib/homeroom';
 import type { Session, Teacher } from '@/types';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -58,6 +60,9 @@ function generateTeacherId(allRows: Record<string, string>[]): string {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const session = request.nextUrl.searchParams.get('session');
 
   if (!session) {
@@ -72,7 +77,7 @@ export async function GET(request: NextRequest) {
     const teachers = rows.filter((r) => r.Session === session).map(toTeacher);
     return NextResponse.json({ teachers });
   } catch (error) {
-    console.error('[api/teachers][GET]', error);
+    logApiError('[api/teachers][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }
@@ -91,6 +96,9 @@ interface CreateTeacherBody {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   let body: Partial<CreateTeacherBody>;
   try {
     body = await request.json();
@@ -134,7 +142,7 @@ export async function POST(request: NextRequest) {
     await appendRow(SHEET.TEACHERS, teacherToRow(teacher, homeroomReady));
     return NextResponse.json({ teacher }, { status: 201 });
   } catch (error) {
-    console.error('[api/teachers][POST]', error);
+    logApiError('[api/teachers][POST]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

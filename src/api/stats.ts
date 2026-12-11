@@ -1,3 +1,4 @@
+import { apiFetch } from "@/api/http";
 import type { Session } from "@/types";
 
 export interface GradeStats {
@@ -17,7 +18,7 @@ export interface StatsResponse {
 }
 
 export async function getStats(session: Session): Promise<StatsResponse> {
-  const res = await fetch(`/api/stats?session=${encodeURIComponent(session)}`);
+  const res = await apiFetch(`/api/stats?session=${encodeURIComponent(session)}`);
   if (!res.ok) throw new Error("통계를 불러오지 못했습니다");
   return res.json();
 }
@@ -30,7 +31,7 @@ export interface MemberStats {
 }
 
 export async function getMemberStats(id: string, session: Session): Promise<MemberStats> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/stats/member?id=${encodeURIComponent(id)}&session=${encodeURIComponent(session)}`,
   );
   if (!res.ok) throw new Error("출석 통계를 불러오지 못했습니다");
@@ -60,7 +61,7 @@ export interface AttendanceRatesResponse {
 
 // 전 인원 1년 출석률 일괄 조회 (교적부 출석률 컬럼) — 세션 무관, Attendance 1회 읽기
 export async function getAttendanceRates(): Promise<AttendanceRatesResponse> {
-  const res = await fetch(`/api/stats/rates`);
+  const res = await apiFetch(`/api/stats/rates`);
   if (!res.ok) throw new Error("출석률을 불러오지 못했습니다");
   return res.json();
 }

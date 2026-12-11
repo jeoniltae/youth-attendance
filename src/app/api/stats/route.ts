@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
 import type { Session } from '@/types';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -12,6 +14,9 @@ interface StatGroup {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const session = request.nextUrl.searchParams.get('session');
 
   if (!session) {
@@ -114,7 +119,7 @@ export async function GET(request: NextRequest) {
       teachers: teacherStat,
     });
   } catch (error) {
-    console.error('[api/stats][GET]', error);
+    logApiError('[api/stats][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

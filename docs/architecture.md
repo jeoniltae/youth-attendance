@@ -22,8 +22,8 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 
 - **교사용 게이트**(`session` role): `/`(출석체크)·`/history`(출석 현황)·`/birthday`(생일자)
   공개 3화면과 `/guide`(사용 안내) 진입 시 `PublicGate` 컴포넌트가 비밀번호를 요구합니다.
-  여러 교사가 공유해서 아는 비밀번호(`SESSION_PASSWORD`)이며, 통과하면 `sessionStorage`에
-  `session_token`을 저장(한 번 통과하면 이 화면들 공통).
+  여러 교사가 공유해서 아는 비밀번호(`SESSION_PASSWORD`)이며, 통과하면 서버가 `auth_session` 쿠키를
+  심고 `sessionStorage`에 통과 표시 `session_token`을 둔다(한 번 통과하면 이 화면들 공통, 탭을 닫으면 다시 로그인).
 - **교역자용 게이트**(`registry` role): `/registry`(교적부) 진입 시 별도 비밀번호
   (`REGISTRY_PASSWORD`)를 요구합니다. 교적부는 주소·생년월일·부모 연락처를 한 화면에 모아
   보여줘서 교사 전체가 아는 비밀번호로 열어두기엔 범위가 넓다는 판단입니다. `registry_token`
@@ -36,7 +36,7 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
   교적부는 다시 물어봅니다(의도된 동작). 메인 화면의 교적부 버튼은 (개발 서버에서) 모두에게
   보이며, 권한이 없으면 모달에서 막힙니다.
 - ⚠️ 개발 서버 전용 화면(교적부·교사 현황)과 게이트 렌더 차단 규칙은 `AGENTS.md` "인증 게이트"에 있습니다.
-- 세 게이트 모두 `POST /api/auth { password, role }`로 검증하고, `useAuthGate(role)` 훅 +
+- 세 게이트 모두 `POST /api/auth { password, role, tab }`로 검증하고, `useAuthGate(role)` 훅 +
   `AuthGateModal` 컴포넌트를 공유합니다 (`src/hooks/useAuthGate.ts`,
   `src/components/common/AuthGateModal.tsx`, `src/components/common/PublicGate.tsx`).
 - **말씀노트 체크 화면은 게이트 없이 반별 비밀 토큰 링크로 엽니다**(`/notes/c/[token]`). 토큰은
@@ -44,9 +44,25 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
   계산해 찾습니다. 토큰 API만 예외적으로 서버가 범위를 강제합니다 — 그 반 학생의 id·이름만 내려주고,
   저장 시 같은 반 소속과 날짜(지금 기수의 지난 일요일, 새 기수 시작 후 21일까지는 지난 기수 포함 — `checkableSundays`)를 검증합니다. 주소가 분석 도구로 나가지 않도록 `SiteAnalytics`가 토큰을 가립니다. 비밀값이 유출되면 교체 후 QR을 전부
   다시 인쇄합니다. 주소가 곧 권한이므로 토큰·QR URL을 저장소에 남기지 않습니다.
-- **보호 수준은 화면(UI) 레벨입니다.** 데이터 API(`/api/students` 등)에는 서버사이드
-  인증 체크가 없어 URL을 알면 직접 호출은 가능합니다 — "외부인이 화면 URL로 못 들어오게"가
-  목표이며, API 자체를 잠그는 건 별도 작업 범위입니다.
+- **데이터 API는 서버가 확인합니다**(2026-12-11, `docs/plans/2026-12-11-privacy-hardening/`).
+  - 로그인에 성공하면 role별 쿠키(`auth_session`·`auth_registry`·`auth_admin`, `HttpOnly`·`SameSite=Strict`)를
+    심는다. 쿠키 안에는 role·만료 시각·**탭 열쇠**가 `AUTH_SECRET`으로 서명돼 있다. 탭 열쇠는 화면이 만들어
+    `sessionStorage`(`auth_tab`)에 둔다.
+  - 데이터 API는 첫 줄의 `requireRole(request, roles)`(`src/lib/auth.ts`)가 쿠키 서명·만료·role과 요청 헤더
+    `X-Auth-Tab`이 쿠키 속 열쇠와 같은지를 모두 확인하고, 아니면 시트를 읽기 전에 401과
+    `X-Auth-Required: <role,…>` 헤더를 돌려준다. 그래서 탭을 닫으면 어느 화면이든 다시 로그인해야 하고,
+    새 탭 주소창으로 API를 열어도 401이다.
+  - 화면은 `apiFetch`(`src/api/http.ts`)로 헤더를 붙인다. 401을 받으면 해당 role 통과 표시를 지우고
+    `auth:expired` 이벤트를 보내 `useAuthGate`가 게이트를 다시 띄우고 캐시를 비운다.
+  - 만료: 교사용 12시간 고정(태블릿에 출석 화면을 띄워 두므로 미사용 만료 없음). 교적부·관리자는 30분이고,
+    인증된 요청마다 다시 채운다. 화면도 입력이 30분 없으면 로그아웃하고, 입력이 있으면 1분에 한 번
+    `GET /api/auth?role=`로 갱신한다.
+  - 로그인 시도 제한: 틀리면 1초 늦게 답하고, 같은 IP·같은 role로 15분 안에 10번을 넘게 시도하면 15분 동안 429
+    (`src/lib/login-throttle.ts`, 서버 메모리 기준). 비밀번호 비교 전에 세어 동시 요청도 막고, 맞으면 그 role 기록만 지운다.
+  - 같은 role로 다른 탭에서 로그인하면 쿠키가 덮여 먼저 연 탭은 다시 로그인해야 한다(수용한 한계).
+  - API별 허용 role: 출석 조회·명단(`roster`)·기간 출석·생일자·요약은 session, 출석 저장은 session·admin,
+    학생·교사 CRUD·통계·개인 통계·말씀노트 집계는 admin, `/api/registry`는 registry,
+    `/api/stats/rates`는 registry·admin. `/api/notes/class`만 토큰으로 예외.
 
 ## 스프레드시트 DB 구조
 
@@ -198,8 +214,8 @@ interface AttendanceRecord {
 ### 관리자 모드 진입 플로우
 1. 메인 화면에 "학생 관리" 버튼 존재
 2. 클릭 시 비밀번호 입력 모달 표시
-3. `POST /api/auth` 로 비밀번호 검증
-4. 성공 시 `sessionStorage`에 토큰 저장 후 `/members` 진입
+3. `POST /api/auth` 로 비밀번호 검증 — 성공하면 서버가 `auth_admin` 쿠키를 심는다
+4. `sessionStorage`에 통과 표시를 두고 `/members` 진입 (30분 미사용 시 자동 로그아웃)
 
 ### `/members` 화면 기능 범위 (레거시 GAS `students.html` 1:1 대응)
 - 학생/교사 정보 추가·수정·삭제 (`/api/students`, `/api/teachers` 풀 CRUD)
@@ -233,7 +249,11 @@ interface AttendanceRecord {
 ## API 엔드포인트 설계
 
 ```
+# 모든 데이터 API는 서버 인증(쿠키 + X-Auth-Tab)을 거친다 — 실패하면 401. role은 "인증 구조" 참고. /api/notes/class만 예외
+
 GET  /api/roster?session=오전                        → 세션별 학생·교사 명단 조회 (출석체크·출석현황 전용)
+                                                       학생 { id, session, grade, class, name }, 교사 { id, session, team, name, homeroomClass, homeroomRole }만 — 연락처·주소·생년월일 없음
+GET  /api/registry?session=오전                      → 교적부 명단 — 학생 전체 필드 + 담임 표시용 교사 (개발 서버 전용, route.local.ts)
 
 GET  /api/attendance?date=YYYY-MM-DD&session=오전   → 출석 학생 ID 목록(studentIds) 조회
 POST /api/attendance                                 → 출석 상태 변경 (토글)
@@ -252,7 +272,7 @@ POST /api/teachers                                   → 신규 교사 등록 (�
 PUT  /api/teachers/[id]                              → 교사 정보 수정. 학년교사 팀이 아니거나 반이 비면 반 배정을 비워 저장. 반이 1~2자리 숫자가 아니거나 역할이 비거나 허용 밖이면 400(시트 접근 전). Teachers J·K 헤더가 `Class`·`Role`이 아니면 9칸만 쓰고(J·K 미변경), 그 상태에서 반 배정을 보내면 409
 DELETE /api/teachers/[id]                            → 교사 삭제
 
-GET  /api/birthdays?session=오전                     → 세션별 학생·교사 전체 반환 (월별 필터링·그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당, month 쿼리파라미터 없음)
+GET  /api/birthdays?session=오전                     → 세션별 학생 { id, grade, class, name, birthMonthDay }·교사 { id, name, birthMonthDay, lunarBirthdate } (birthMonthDay는 MM-DD — 생년·연락처·주소 없음. 월별 필터링·그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당)
 
 GET  /api/stats?session=오전                         → 최근 1년 학년별·교사별 출석률 통계
 GET  /api/stats/member?id=&session=오전              → 개인(학생/교사) 최근 3개월·1년 출석일수/예배일수
@@ -269,7 +289,9 @@ POST /api/notes/class { token, date, studentId, status } → 말씀노트 작성
 GET  /api/notes/summary?period=2026-3                → 기간 집계 { sundays, students: [{ id, session, grade, class, name, phone, count }] } (횟수순)
 
 GET  /api/summary?date=YYYY-MM-DD&session=오전       → 요약 통계 (현재 미사용 — roster+attendance로 클라이언트에서 직접 계산, 엔드포인트는 보류 상태로 유지)
-POST /api/auth { password, role }                    → role별(session/registry/admin) 비밀번호 검증
+POST /api/auth { password, role, tab }               → role별(session/registry/admin) 비밀번호 검증 → 성공 시 role 쿠키 발급. 틀리면 1초 지연, 15분 10회 실패 시 429
+GET  /api/auth?role=                                 → 로그인 유지 확인·쿠키 갱신 (204 / 401)
+DELETE /api/auth?role=                               → 로그아웃 — role 쿠키 삭제
 ```
 
 ## 프로젝트 폴더 구조
@@ -297,7 +319,8 @@ src/
 │       ├── attendance/
 │       │   ├── route.ts                ✅ 출석 조회(GET) / 토글(POST)
 │       │   └── range/route.ts          ✅ 기간 출석 조회(GET) — 시트 1회 읽기로 날짜→ID 맵 반환
-│       ├── roster/route.ts             ✅ 세션별 학생·교사 명단 조회(GET)
+│       ├── roster/route.ts             ✅ 세션별 학생·교사 명단 조회(GET) — 출석에 필요한 필드만
+│       ├── registry/route.local.ts     ✅ **개발 서버 전용** 교적부 명단(GET) — 학생 전체 필드, registry 인증
 │       ├── notes/
 │       │   ├── class/route.ts          ✅ 토큰 API(GET/POST) — 서버가 반 범위·날짜를 강제, 이름 외 개인정보 없음
 │       │   └── summary/route.ts        ✅ 기간 집계(GET) — 날짜 Set으로 인당 하루 1회, 분모는 기간 전체 일요일 수
@@ -313,7 +336,7 @@ src/
 │       ├── teachers/
 │       │   ├── route.ts                ✅ 교사 목록 조회(GET) / 신규 등록(POST)
 │       │   └── [id]/route.ts           ✅ 교사 수정(PUT) / 삭제(DELETE)
-│       └── auth/route.ts               ✅ 관리자 비밀번호 검증(POST)
+│       └── auth/route.ts               ✅ 비밀번호 검증·쿠키 발급(POST, 시도 제한) / 유지 확인(GET) / 로그아웃(DELETE)
 ├── components/
 │   ├── layout/
 │   │   ├── Header.tsx                  ✅ 세션(오전/오후) 선택 + 날짜 표시 (mobileMenu prop 전달 시 모바일 2줄 배치). 버튼 영역은 lg에서 `shrink-0` — 날짜 영역과 함께 줄어 버튼이 넘치지 않게(/ · /members 공용)
@@ -385,16 +408,22 @@ src/
 │   ├── useBirthdays.ts                 ✅ 생일자 데이터 (polling 없음)
 │   ├── useStudents.ts                  ✅ 학생 CRUD (useQuery + useMutation)
 │   ├── useTeachers.ts                  ✅ 교사 CRUD (useQuery + useMutation)
-│   └── useAuthGate.ts                  ✅ 인증 상태 (admin/session/registry role별 sessionStorage 분리)
-├── api/                                # fetch 함수 모음 (클라이언트 → Route Handler)
+│   └── useAuthGate.ts                  ✅ 게이트 상태 (role별 sessionStorage 통과 표시) — 로그인 시 탭 열쇠 전송, 401 이벤트로 게이트 복귀, 교적부·관리자 30분 미사용 로그아웃
+├── api/                                # fetch 함수 모음 (클라이언트 → Route Handler) — 말씀노트 토큰 API 외에는 apiFetch로 부른다
+│   ├── http.ts                         ✅ apiFetch(X-Auth-Tab 헤더, 401이면 통과 표시 삭제 + auth:expired) / getTabKey / ROLE_FLAG_KEY
+│   ├── registry.ts                     ✅ getRegistry — 교적부 명단(개발 서버 전용 API)
 │   ├── attendance.ts                   ✅ getAttendance(날짜) / getAttendanceRange(기간) / toggleAttendance
 │   ├── notes.ts                        ✅ getClassNotes(404면 null) / saveClassNote / getNotesSummary
 │   ├── roster.ts                       ✅ getRoster — 세션별 학생·교사 명단
-│   ├── birthdays.ts                    ✅ getBirthdayRoster — 생일자 조회용 세션별 전체 명단
+│   ├── birthdays.ts                    ✅ getBirthdayRoster — 생일자 조회용 세션별 명단(월·일만)
 │   ├── stats.ts                        ✅ getStats(학년·교사 집계) / getMemberStats(개인) / getAttendanceRates(전 인원 %)
 │   ├── students.ts                     ✅ getStudents / createStudent / updateStudent / deleteStudent
 │   └── teachers.ts                     ✅ getTeachers / createTeacher / updateTeacher / deleteTeacher
 ├── lib/
+│   ├── auth.ts                         ✅ 서버 인증 — 쿠키 서명·검증(HMAC + timingSafeEqual), requireRole, 쿠키 발급·삭제, role별 만료
+│   ├── login-throttle.ts               ✅ 로그인 실패 IP별 횟수(서버 메모리) — 15분 10회 실패 시 15분 차단
+│   ├── member-rows.ts                  ✅ 시트 행 → 화면별 명단 객체(roster·생일자·교적부) — 화면이 쓰는 필드만 담는다
+│   ├── log.ts                          ✅ logApiError — 오류 이름·메시지·코드·상태만 로그(구글 오류 객체의 요청 본문을 남기지 않음)
 │   ├── sheets.ts                       ✅ Google Sheets API v4 클라이언트 (readSheet / readSheets(batchGet, 여러 탭을 요청 1번으로) / readHeaderRow(1행만 — 위치 기반 쓰기 전 칸 이름 확인) / retireRowsWhere(행 번호를 유지하는 해제) / appendRow / findRowNumber / updateRow / deleteRow)
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름), 새친구 TopGroup에 `newFamilyTeachers`. 학생 카드 보조 문구(`secondary`)는 쓰지 않는다
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단) / homeroomOf·newFamilyTeachersOf(담당 교사 찾기) / homeroomLabel·newFamilyLabel(팝업·교적부 문구, 없으면 `미배정`)
@@ -411,13 +440,13 @@ src/
 │   ├── phone.ts                        ✅ 연락처 하이픈 표기 — formatPhoneInput(타이핑 중) / formatPhoneDisplay(표시) / splitPhones(복수 번호 분리). **번호로 보일 때만** 손댄다 — 관계 표기·`휴대폰없음` 같은 값은 원본 유지
 │   └── utils.ts                        ✅ Tailwind clsx + tailwind-merge 유틸 (cn — 뒤 클래스가 앞 클래스를 덮어씀)
 └── types/
-    └── index.ts                        ✅ 전역 타입 정의 (Session / MemberType / Student / Teacher / HomeroomRole / AttendanceRecord)
+    └── index.ts                        ✅ 전역 타입 정의 (Session / MemberType / Student / Teacher / HomeroomRole / RosterStudent·RosterTeacher(출석용 좁은 타입) / BirthdayStudent·BirthdayTeacher / AttendanceRecord)
 
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
-tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
-next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
-playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
+tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · birthday.spec.ts(생일자 월·일·음력) · api-auth.spec.ts(실제 라우트 — 데이터 API 401·탭 열쇠·role·시도 제한·새 탭 재로그인·보안 헤더) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용) · auth.ts(더미 비밀번호 로그인 헬퍼)
+next.config.ts                          ✅ 보안 헤더(모든 경로 X-Frame-Options·Referrer-Policy·nosniff·X-Robots-Tag noindex, `/api/*` Cache-Control no-store). 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
+playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 더미 비밀번호·`AUTH_SECRET`(`tests/e2e/auth.ts`) + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 
 scripts/export-registry.mjs             ✅ 교적부 엑셀 저장(`registry-export` 스킬) — 운영 시트 읽기 전용, 바탕화면에 xlsx. 요청할 때만 실행
 scripts/export-registry-lib.mjs         ✅ 위 스크립트의 순수 함수 — 화면 유틸 .ts(attendance-count·attendance-grade·date·phone)를 그대로 import. 세션·학년은 화면처럼 값 그대로 비교. 검사는 verify-export-registry.mjs(실시트 미접속)
@@ -463,6 +492,10 @@ REGISTRY_PASSWORD=
 
 # 말씀노트 QR 토큰 비밀값 (유출 시 교체 후 QR 전체 재인쇄)
 NOTES_QR_SECRET=
+
+# 로그인 쿠키 서명 비밀값 — 데이터 API 서버 인증. 없으면 로그인·데이터 API 모두 500
+# 바꾸면 모든 기기가 다시 로그인한다. 로컬과 Vercel은 서로 다른 값을 쓴다
+AUTH_SECRET=
 ```
 
 실제 값은 `.env.local`에만 작성하고, `docs/context-notes.md`나 코드 주석에도 평문으로 남기지 않습니다.

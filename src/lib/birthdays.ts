@@ -1,6 +1,6 @@
 // 월별 생일자 명단을 학년/교사/새친구 단위로 묶는 유틸 (정렬: 반→이름 한국어 localeCompare)
 
-import type { Student, Teacher } from "@/types";
+import type { BirthdayStudent, BirthdayTeacher } from "@/types";
 import { lunarToSolar } from "@/lib/lunar";
 
 export interface BirthdayPerson {
@@ -22,21 +22,22 @@ export interface BirthdayGroup {
 
 const GRADE_ORDER = ["1", "2", "3"];
 
-function birthMonthOf(birthdate: string): number {
-  return Number(birthdate.split("-")[1]);
+// birthMonthDay는 `MM-DD` — 서버가 생년을 빼고 내려준다(/api/birthdays)
+function birthMonthOf(birthMonthDay: string): number {
+  return Number(birthMonthDay.split("-")[0]);
 }
 
-function birthDayOf(birthdate: string): number {
-  return Number(birthdate.split("-")[2]);
+function birthDayOf(birthMonthDay: string): number {
+  return Number(birthMonthDay.split("-")[1]);
 }
 
 // 음력 생일 교사는 지정한 연도의 양력으로 환산 — 변환 실패(지원 범위 밖 등) 시 원본 월/일로 폴백
 function teacherEffectiveDate(
-  teacher: Teacher,
+  teacher: BirthdayTeacher,
   year: number,
 ): { month: number; day: number; isLunar: boolean } {
-  const rawMonth = birthMonthOf(teacher.birthdate);
-  const rawDay = birthDayOf(teacher.birthdate);
+  const rawMonth = birthMonthOf(teacher.birthMonthDay);
+  const rawDay = birthDayOf(teacher.birthMonthDay);
   if (!teacher.lunarBirthdate) return { month: rawMonth, day: rawDay, isLunar: false };
 
   const solar = lunarToSolar(year, rawMonth, rawDay);
@@ -45,8 +46,8 @@ function teacherEffectiveDate(
 }
 
 export function groupBirthdaysByMonth(
-  students: Student[],
-  teachers: Teacher[],
+  students: BirthdayStudent[],
+  teachers: BirthdayTeacher[],
   month: number,
   year: number,
 ): BirthdayGroup[] {
@@ -54,7 +55,7 @@ export function groupBirthdaysByMonth(
 
   for (const grade of GRADE_ORDER) {
     const people = students
-      .filter((s) => s.grade === grade && birthMonthOf(s.birthdate) === month)
+      .filter((s) => s.grade === grade && birthMonthOf(s.birthMonthDay) === month)
       .sort(
         (a, b) =>
           a.class.localeCompare(b.class, "ko", { numeric: true }) ||
@@ -64,8 +65,8 @@ export function groupBirthdaysByMonth(
         id: s.id,
         name: s.name,
         meta: `${s.class}반`,
-        birthMonth: birthMonthOf(s.birthdate),
-        birthDay: birthDayOf(s.birthdate),
+        birthMonth: birthMonthOf(s.birthMonthDay),
+        birthDay: birthDayOf(s.birthMonthDay),
       }));
 
     if (people.length > 0) {
@@ -90,13 +91,13 @@ export function groupBirthdaysByMonth(
   }
 
   const newFriendPeople = students
-    .filter((s) => s.grade === "새친구" && birthMonthOf(s.birthdate) === month)
+    .filter((s) => s.grade === "새친구" && birthMonthOf(s.birthMonthDay) === month)
     .sort((a, b) => a.name.localeCompare(b.name, "ko"))
     .map((s) => ({
       id: s.id,
       name: s.name,
-      birthMonth: birthMonthOf(s.birthdate),
-      birthDay: birthDayOf(s.birthdate),
+      birthMonth: birthMonthOf(s.birthMonthDay),
+      birthDay: birthDayOf(s.birthMonthDay),
     }));
 
   if (newFriendPeople.length > 0) {

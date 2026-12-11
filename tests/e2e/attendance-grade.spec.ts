@@ -37,7 +37,7 @@ const RATES = {
 const EMPTY_RATES = { ...RATES, total1y: 0, rates: {} };
 
 async function openRegistry(page: Page, rates: "ok" | "fail" | "empty" = "ok") {
-  await page.route("**/api/roster?*", (route) => route.fulfill({ json: ROSTER }));
+  await page.route("**/api/registry?*", (route) => route.fulfill({ json: ROSTER }));
   await page.route("**/api/stats/rates*", (route) =>
     rates === "fail"
       ? route.fulfill({ status: 500, json: { error: "e2e" } })

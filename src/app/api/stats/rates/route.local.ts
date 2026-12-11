@@ -20,12 +20,17 @@
 //
 // 집계 규칙(하루 1회·분모·구간)은 src/lib/attendance-count.ts에 있고, 교적부 엑셀 스크립트도 같은 함수를 쓴다.
 
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { countByMember, countServiceDays, ratesFromCounts, statsRanges } from '@/lib/attendance-count';
 import { countSundays } from '@/lib/date';
 import { readSheet, SHEET } from '@/lib/sheets';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['registry', 'admin']);
+  if (denied) return denied;
+
   try {
     // 한국 시간(UTC+9) 기준 오늘
     const nowStr = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -47,7 +52,7 @@ export async function GET() {
 
     return NextResponse.json({ total1y, rates, firstHalf, secondHalf });
   } catch (error) {
-    console.error('[api/stats/rates][GET]', error);
+    logApiError('[api/stats/rates][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }

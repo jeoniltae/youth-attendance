@@ -4,8 +4,13 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
+import { requireRole } from '@/lib/auth';
+import { logApiError } from '@/lib/log';
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const id = request.nextUrl.searchParams.get('id');
   // session 파라미터는 하위 호환을 위해 받되 집계에는 사용하지 않음 (세션 무관 날짜 기준)
 
@@ -42,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ count3m, total3m, count1y, total1y });
   } catch (error) {
-    console.error('[api/stats/member][GET]', error);
+    logApiError('[api/stats/member][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
 }
