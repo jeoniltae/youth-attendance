@@ -306,7 +306,7 @@ src/
 │       ├── stats/
 │       │   ├── route.ts                ✅ 1년 출석 통계(GET) — 학년별·교사별 집계
 │       │   ├── member/route.ts         ✅ 개인 출석 통계(GET) — 최근 3개월/1년 (학생·교사 폼)
-│       │   └── rates/route.local.ts    ✅ **개발 서버 전용** 전 인원 출석 집계 일괄 계산(GET) — 1년 출석률(id→%) + 올해 상/하반기 출석 횟수. 분자는 셋 다 같은 규칙(하루 1회, 날짜 Set)이지만 **분모가 다르다** — 1년은 실제 예배일 수, 반기는 countSundays()로 센 일요일 수(고정)
+│       │   └── rates/route.local.ts    ✅ **개발 서버 전용** 전 인원 출석 집계 일괄 계산(GET) — 1년 출석률(id→%) + 올해 상/하반기 출석 횟수. 분자는 셋 다 같은 규칙(하루 1회, 날짜 Set)이지만 **분모가 다르다** — 1년은 실제 예배일 수, 반기는 countSundays()로 센 일요일 수(고정). 집계 함수는 `src/lib/attendance-count.ts`
 │       ├── students/
 │       │   ├── route.ts                ✅ 학생 목록 조회(GET) / 신규 등록(POST)
 │       │   └── [id]/route.ts           ✅ 학생 수정(PUT) / 삭제(DELETE)
@@ -399,6 +399,7 @@ src/
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름), 새친구 TopGroup에 `newFamilyTeachers`. 학생 카드 보조 문구(`secondary`)는 쓰지 않는다
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단) / homeroomOf·newFamilyTeachersOf(담당 교사 찾기) / homeroomLabel·newFamilyLabel(팝업·교적부 문구, 없으면 `미배정`)
 │   ├── name-search.ts                  ✅ 메인 이름 검색 — matchName(초성·섞은 입력·공백 무시·입력 중간 글자) / toSearchItems(그룹 → 이름·소속 라벨) / searchMembers(앞부분 일치 → 가나다 → 메인 순서). node 검사(`scripts/verify-name-search.mjs`)에서 바로 돌도록 타입만 import
+│   ├── attendance-count.ts             ✅ 출석 집계 규칙 — countByMember(하루 1회, 날짜 Set) / countServiceDays(1년 분모 = 기록 있는 날) / ratesFromCounts / statsRanges(1년·올해 반기 구간). /api/stats/rates와 교적부 엑셀 스크립트 공용이라 **다른 파일을 import하지 않는다**(Node가 바로 읽음)
 │   ├── attendance-grade.ts             ✅ 출석등급 — GRADE_HIGH(82)·GRADE_MID(22) 경계 상수 / attendanceGrade(출석률 정수 % → 상·중·하·장결) / GRADE_RANK(정렬 순위표, 새친구 최하위). 교적부 컬럼·RateBar 색이 함께 쓴다
 │   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)
 │   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수)
@@ -417,6 +418,10 @@ public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포�
 tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용)
 next.config.ts                          ✅ 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 포트 3200. **평소 dev 서버를 끄고 실행한다**
+
+scripts/export-registry.mjs             ✅ 교적부 엑셀 저장(`registry-export` 스킬) — 운영 시트 읽기 전용, 바탕화면에 xlsx. 요청할 때만 실행
+scripts/export-registry-lib.mjs         ✅ 위 스크립트의 순수 함수 — 화면 유틸 .ts(attendance-count·attendance-grade·date·phone)를 그대로 import. 세션·학년은 화면처럼 값 그대로 비교. 검사는 verify-export-registry.mjs(실시트 미접속)
+.claude/skills/registry-export/         ✅ 교적부 엑셀 저장 절차 — 요청 문장 → 인자(세션·--split·학년)
 
 guide/                                  ✅ 사용 안내 캡처 작업 폴더(배포·앱 참조 없음) — 실행 방법은 guide/README.md
 ├── mock/                               가짜 시트: data.json(더미 명단) + intercept.js(촬영 브라우저 fetch 가로채기, 시계를 최근 일요일 11:00으로 고정)
