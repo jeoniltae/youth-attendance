@@ -95,7 +95,7 @@ check('출석등급 경계 0·1·21·22·81·82·100%, 새친구는 출석률과
   assert.equal(grade('n', '새친구'), '새친구');
 });
 
-check('셀 값: 번호·반·반기 n/N·출석률 숫자·빈 값은 빈 칸·비고 줄바꿈', () => {
+check('셀 값: 번호·반·반기 n주/N주·출석률 숫자·빈 값은 빈 칸·비고 줄바꿈', () => {
   const row = toExportRow(
     student({ ID: 'A', Class: '3', Name: ' 홍길동 ', Birthdate: '2009-01-01', Notes: '첫 줄\r\n둘째 줄' }),
     stats,
@@ -106,8 +106,8 @@ check('셀 값: 번호·반·반기 n/N·출석률 숫자·빈 값은 빈 칸·�
   assert.equal(row[col('이름')], '홍길동');
   assert.equal(row[col('반')], '3반');
   assert.equal(row[col('생년월일')], '2009-01-01');
-  assert.equal(row[col('상반기')], `0/${stats.firstHalf.total}`);
-  assert.equal(row[col('하반기')], `4/${stats.secondHalf.total}`);
+  assert.equal(row[col('상반기')], `0주/${stats.firstHalf.total}주`);
+  assert.equal(row[col('하반기')], `4주/${stats.secondHalf.total}주`);
   assert.equal(row[col('출석률(1년기준)')], 71);
   assert.equal(row[col('출석등급')], '중');
   assert.equal(row[col('주소')], '');
@@ -264,9 +264,19 @@ check('같은 이름 파일이 하나라도 있으면 경로를 주지 않는다
     assert.equal(cell(r, '생년월일').numFmt, '@');
     assert.equal(typeof cell(r, '반').value, 'string');
   });
+  check('xlsx: 비고 외 열은 머리글까지 가로·세로 가운데, 비고는 가운데가 아님', () => {
+    for (const name of COLUMNS.filter((c) => c !== '비고')) {
+      for (const r of [1, 2]) {
+        assert.equal(cell(r, name).alignment?.horizontal, 'center', `${name} ${r}행`);
+        assert.equal(cell(r, name).alignment?.vertical, 'middle', `${name} ${r}행`);
+      }
+    }
+    assert.notEqual(cell(2, '비고').alignment?.horizontal, 'center');
+  });
   check('xlsx: 비고 줄바꿈 유지·셀 안 줄바꿈, 빈 세션은 머리글만', () => {
     assert.equal(cell(2, '비고').value, '첫 줄\n둘째 줄');
     assert.equal(cell(2, '비고').alignment?.wrapText, true);
+    assert.equal(cell(2, '비고').alignment?.vertical, 'top');
     assert.equal(back.getWorksheet('오전').rowCount, 1);
   });
 }

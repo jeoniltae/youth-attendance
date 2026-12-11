@@ -337,7 +337,9 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] `scripts/export-registry-lib.mjs` — 순수 함수(인자·집계·행·정렬·파일 이름·저장 경로·시트 서식). 화면 유틸 `.ts` 3개를 그대로 import, 1년 출석률·반기 집계만 `rates/route.local.ts`에서 옮겨 적음(양쪽 주석)
   - [x] `scripts/verify-export-registry.mjs` — 더미 데이터 26개 검사 통과(머리글 순서를 `RegistryTable.tsx`와 비교, 메모리 xlsx 서식 확인), 잘못된 인자 3종은 시트 접속 전 종료(실시트 미접속), tsc 통과
   - [x] `exceljs` devDependency — audit 경고(high: `exceljs`·`unzipper`)는 읽기·압축 풀기 경로라 쓰기 전용 사용과 무관, 운영 번들·`--omit=dev` 영향 없음
-  - [ ] 운영 시트 첫 실행(사용자 요청 시) → 사람이 엑셀로 열어 연락처 앞자리 0·생년월일·비고 줄바꿈·출석률·등급을 화면과 비교
+  - [x] 운영 시트 첫 실행(2026-12-11, 사용자 요청 `--session 오후 --grade 1,2`, 114명) → 사용자가 엑셀로 열어 연락처 앞자리 0·생년월일·비고 줄바꿈·출석률·등급·고정·필터 확인, 문제 없음
+  - [x] 후속(2026-12-11 사용자 요청): 비고 외 열 가운데 정렬(머리글 포함, 비고는 왼쪽·위), 상·하반기 `14주/26주` 표기(화면은 그대로) — verify 27/27·tsc 통과, plan.md 4단계
+  - [ ] 후속 사람 확인: 다시 실행해 엑셀에서 정렬·표기 확인
   - 결정 근거는 `docs/context-notes.md`의 "교적부 엑셀 저장 스킬" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)

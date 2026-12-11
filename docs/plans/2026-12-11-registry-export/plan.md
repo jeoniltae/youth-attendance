@@ -1,7 +1,7 @@
 # 구현 계획: 교적부 엑셀 저장 스킬
 
 - spec: ./spec.md
-- 상태: 구현 완료 (2026-12-11) — 남은 것: 운영 시트 첫 실행과 사람 확인(사용자 요청 시)
+- 상태: 구현 완료 — 4단계 후속 변경 완료, 남은 것은 다시 실행해 사람 확인 (이력: 1~3단계 구현 완료 2026-12-11 `3be9c6a`, 운영 시트 첫 실행·사람 확인 완료 2026-12-11)
 
 ## 개요
 
@@ -46,9 +46,20 @@
 - [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 모두 충족 — verify·검증 명령 항목은 충족, 사람 확인 2개(실제 파일 열기, 범위 요청)는 첫 실행 때
+- [x] spec 성공 기준 모두 충족 — 사람 확인 2개는 2026-12-11 첫 실행(`--session 오후 --grade 1,2`, 114명)에서 사용자가 엑셀로 열어 확인, 문제 없음
 - [x] `node scripts/verify-export-registry.mjs`(26/26) → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과, E2E 95개 통과, `.next/static`에 exceljs 없음
 - [x] REVIEW 준비됨
+
+### 4단계: 후속 변경 — 엑셀 정렬·반기 "주" 표기 (2026-12-11 사용자 요청)
+
+첫 실행 확인 뒤 사용자 요청. 리뷰 범위는 `3be9c6a` 이후. 엑셀만 바뀌고 교적부 화면은 그대로다.
+
+- [x] 작업 6: 비고를 뺀 열 가운데 정렬, 상·하반기 `14주/26주` 표기
+
+### 체크포인트: 4단계
+- [x] `node scripts/verify-export-registry.mjs` 통과 (정렬·표기 검사 추가, 27/27)
+- [x] `npx tsc --noEmit` 통과
+- [ ] (사람 확인) 사용자 요청 시 다시 실행해 엑셀에서 정렬·표기 확인
 
 ## 작업 상세
 
@@ -165,6 +176,26 @@
 **의존:** 작업 4
 **예상 파일:** `AGENTS.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`
 **규모:** S
+
+#### 작업 6: 엑셀 정렬과 반기 "주" 표기
+
+**설명:**
+- `toExportRow`의 반기 값: `${count}/${total}` → `${count}주/${total}주`. 분모가 0이면 지금처럼 빈 칸.
+- `addSheet`: 비고를 뺀 모든 열(머리글 포함)을 가로·세로 가운데 정렬. 비고는 지금처럼 왼쪽·위 정렬 + 줄바꿈(여러 줄 비고로 행이 높아져도 다른 열은 세로 가운데).
+- 열 너비는 "주"가 붙은 값으로 다시 계산되므로 따로 손대지 않는다.
+- verify: 반기 기대값을 `n주/N주`로, xlsx 검사에 정렬(비고 외 `center`·`middle`, 비고 `wrapText`·`top`, 머리글 가운데) 추가.
+- spec: 엑셀 내용 표의 상반기·하반기 값과 "화면 표기 그대로" 문구를 고치고, 정렬을 서식에 적는다. context-notes에 엑셀만 화면과 표기가 다른 이유(사용자 요청) 한 줄.
+
+**완료 기준:**
+- [x] 교적부 화면(`RegistryTable.tsx`)은 바뀌지 않는다
+- [x] 비고 외 열이 가운데, 비고는 왼쪽·위
+
+**검증:**
+- [x] `node scripts/verify-export-registry.mjs`(27/27), `npx tsc --noEmit`
+
+**의존:** 없음
+**예상 파일:** `scripts/export-registry-lib.mjs`, `scripts/verify-export-registry.mjs`, `docs/plans/2026-12-11-registry-export/spec.md`, `docs/context-notes.md`, `docs/migration-progress.md`
+**규모:** XS
 
 ## 위험과 대응
 

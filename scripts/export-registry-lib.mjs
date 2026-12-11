@@ -125,7 +125,8 @@ export function sortStudents(rows) {
 }
 
 const phoneText = (v) => splitPhones(norm(v)).map(formatPhoneDisplay).join(', ');
-const halfText = (count, stats) => (stats.total > 0 ? `${count}/${stats.total}` : '');
+// 화면은 "14/26"이지만 엑셀은 "14주/26주" — 사용자 요청(2026-12-11), 엑셀만 다르다
+const halfText = (count, stats) => (stats.total > 0 ? `${count}주/${stats.total}주` : '');
 
 /**
  * Students 시트 행 하나 → 엑셀 한 줄(COLUMNS 순서). 빈 값은 빈 문자열.
@@ -169,6 +170,7 @@ const textWidth = (v) =>
 /**
  * 넘겨받은 ExcelJS Workbook에 시트 하나를 더한다(이 파일은 exceljs를 import하지 않는다).
  * 머리글 굵게, 첫 행·번호·이름 열 고정, 자동 필터, 출석률은 0~1 숫자에 % 서식, 나머지는 텍스트 형식.
+ * 비고 외 열은 가로·세로 가운데, 비고는 왼쪽·위 + 줄바꿈(여러 줄 비고로 행이 높아져도 다른 열은 가운데).
  */
 export function addSheet(workbook, { name, rows }) {
   const ws = workbook.addWorksheet(name, { views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }] });
@@ -183,8 +185,9 @@ export function addSheet(workbook, { name, rows }) {
     if (i + 1 !== NUMBER_COL && i + 1 !== RATE_COL) column.numFmt = '@';
     const widest = Math.max(textWidth(header), ...rows.map((row) => textWidth(i + 1 === RATE_COL ? `${row[i]}%` : row[i])));
     column.width = Math.min(40, Math.max(6, widest + 2));
+    column.alignment =
+      i + 1 === NOTES_COL ? { wrapText: true, vertical: 'top' } : { horizontal: 'center', vertical: 'middle' };
   });
-  ws.getColumn(NOTES_COL).alignment = { wrapText: true, vertical: 'top' };
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNS.length } };
   return ws;
 }
