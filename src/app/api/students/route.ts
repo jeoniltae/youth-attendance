@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, SHEET } from '@/lib/sheets';
 import type { Session, Student } from '@/types';
+import { requireRole } from '@/lib/auth';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -57,6 +58,9 @@ function generateStudentId(grade: string, cls: string, allRows: Record<string, s
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const session = request.nextUrl.searchParams.get('session');
 
   if (!session) {
@@ -94,6 +98,9 @@ interface CreateStudentBody {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   let body: Partial<CreateStudentBody>;
   try {
     body = await request.json();

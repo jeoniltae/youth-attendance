@@ -6,11 +6,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, findRowNumber, deleteRow, SHEET } from '@/lib/sheets';
 import type { MemberType, Session } from '@/types';
+import { requireRole } from '@/lib/auth';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 const MEMBER_TYPES: MemberType[] = ['student', 'teacher'];
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['session']);
+  if (denied) return denied;
+
   const date = request.nextUrl.searchParams.get('date');
   const session = request.nextUrl.searchParams.get('session');
 
@@ -53,6 +57,9 @@ interface ToggleBody {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireRole(request, ['session', 'admin']);
+  if (denied) return denied;
+
   let body: Partial<ToggleBody>;
   try {
     body = await request.json();

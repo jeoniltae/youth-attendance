@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
 import type { Session } from '@/types';
+import { requireRole } from '@/lib/auth';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -12,6 +13,9 @@ interface StatGroup {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const session = request.nextUrl.searchParams.get('session');
 
   if (!session) {

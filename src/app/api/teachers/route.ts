@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, readHeaderRow, appendRow, SHEET } from '@/lib/sheets';
 import { homeroomFromRow, normalizeHomeroom } from '@/lib/homeroom';
 import type { Session, Teacher } from '@/types';
+import { requireRole } from '@/lib/auth';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -58,6 +59,9 @@ function generateTeacherId(allRows: Record<string, string>[]): string {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const session = request.nextUrl.searchParams.get('session');
 
   if (!session) {
@@ -91,6 +95,9 @@ interface CreateTeacherBody {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   let body: Partial<CreateTeacherBody>;
   try {
     body = await request.json();

@@ -3,10 +3,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
 import type { Session } from '@/types';
+import { requireRole } from '@/lib/auth';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['session']);
+  if (denied) return denied;
+
   const date = request.nextUrl.searchParams.get('date');
   const session = request.nextUrl.searchParams.get('session');
 

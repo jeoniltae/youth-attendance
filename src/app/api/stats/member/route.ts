@@ -4,8 +4,12 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
+import { requireRole } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const id = request.nextUrl.searchParams.get('id');
   // session 파라미터는 하위 호환을 위해 받되 집계에는 사용하지 않음 (세션 무관 날짜 기준)
 

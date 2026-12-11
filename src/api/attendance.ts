@@ -1,5 +1,6 @@
 // 출석 조회/토글 — Route Handler 호출
 
+import { apiFetch } from "@/api/http";
 import type { MemberType, Session } from "@/types";
 
 export interface AttendanceResponse {
@@ -10,7 +11,7 @@ export async function getAttendance(
   date: string,
   session: Session,
 ): Promise<AttendanceResponse> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/attendance?date=${encodeURIComponent(date)}&session=${encodeURIComponent(session)}`,
   );
   if (!res.ok) throw new Error("출석 정보를 불러오지 못했습니다");
@@ -27,7 +28,7 @@ export async function getAttendanceRange(
   from: string,
   to: string,
 ): Promise<AttendanceRangeResponse> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/attendance/range?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
   );
   if (!res.ok) throw new Error("기간 출석 정보를 불러오지 못했습니다");
@@ -53,7 +54,7 @@ export interface ToggleAttendanceResponse {
 export async function toggleAttendance(
   payload: ToggleAttendancePayload,
 ): Promise<ToggleAttendanceResponse> {
-  const res = await fetch("/api/attendance", {
+  const res = await apiFetch("/api/attendance", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

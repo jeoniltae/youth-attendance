@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { E2E_AUTH_ENV } from "./tests/e2e/auth";
 
 const PORT = 3200;
 
@@ -14,6 +15,8 @@ export default defineConfig({
       GOOGLE_SPREADSHEET_ID: "disabled-for-e2e",
       GOOGLE_SERVICE_ACCOUNT_EMAIL: "disabled@e2e.invalid",
       GOOGLE_PRIVATE_KEY: "disabled",
+      // 로그인 비밀번호·쿠키 서명값도 더미로 덮는다 — .env.local의 실제 비밀번호를 테스트가 쓰지 않게
+      ...E2E_AUTH_ENV,
     },
   },
 });

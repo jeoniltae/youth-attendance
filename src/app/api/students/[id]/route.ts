@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findRowNumber, readSheet, retireRowsWhere, updateRow, deleteRowsWhere, SHEET } from '@/lib/sheets';
 import { studentToRow } from '@/app/api/students/route';
 import type { Session, Student } from '@/types';
+import { requireRole } from '@/lib/auth';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 
@@ -9,6 +10,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const { id } = await params;
 
   let body: Partial<Student>;
@@ -58,9 +62,12 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const denied = await requireRole(request, ['admin']);
+  if (denied) return denied;
+
   const { id } = await params;
 
   try {

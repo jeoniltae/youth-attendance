@@ -42,3 +42,16 @@ test("시상 명단을 본 뒤 인증이 풀리면 다시 들어와도 게이트
   await goClientSide(page, "/notes/summary");
   await expectGateOnly(page);
 });
+
+test("서버가 401을 주면 명단을 보던 화면이 게이트로 돌아간다", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: FIRST_STUDENT })).toBeVisible();
+
+  // 이후 폴링부터 서버가 인증을 거절한다(쿠키 만료·다른 탭 로그인 등)
+  await page.route("**/api/roster?*", (route) =>
+    route.fulfill({ status: 401, headers: { "X-Auth-Required": "session" }, json: { error: "e2e" } }),
+  );
+  await page.clock.runFor(31_000);
+  await expectGateOnly(page);
+});

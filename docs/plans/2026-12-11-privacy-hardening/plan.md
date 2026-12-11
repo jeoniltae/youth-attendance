@@ -83,15 +83,15 @@
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 서버 인증·시도 제한
-- [ ] 작업 4: 인증 lib와 `/api/auth`(쿠키 발급·갱신·로그아웃·시도 제한)
-- [ ] 작업 5: 화면 쪽 — `apiFetch`, `useAuthGate` 전환, 401 시 게이트 복귀
-- [ ] 작업 6: 교사용 API에 `requireRole` 적용
-- [ ] 작업 7: 관리자·교적부 API에 `requireRole` 적용
-- [ ] 작업 8: API 인증 E2E
+- [x] 작업 4: 인증 lib와 `/api/auth`(쿠키 발급·갱신·로그아웃·시도 제한)
+- [x] 작업 5: 화면 쪽 — `apiFetch`, `useAuthGate` 전환, 401 시 게이트 복귀
+- [x] 작업 6: 교사용 API에 `requireRole` 적용
+- [x] 작업 7: 관리자·교적부 API에 `requireRole` 적용
+- [x] 작업 8: API 인증 E2E
 
 ### 체크포인트: 서버 인증
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] 게이트 화면: 주소창으로 직접 진입하는 경로와 다른 화면을 거쳐 이동하는 경로 모두 E2E 통과
+- [x] `npm run test:e2e`(103개) → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs`(운영 라우트 25개에 `/api/registry` 없음) 통과
+- [x] 게이트 화면: 주소창으로 직접 진입하는 경로와 다른 화면을 거쳐 이동하는 경로 모두 E2E 통과(기존 gates spec + 401 복귀 + 새 탭 재로그인)
 - [ ] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 헤더·자동 로그아웃·로그
@@ -128,7 +128,7 @@
 **설명:** `src/app/api/registry/route.local.ts`(학생 전체 + `RosterTeacher`)와 `useRegistry` 훅(`["registry", session]`, keepPrevious)을 만들어 `/registry`가 쓰게 한다. `/teachers`는 `useTeachers(session, isAuthenticated)`로 바꾼다. `verify-local-only-routes.mjs`의 `LOCAL_ONLY`에 `/api/registry`를 넣는다.
 **완료 기준:**
 - [x] `/registry`·`/teachers`가 roster를 쓰지 않는다
-- [ ] 운영 빌드 라우트 목록에 `/api/registry`가 없다 (build·verify-local-only-routes는 2단계 체크포인트에서 확인)
+- [x] 운영 빌드 라우트 목록에 `/api/registry`가 없다 (2단계 체크포인트에서 확인)
 - [x] 메인을 거쳐 들어가도 교적부·교사 현황 게이트 뒤에 명단이 없다(기존 gates spec)
 **검증:**
 - [ ] `npm run test:e2e`(gates·homeroom·attendance-grade spec의 registry 가짜 응답 경로를 `/api/registry`로 갱신), `npx tsc --noEmit`, `npm run build`, `node scripts/verify-local-only-routes.mjs`
@@ -159,8 +159,8 @@
 
 POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 **완료 기준:**
-- [ ] 맞는 비밀번호 → 해당 role 쿠키 발급. 틀리면 약 1초 뒤 401, 15분 안에 10번 틀리면 429
-- [ ] `AUTH_SECRET`이 없으면 로그인·`requireRole` 모두 500
+- [x] 맞는 비밀번호 → 해당 role 쿠키 발급. 틀리면 약 1초 뒤 401, 15분 안에 10번 틀리면 429
+- [x] `AUTH_SECRET`이 없으면 로그인·`requireRole` 모두 500 (코드 경로 확인 — E2E 서버는 값이 있어 자동 검사는 없음)
 **검증:**
 - [ ] `npx tsc --noEmit`, 작업 8의 E2E
 **의존:** 없음
@@ -177,9 +177,10 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
   - 이벤트 구독
   - 로그아웃 시 `DELETE /api/auth` + `queryClient.clear()`
 **완료 기준:**
-- [ ] 데이터 요청마다 `X-Auth-Tab`이 붙는다
-- [ ] API가 401을 주면 그 화면이 게이트로 돌아가고 명단이 사라진다
-- [ ] 기존 E2E 전부 통과
+- [x] 데이터 요청마다 `X-Auth-Tab`이 붙는다
+- [x] API가 401을 주면 그 화면이 게이트로 돌아가고 명단이 사라진다
+- [x] 기존 E2E 전부 통과
+- 구현 메모: 탭 열쇠는 `crypto.randomUUID` 대신 `crypto.getRandomValues`로 만든다 — 같은 망 IP(http)로 개발 서버를 열면 randomUUID가 없다. 역할 표시 키·`AuthRole` 타입은 `src/api/http.ts`로 옮기고 `useAuthGate`가 다시 내보낸다.
 **검증:**
 - [ ] `npm run test:e2e`(401 가짜 응답 → 게이트 복귀 시나리오 추가), `npx tsc --noEmit`
 **의존:** 작업 4
@@ -189,7 +190,7 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 #### 작업 6: 교사용 API에 `requireRole`
 **설명:** 위 표의 session 행과 `attendance` POST(session·admin)에 맨 앞 두 줄을 넣는다.
 **완료 기준:**
-- [ ] 쿠키나 헤더가 없으면 401, 시트 미접속
+- [x] 쿠키나 헤더가 없으면 401, 시트 미접속
 **검증:**
 - [ ] 작업 8 E2E, `npx tsc --noEmit`
 **의존:** 작업 4·5
@@ -199,8 +200,8 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 #### 작업 7: 관리자·교적부 API에 `requireRole`
 **설명:** 표의 admin·registry 행에 적용한다.
 **완료 기준:**
-- [ ] 교사용 쿠키로 관리자 API를 부르면 401
-- [ ] 수정·삭제 메서드 포함
+- [x] 교사용 쿠키로 관리자 API를 부르면 401
+- [x] 수정·삭제 메서드 포함
 **검증:**
 - [ ] 작업 8 E2E, `npx tsc --noEmit`, `npm run build`
 **의존:** 작업 4·5
@@ -219,8 +220,9 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
   4. 틀린 비밀번호 응답 900ms 이상, 11번째 429, 맞는 비밀번호는 빠르게 통과
   5. 새 탭(같은 context의 새 page) → 게이트 표시
 **완료 기준:**
-- [ ] 위 5개 시나리오 통과
-- [ ] 실시트 접속 없음(무효 구글 환경변수)
+- [x] 위 5개 시나리오 통과 (+ 관리자 쿠키 갱신 `Set-Cookie` 확인)
+- [x] 실시트 접속 없음(무효 구글 환경변수)
+- 구현 메모: 로그인 헬퍼 `tests/e2e/auth.ts`(더미 비밀번호). 실제 `/api/teachers`를 부르던 `homeroom.spec.ts` "교사 저장 검증" 4개는 관리자로 로그인한 뒤 부르게 고쳤다. 401 → 게이트 복귀 시나리오는 `gates.spec.ts`에 넣었다. 보안 헤더 검사는 작업 9에서 추가한다.
 **검증:**
 - [ ] `npm run test:e2e`
 **의존:** 작업 6·7
