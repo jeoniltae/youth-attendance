@@ -54,7 +54,7 @@ base_branch: main  # 작업은 dev, Vercel 배포 기준은 main
 ## REVIEW
 - `docs/security-checklist.md`의 "매 커밋 전 확인" 4항목을 diff와 스테이징 목록에 대조한다
   - 특히 `.env*`, `docs/legacy-gas.json`이 포함되지 않았는지, 실제 이름·연락처·주소·생년월일·시트 ID가 코드·주석·`docs/plans/`에 없는지
-- 데이터 API(`/api/*`)에 서버 인증이 없다는 전제(`docs/architecture.md` "보호 수준은 화면 레벨")를 이번 변경이 악화시키지 않았는지 본다
+- 새로 만들거나 고친 데이터 API(`/api/*`)가 첫 줄에서 `requireRole`로 인증하는지, 화면 쪽 호출이 `apiFetch`를 쓰는지 본다(`docs/architecture.md` "인증 구조"). 응답에 화면이 쓰지 않는 연락처·주소·생년월일을 넣지 않았는지도 본다
 
 ## SHIP
 - `docs/migration-progress.md`에 완료 항목 추가 (무엇을 했고 무엇으로 확인했는지)

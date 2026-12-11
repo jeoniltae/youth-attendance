@@ -2,6 +2,8 @@
 // - dev 서버(localhost:3000)의 GET 엔드포인트를 호출하고, 같은 데이터를 Sheets API로 직접 읽어 대조
 // - 개인정보 보호: 실제 값은 출력하지 않고 건수·응답시간·통계 수치만 출력
 // 실행: (dev 서버 실행 상태에서) node scripts/verify-read-api.mjs
+// ⚠️ 2026-12-11 데이터 API 서버 인증 도입 이후 이 스크립트는 로그인 쿠키·X-Auth-Tab 없이 호출하므로 모두 401로 실패한다.
+//    다시 쓰려면 /api/auth 로그인(쿠키 보관)과 X-Auth-Tab 헤더를 붙이도록 고쳐야 한다. roster·birthdays 응답도 필드가 줄었다(docs/architecture.md)
 
 import { readFileSync } from 'node:fs';
 import { google } from 'googleapis';

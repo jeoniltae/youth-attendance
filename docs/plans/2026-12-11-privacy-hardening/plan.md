@@ -80,7 +80,7 @@
 
 ### 체크포인트: 필드 최소화
 - [x] `npm run test:e2e` → `npx tsc --noEmit` 통과 (E2E 96개 — 기존 95 + 생일자 1)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 2단계: 서버 인증·시도 제한
 - [x] 작업 4: 인증 lib와 `/api/auth`(쿠키 발급·갱신·로그아웃·시도 제한)
@@ -92,7 +92,7 @@
 ### 체크포인트: 서버 인증
 - [x] `npm run test:e2e`(103개) → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs`(운영 라우트 25개에 `/api/registry` 없음) 통과
 - [x] 게이트 화면: 주소창으로 직접 진입하는 경로와 다른 화면을 거쳐 이동하는 경로 모두 E2E 통과(기존 gates spec + 401 복귀 + 새 탭 재로그인)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 3단계: 헤더·자동 로그아웃·로그
 - [x] 작업 9: 보안 헤더와 noindex
@@ -101,10 +101,10 @@
 
 ### 체크포인트: 헤더·자동 로그아웃·로그
 - [x] 검증 4종 통과 (E2E 107개, tsc, build, verify-local-only-routes)
-- [ ] 사용자 확인 후 다음으로 진행
+- [x] 사용자 확인 후 다음으로 진행
 
 ### 4단계: 문서
-- [ ] 작업 12: 문서 갱신
+- [x] 작업 12: 문서 갱신
 
 ### 체크포인트: 완료
 - [ ] spec 성공 기준 모두 충족
@@ -274,8 +274,9 @@ POST는 `tab`(UUID 형식, 64자 이하)을 받아 검사한다.
 - spec 비목표의 운영 수칙은 `docs/security-checklist.md`에 "운영 수칙" 절로도 옮긴다
 
 **완료 기준:**
-- [ ] 위 문서에 "API에 서버 인증 없음"이라는 문장이 남지 않는다
-- [ ] `AUTH_SECRET` 등록 안내가 있다
+- [x] 위 문서에 "API에 서버 인증 없음"이라는 문장이 남지 않는다 (2026-12-04 과거 기록 1곳은 고치지 않고 해소 안내를 덧붙임, `docs/plans/`는 당시 기록이라 제외)
+- [x] `AUTH_SECRET` 등록 안내가 있다 (`security-checklist.md`·`architecture.md`·`.env.local.example`)
+- 구현 메모: `scripts/verify-read-api.mjs`(실시트 확인용)는 고치지 않고 머리말에 "서버 인증 이후 401로 동작하지 않음"을 적었다. 운영 수칙은 `security-checklist.md`의 새 절로 옮겼다.
 **검증:**
 - [ ] `grep -rn "서버 인증이 없\|서버사이드 인증 체크가 없" AGENTS.md docs .claude` 결과 0
 **의존:** 작업 1~11
