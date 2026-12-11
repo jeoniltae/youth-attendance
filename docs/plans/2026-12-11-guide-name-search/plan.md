@@ -1,7 +1,7 @@
 # 구현 계획: 사용 안내 — 이름 검색 절 추가
 
 - spec: ./spec.md
-- 상태: 리뷰 완료
+- 상태: 완료
 
 ## 개요
 
@@ -159,6 +159,13 @@
 - 보안: `security-review`는 `origin/HEAD`가 없어 실행 불가 → 직접 수행. 보안 체크리스트 4항목 이상 없음, `/api`·게이트 변경 없음, 캡처 도구 `page.evaluate`는 저장소 `shots.json` 문자열을 로컬 촬영 브라우저에서만 실행(기존 agent-browser `eval`과 같음)
 - simplify: 변경이 작아 생략
 - 수정 뒤 검증: E2E 95개·tsc·build·verify-local-only-routes 통과. 첫 실행은 깨진 개발 캐시(`.next/dev/types/routes.d.ts` 끝이 겹쳐 써짐, 개발 서버 API 404)로 E2E 6개·tsc·build가 실패 — `.next/dev`를 지우고 다시 돌려 통과. 이번 수정과 무관
+
+## SHIP 판정 (2026-12-11, 대상 `672abee`)
+
+- **GO** — 배포 델타는 `origin/main` 대비 이 기능 22파일(운영 코드는 `src/app/guide/page.tsx`와 캡처 PNG 5장, `origin/main`에만 있는 38개는 PR 병합 커밋으로 내용 차이 0, 의존성 변경 없음)
+- `npm run test:e2e` 95개 통과(포트 3000 개발 서버를 사용자가 끈 뒤 실행), `npx tsc --noEmit` 0, `npm run build` 0(경고 0), `verify-local-only-routes` 통과
+- 클라이언트 번들 `.next/static` JS 27개에 비밀값 0건, `npm audit --omit=dev` 30건은 모두 기존(의존성 변경 없음)
+- 배포 후(사람): 휴대폰으로 `/guide#search`를 한 번 열어 캡처·문구 확인 (선택, 시트 영향 없음)
 
 ## 위험과 대응
 

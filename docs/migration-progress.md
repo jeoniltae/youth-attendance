@@ -318,15 +318,17 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] SHIP 판정(2026-12-10, `fd7b6e8`): GO — 배포 델타는 이 기능 6커밋 18파일(운영 코드 8, `origin/main`에만 있는 36개는 PR 머지 커밋으로 내용 차이 0, 의존성 변경 없음), tsc·build 0, E2E 91개·검사 스크립트 3개 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
   - [ ] 배포 후(사람): 실제 iPhone Safari·안드로이드에서 탭 한 번에 키보드, 연속 체크 중 키보드 유지, 알림이 키보드 위에 보임, 안드로이드 뒤로 버튼·iOS 가장자리 스와이프로 닫힘
   - [ ] 후속: 다른 세션 안내(결과 0명일 때 반대 세션 명단 확인), 메인 목록 미출석만 보기
-  - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. 사용 안내에는 아직 이름 검색 절이 없다
+  - 시트·타입·API 변경 없음 — 배포 전 사람이 할 일 없음. 사용 안내 이름 검색 절은 2026-12-11에 추가(아래 항목)
   - 결정 근거는 `docs/context-notes.md`의 "메인 이름 검색" 섹션 참조
-- [ ] 사용 안내 이름 검색 절 — 2026-12-11 REVIEW 완료, SHIP 전 (spec·plan은 `docs/plans/2026-12-11-guide-name-search/`)
+- [x] 사용 안내 이름 검색 절 — 2026-12-11 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-11-guide-name-search/`)
   - [x] `/guide` `출석 확인하기` 뒤에 `이름으로 찾아 체크하기` 절(id `search`, 꼬리표 `이름 검색`) — 5단계(열기·이름/초성 찾기·눌러서 출석·실행 취소·미출석만), 목차·칩, 교사용 카드에는 넣지 않음
   - [x] 자주 묻는 것 "이름 검색이 안 보여요" — 휴대폰·태블릿 전용, PC는 Ctrl+F, 태블릿에 마우스·트랙패드 연결 시
   - [x] 캡처 25~29 — `capture.mjs`에 터치 장면(`"touch": true`, Playwright `hasTouch`) 경로 추가, 기존 42장은 그대로. 촬영 중 `/api` 요청은 시작 점검뿐(실시트 미접속)
   - [x] E2E 95개(새 4개)·tsc 통과, 무효값 `next dev`로 `/guide#search` 360·1280px 확인(넘침·콘솔 에러 0)
   - [x] VERIFY(2026-12-11, `77cac11`): E2E 95개·tsc·verify-notes-lib·build·verify-local-only-routes 통과, spec 시나리오 6개 통과, regression-check B·E·F 통과(실시트 미접속), 기존 캡처 42장 변경 0 — verify.md
   - [x] REVIEW(2026-12-11): code-review 4건 중 3건 수정(방금 체크 취소 힌트, Mac ⌘+F, 틀 밖 네모 배지)·1건 수용(교사용 카드 — 사용자 결정). 보안 점검은 스킬 실행 실패로 직접 수행(이상 없음). E2E 95개·tsc·build·verify-local-only-routes 통과 — plan.md "리뷰 결과"
+  - [x] SHIP 판정(2026-12-11, `672abee`): GO — 배포 델타는 이 기능 22파일(운영 코드는 `/guide` 페이지·캡처 5장, `origin/main`에만 있는 38개는 PR 병합 커밋으로 내용 차이 0, 의존성 변경 없음), tsc·build 0, E2E 95개·verify-local-only-routes 통과, 클라이언트 번들 27개에 비밀값 0건, 운영 의존성 취약점 30건은 모두 기존
+  - [ ] 배포 후(사람, 선택): 휴대폰으로 `/guide#search`를 열어 캡처·문구 확인
   - 시트·타입·API·앱 화면 변경 없음 — 배포 전 사람이 할 일 없음
   - 결정 근거는 `docs/context-notes.md`의 "사용 안내 이름 검색 절" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
