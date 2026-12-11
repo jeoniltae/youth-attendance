@@ -22,6 +22,7 @@ import { useAuthGate } from "@/hooks/useAuthGate";
 const NAV: GuideNavItem[] = [
   { id: "check", label: "출석 체크" },
   { id: "confirm", label: "출석 확인" },
+  { id: "search", label: "이름 검색" },
   { id: "history", label: "출석현황" },
   { id: "birthday", label: "생일자" },
   { id: "notes", label: "말씀노트 체크" },
@@ -77,6 +78,10 @@ const FAQ: FaqItem[] = [
   {
     q: "내 이름 카드가 안 보여요",
     a: "오전·오후 예배를 바르게 골랐는지 먼저 보세요. 처음 왔다면 새친구 버튼을 눌러 보세요. 그래도 없으면 선생님께 등록을 부탁하세요.",
+  },
+  {
+    q: "이름 검색이 안 보여요",
+    a: "이름 검색은 휴대폰·태블릿에서만 보여요. PC에서는 Ctrl+F로 이름을 찾으세요. 태블릿에 마우스나 트랙패드를 연결하면 안 보일 수 있으니, 연결을 빼고 손가락으로 쓰세요.",
   },
   {
     q: "누른 출석이 다른 선생님 휴대폰에는 안 보여요",
@@ -312,6 +317,56 @@ function GuideContent() {
                 <p>① 주일이 지나면 위에 &lsquo;지난 예배 출석 조회 중&rsquo; 안내가 나와요.</p>
                 <p>② 카드에 자물쇠가 붙고 눌리지 않아요.</p>
                 <p className="hint">지난 출석을 고치려면 총무팀 선생님에게 문의하세요.</p>
+              </GuideStep>
+            </GuideSteps>
+          </GuideSection>
+
+          <GuideSection id="search" tag="이름 검색" title="이름으로 찾아 체크하기" description="이름이나 초성으로 찾아 바로 출석을 눌러요. 휴대폰·태블릿에서 보여요.">
+            <GuideSteps>
+              <GuideStep
+                n={1}
+                shot="25-search-open"
+                alt="출석부 첫 화면. 출석 요약 아래 '이름 검색' 칸에 빨간 네모가 있다."
+                title={<>요약 아래 <em>이름 검색</em>을 누르세요</>}
+              >
+                <p>이름을 찾는 화면이 전체로 열려요.</p>
+                <p className="hint">휴대폰·태블릿에서만 보여요. PC에서는 Ctrl+F로 찾으세요. 화면을 내리면 오른쪽 아래 돋보기 버튼으로도 열려요.</p>
+              </GuideStep>
+              <GuideStep
+                n={2}
+                shot="26-search-type"
+                alt="검색칸에 'ㄷ'을 넣자 강다온·신다솜·이바다 세 명이 나왔다. 이바다는 출석으로 표시돼 있다."
+                title={<><em>이름</em>이나 <em>초성</em>으로 찾으세요</>}
+              >
+                <p>예: &lsquo;ㄱㅎㄴ&rsquo;, &lsquo;김하&rsquo;, &lsquo;하늘&rsquo; 모두 김하늘을 찾아요.</p>
+                <p className="hint">이름 아래에 반·팀이 나와서 같은 이름도 구분할 수 있어요.</p>
+              </GuideStep>
+              <GuideStep
+                n={3}
+                shot="27-search-check"
+                alt="검색칸이 비워지고 '방금 체크 1명'에 강다온이 출석으로 올라와 있다."
+                title={<>이름 줄을 누르면 <em>출석</em>이에요</>}
+              >
+                <p>검색어가 지워져서 다음 이름을 바로 쓸 수 있어요. 누른 사람은 &lsquo;방금 체크&rsquo;에 쌓여요.</p>
+                <p className="hint">이미 출석한 줄을 누르면 출석이 취소돼요.</p>
+              </GuideStep>
+              <GuideStep
+                n={4}
+                shot="28-search-undo"
+                alt="화면 아래에 '강다온 출석' 알림과 '실행 취소' 버튼이 떠 있다."
+                title={<>잘못 눌렀으면 <em>실행 취소</em>를 누르세요</>}
+              >
+                <p>알림은 5초 뒤에 사라져요.</p>
+                <p className="hint">알림이 사라졌으면 &lsquo;방금 체크&rsquo; 줄의 취소를 누르세요.</p>
+              </GuideStep>
+              <GuideStep
+                n={5}
+                shot="29-search-absent"
+                alt="'미출석만'이 켜져 아직 출석하지 않은 강다온·신다솜 두 명만 보인다."
+                title={<><em>미출석만</em>을 켜면 아직 안 온 사람만 보여요</>}
+              >
+                <p>다 찾았으면 왼쪽 위 ‹ 버튼으로 닫으세요. 휴대폰의 뒤로가기로도 닫혀요.</p>
+                <p className="hint">지난 예배를 볼 때는 잠겨서 체크되지 않아요.</p>
               </GuideStep>
             </GuideSteps>
           </GuideSection>

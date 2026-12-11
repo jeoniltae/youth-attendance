@@ -73,12 +73,12 @@ test.describe("항목 공유 버튼", () => {
   const shareButtons = (page: Page) => page.getByRole("button", { name: / 링크 공유$/ });
   const statusText = (page: Page) => page.locator("main [role=status]").filter({ hasText: /\S/ });
 
-  test("절 7개·작은 주제 7개에 공유 버튼이 있고, 눌러도 펼침이 바뀌지 않는다", async ({ page }) => {
+  test("절 8개·작은 주제 7개에 공유 버튼이 있고, 눌러도 펼침이 바뀌지 않는다", async ({ page }) => {
     // 공유 시트 없는 환경으로 고정 — 복사 경로
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true }));
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/guide");
-    await expect(shareButtons(page)).toHaveCount(7); // 접힌 상태에서도 절마다 하나
+    await expect(shareButtons(page)).toHaveCount(8); // 접힌 상태에서도 절마다 하나
 
     const history = page.locator("#history").getByRole("button", { name: /출석현황 보기/ }).first();
     await expect(history).toHaveAttribute("aria-expanded", "false");
@@ -86,7 +86,7 @@ test.describe("항목 공유 버튼", () => {
     await expect(history).toHaveAttribute("aria-expanded", "false");
 
     await openMembers(page);
-    await expect(shareButtons(page)).toHaveCount(14);
+    await expect(shareButtons(page)).toHaveCount(15);
   });
 
   test("공유 시트가 없으면 문구를 복사하고 '링크 복사됨'을 2초 보인다 — 작은 주제는 설명 줄 없음", async ({ page, baseURL }) => {
@@ -224,5 +224,41 @@ test.describe("리뷰 수정", () => {
     await head.click(); // 생일자 접기
     await expect(page).toHaveURL(/\/guide#members-delete$/);
     expect(await page.evaluate(() => history.length)).toBe(before);
+  });
+});
+
+test.describe("이름 검색 절", () => {
+  test("목차에서 출석 확인 다음에 있고, 누르면 그 절로 가서 펼쳐진다", async ({ page }) => {
+    await page.goto("/guide");
+    // 칩 줄(휴대폰)과 왼쪽 목차(PC)는 같은 NAV 배열로 그린다 — 칩의 data-nav 순서로 확인
+    await expect(page.locator('[data-nav="search"]')).toBeAttached(); // 게이트가 풀리고 목차가 그려질 때까지
+    const ids = await page.locator("[data-nav]").evaluateAll((els) => els.map((e) => e.getAttribute("data-nav")));
+    expect(ids[ids.indexOf("confirm") + 1]).toBe("search");
+
+    await page.getByRole("button", { name: "이름 검색", exact: true }).filter({ visible: true }).first().click();
+    await expect(page).toHaveURL(/\/guide#search$/);
+    await expect(page.locator("#search").getByRole("button", { name: /이름으로 찾아 체크하기/ }).first()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("공유 주소로 들어오면 펼쳐지고 캡처 5장이 보인다", async ({ page }) => {
+    await page.goto("/guide#search");
+    await expect(page.locator("#search").getByRole("button", { name: /이름으로 찾아 체크하기/ }).first()).toHaveAttribute("aria-expanded", "true");
+    const shots = page.locator("#search img");
+    await expect(shots).toHaveCount(5);
+    for (const n of ["25-search-open", "26-search-type", "27-search-check", "28-search-undo", "29-search-absent"]) {
+      await expect(page.locator(`#search img[src*="${n}"]`)).toHaveCount(1);
+    }
+  });
+
+  test("교사용 카드는 이름 검색 절을 펼치지 않는다", async ({ page }) => {
+    await page.goto("/guide");
+    await page.getByRole("button", { name: /교사용/ }).first().click();
+    await expect(page.locator("#confirm").getByRole("button", { name: /출석 확인하기/ }).first()).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#search").getByRole("button", { name: /이름으로 찾아 체크하기/ }).first()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("자주 묻는 것에 '이름 검색이 안 보여요'가 있다", async ({ page }) => {
+    await page.goto("/guide#faq");
+    await expect(page.locator("#faq").getByText("이름 검색이 안 보여요")).toBeVisible();
   });
 });
