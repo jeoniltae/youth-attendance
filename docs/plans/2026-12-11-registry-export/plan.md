@@ -1,0 +1,169 @@
+# 구현 계획: 교적부 엑셀 저장 스킬
+
+- spec: ./spec.md
+- 상태: 계획 승인 대기
+
+## 개요
+
+사용자가 요청하면 교적부(`/registry`)와 같은 컬럼의 `.xlsx`를 바탕화면에 만드는 스킬을 추가한다. 스크립트가 `.env.local`로 Students·Attendance 탭을 읽기만 하고, 화면 유틸(`.ts`)을 그대로 import해 숫자를 맞춘다. 세션·학년 범위와 세션별 파일 나누기(`--split`)를 받는다. 앱 코드·시트·API는 바꾸지 않는다.
+
+## 설계 결정
+
+- **스크립트를 셋으로 나눈다.** 시트 접속과 파일 쓰기는 `export-registry.mjs`에만 두고, 계산·변환은 순수 함수 `export-registry-lib.mjs`에 둔다. `verify-export-registry.mjs`는 lib만 import해 실시트 없이 돈다. `student-notes-lib.mjs`·`update-student-notes.mjs`와 같은 구조다.
+- **화면 유틸은 `.ts`를 그대로 import한다.** `src/lib/attendance-grade.ts`·`date.ts`·`phone.ts`는 다른 파일을 import하지 않아 Node 24 type stripping으로 바로 읽힌다(spec 확인). 경로는 `../src/lib/xxx.ts`처럼 확장자까지 쓴다. `@/` 별칭은 쓰지 않는다. 작업 1에서 이 세 파일이 저장소 안에서 실제로 import되는지 먼저 확인하고, 실패하면 진행을 멈추고 대안(해당 함수만 lib에 옮기고 verify로 묶기)을 사용자에게 묻는다.
+- **집계 두 함수만 옮겨 적는다.** `countByMember`·`countServiceDays`는 `src/app/api/stats/rates/route.local.ts` 안에 있고 그 파일은 `next/server`·`@/lib`를 import해서 스크립트가 불러올 수 없다. lib에 같은 규칙으로 옮기고 양쪽에 "같은 규칙을 쓰는 곳" 주석을 단다. 기준일 계산(한국 시간 오늘, 1년 전, 올해 반기 경계)도 라우트와 같은 식으로 옮긴다. verify의 기대값은 라우트 규칙(Status `출석`, 날짜 Set, 기간 양 끝 포함, 분모 0이면 rates 없음)으로 손으로 계산한 값이다.
+- **오늘 날짜는 인자로 받는다.** lib 함수는 `today`(YYYY-MM-DD)를 입력으로 받고, 현재 시각은 실행 스크립트에서만 구한다. verify가 날짜를 고정해 경계를 확인할 수 있다.
+- **시트 읽기는 `batchGet` 한 번.** Students·Attendance를 한 요청으로 읽는다(`readSheets`와 같은 방식, 분당 읽기 한도 절약). 행을 머리글 이름으로 객체로 바꾸는 방식도 `sheets.ts`와 같다.
+- **lib가 만드는 것은 "쓸 파일 목록".** `buildExport({ students, attendance, today, session, grades, split })` → `[{ fileName, sheets: [{ name, rows, count }] }]`. 실행 스크립트는 이 목록을 받아 존재 검사 → ExcelJS로 쓰기만 한다. 0명 처리(전체 0명이면 실패, 한 파일 방식은 머리글만 있는 시트, 따로 방식은 그 파일 제외)도 lib에서 정한다.
+- **인자 해석도 lib에 둔다.** `parseArgs(argv)`가 `--session`·`--split`·`--grade`를 검사한다. `1학년`·`2학년`·`새친구`·`1,2`·`1학년,2학년`을 받고, 중복은 합치며, 학년 순서는 1→2→3→새친구로 맞춘다. `--split`+`--session`, 모르는 인자, 잘못된 값은 오류다.
+- **저장 위치는 `os.homedir()/Desktop`으로 고정.** 폴더가 없으면 멈춘다(OneDrive 바탕화면 등으로 옮겨진 PC는 그때 사용자에게 묻는다). 저장 경로가 저장소 안이면 거절한다 — `update-student-notes.mjs`의 `relative()` 검사와 같은 식이다.
+- **쓰기 순서.** 모든 대상 파일의 존재를 먼저 확인하고 하나라도 있으면 아무것도 쓰지 않는다. 그 뒤 파일마다 임시 이름(`.xlsx.tmp`)으로 쓰고 이름을 바꾼다. 중간에 실패하면 이번 실행에서 만든 파일을 지운다.
+- **엑셀 서식.** 생년월일·연락처·반기 등 글자 열은 셀 형식 `@`(텍스트), 출석률은 `value/100` 숫자에 `0%` 서식, 비고는 `wrapText`. 첫 행과 번호·이름 열 고정(`views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }]`), 자동 필터, 열 너비는 글자 수 기준(상한 40). 시트 이름은 `오전`/`오후`.
+- **출력은 건수와 파일 이름만.** 예: `오전 52명 · 오후 48명 → 교적부_2026-12-11.xlsx`. 실패 메시지에도 학생 값을 넣지 않는다.
+- **`exceljs`는 devDependency.** `src/`에서 import하지 않으므로 운영 번들과 무관하다. 작업 4의 `npm run build`로 확인한다.
+- **스킬:** `karpathy-guidelines`, `ponytail`(lite). 화면 작업이 없어 `react-best-practices`·`frontend-design`은 부르지 않는다.
+
+## 작업 목록
+
+### 1단계: 기반
+- [ ] 작업 1: `exceljs` 설치와 `.ts` import 확인
+- [ ] 작업 2: `export-registry-lib.mjs` + `verify-export-registry.mjs`
+
+### 체크포인트: 기반
+- [ ] `node scripts/verify-export-registry.mjs` 통과
+- [ ] 사용자 확인 후 다음으로 진행
+
+### 2단계: 핵심 기능
+- [ ] 작업 3: `export-registry.mjs` (시트 읽기·파일 쓰기)
+- [ ] 작업 4: `SKILL.md`
+
+### 체크포인트: 핵심 기능
+- [ ] 실시트 없이 확인 가능한 실패 경로 확인(잘못된 인자, 저장소 안 경로 거절)
+- [ ] 실제 실행은 **사용자가 요청할 때** 한 번 한다 — 결과 파일은 사람이 엑셀로 열어 확인
+- [ ] 사용자 확인 후 다음으로 진행
+
+### 3단계: 마무리
+- [ ] 작업 5: 문서 갱신
+
+### 체크포인트: 완료
+- [ ] spec 성공 기준 모두 충족
+- [ ] `node scripts/verify-export-registry.mjs` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과 (앱 코드가 바뀌지 않아 E2E는 회귀 확인용으로 한 번)
+- [ ] REVIEW 준비됨
+
+## 작업 상세
+
+#### 작업 1: `exceljs` 설치와 `.ts` import 확인
+
+**설명:**
+- `npm install -D exceljs`.
+- 저장소 안에서 `.mjs`가 `../src/lib/attendance-grade.ts`·`date.ts`·`phone.ts`를 import해 함수를 부를 수 있는지 일회성 명령으로 확인한다(파일로 남기지 않는다). 경고(ExperimentalWarning 등)가 나오면 기록하고, 출력에 섞이지 않게 처리할지 정한다.
+
+**완료 기준:**
+- [ ] `package.json`의 `devDependencies`에 `exceljs`
+- [ ] 세 `.ts` 파일 import 성공 (실패하면 멈추고 사용자에게 묻는다)
+
+**검증:**
+- [ ] `npx tsc --noEmit`
+
+**의존:** 없음
+**예상 파일:** `package.json`, `package-lock.json`
+**규모:** XS
+
+#### 작업 2: `export-registry-lib.mjs` + `verify-export-registry.mjs`
+
+**설명:**
+- lib (순수 함수, 시트 접속 없음, 상단 한국어 주석 + "실제 학생 정보를 적지 않는다")
+  - `parseArgs(argv)` → `{ session, split, grades }` 또는 오류
+  - `countByMember`·`countServiceDays`, `computeStats(attendance, today)` → `{ rates, firstHalf, secondHalf }`
+  - `toExportRow(student, stats, index)` — spec의 컬럼 표대로 값 변환(반 `3반`, 연락처 하이픈·`, ` 연결, 반기 `n/N`, 출석률 정수, 등급·새친구, 빈 값은 빈 문자열)
+  - `sortStudents` — 학년(1→2→3→새친구) → 반(숫자) → 이름(`localeCompare('ko')`)
+  - `fileNameFor({ session, grades, today })` — `1·2학년`, `2학년·새친구` 표기
+  - `buildExport(...)` — 위 "쓸 파일 목록"
+  - `COLUMNS` — 머리글 순서 상수(번호 … 비고)
+- verify (더미 이름 `홍길동`·`김철수` 등, `010-0000-0000` 형식만)
+  - spec 성공 기준 첫 항목의 목록 전부
+  - 집계: 같은 날 중복 행 1회, `Status`가 `출석`이 아닌 행 제외, 1년 경계 당일 포함, 기록 0건이면 출석률 0·전원 장결
+  - 기준일: 고정 `today`에서 상·하반기 분모가 `countSundays`와 같음
+  - `COLUMNS`가 `RegistryTable.tsx`의 `header:` 순서와 같은지 — 파일 텍스트에서 머리글을 뽑아 비교(번호 포함)
+  - 통과·실패 개수 출력, 실패 시 종료 코드 1
+
+**완료 기준:**
+- [ ] lib는 `node:fs`·`googleapis`·`exceljs`를 import하지 않는다
+- [ ] 코드·주석에 실제 값 없음
+
+**검증:**
+- [ ] `node scripts/verify-export-registry.mjs` 통과
+
+**의존:** 작업 1
+**예상 파일:** `scripts/export-registry-lib.mjs`(신규), `scripts/verify-export-registry.mjs`(신규)
+**규모:** M
+
+#### 작업 3: `export-registry.mjs`
+
+**설명:**
+- 머리말: 실시트를 **읽기만** 한다는 경고, 사용 절차는 SKILL.md, 사용 예, 사용자 요청 없이 실행하지 않는다.
+- 순서: 인자 해석 → 바탕화면 존재·저장소 밖 확인 → `.env.local` 읽기 → `batchGet`(Students·Attendance) → `buildExport` → 대상 파일 존재 검사 → 임시 이름으로 쓰고 이름 바꾸기 → 건수 출력.
+- `rates/route.local.ts`의 두 집계 함수 옆에 lib를 가리키는 주석 한 줄을 단다(동작 변경 없음).
+
+**완료 기준:**
+- [ ] 인자 오류·저장소 안 경로는 시트에 접속하기 전에 멈춘다
+- [ ] 같은 이름 파일이 하나라도 있으면 아무 파일도 쓰지 않는다
+- [ ] 출력·오류 메시지에 학생 값이 없다
+
+**검증:**
+- [ ] 잘못된 인자(`--grade 4`, `--split --session 오전`)로 실행 → 시트 접속 전 오류 (실시트 미접속)
+- [ ] 실제 실행은 체크포인트에서 사용자 요청 시
+
+**의존:** 작업 2
+**예상 파일:** `scripts/export-registry.mjs`(신규), `src/app/api/stats/rates/route.local.ts`(주석만)
+**규모:** S
+
+#### 작업 4: `SKILL.md`
+
+**설명:**
+- `.claude/skills/registry-export/SKILL.md`. frontmatter `description`에 트리거 문구("교적부 엑셀", "교적부 파일로", "명단 엑셀로").
+- 내용: spec의 SKILL.md 절차 4단계, 요청 문장 → 인자 대응표(오후만 / 2학년만 / 오전·오후 따로 / 1·2학년), 애매하면 묻는 경우, 출력 그대로 전하기, 만든 파일을 열거나 읽지 않기, 같은 이름 파일이 있을 때 안내.
+- 머리 주석: public 저장소라 실제 값을 적지 않는다.
+
+**완료 기준:**
+- [ ] spec 시나리오 1~9의 요청이 표에서 어떤 인자로 가는지 모두 보인다
+
+**검증:**
+- [ ] 문서 검토
+
+**의존:** 작업 3
+**예상 파일:** `.claude/skills/registry-export/SKILL.md`(신규)
+**규모:** XS
+
+#### 작업 5: 문서 갱신
+
+**설명:**
+- `AGENTS.md` "실시트 안전": 순수 스크립트 목록에 `export-registry-lib.mjs`·`verify-export-registry.mjs` 추가
+- `CLAUDE.md` "Claude 작업 방식": `registry-export` 스킬 한 줄 (요청할 때만, 읽기 전용)
+- `docs/architecture.md`: 폴더 구조에 새 스크립트·스킬
+- `docs/migration-progress.md`: 완료 항목
+- `docs/context-notes.md` 맨 위: `.ts` 직접 import를 고른 이유, dev 서버 API 호출을 버린 이유, 집계 두 함수를 옮겨 적은 이유
+
+**완료 기준:**
+- [ ] 문서에 실제 값 없음
+
+**검증:**
+- [ ] 문서 검토
+
+**의존:** 작업 4
+**예상 파일:** `AGENTS.md`, `CLAUDE.md`, `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`
+**규모:** S
+
+## 위험과 대응
+
+| 위험 | 영향 | 대응 |
+|---|---|---|
+| `.ts` import가 저장소 설정(`package.json` type 등) 때문에 실패 | 중 | 작업 1에서 먼저 확인, 실패 시 사용자와 대안 결정 |
+| 화면 집계 로직이 나중에 바뀌어 엑셀 숫자와 어긋남 | 중 | 두 함수만 옮겨 적고 양쪽 주석으로 연결, 나머지는 `.ts` import. 컬럼 순서는 verify가 `RegistryTable.tsx`와 비교 |
+| 실행 중 오류로 반쯤 쓴 파일이 남음 | 하 | 임시 이름으로 쓰고 이름 바꾸기, 실패 시 이번 실행분 삭제 |
+| 결과 파일이 저장소 안에 생겨 커밋됨 | 상 | 바탕화면 고정 + 저장소 안 경로 거절 |
+| 실행이 운영 시트 읽기 한도를 씀 | 하 | `batchGet` 한 번, 요청할 때만 실행 |
+
+## 열린 질문
+
+- 없음
