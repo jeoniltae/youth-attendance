@@ -37,7 +37,7 @@
 - [ ] `npx tsc --noEmit` 통과, 임시 예외로 두 화면 확인 후 임시 코드 되돌림(`git status`로 확인)
 
 ### 3단계: 문서
-- [ ] 작업 5: 문서 갱신
+- [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
 - [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
@@ -116,7 +116,7 @@
 **설명:** `docs/architecture.md` 폴더 구조(`app/`에 3파일, `components/common/`에 2파일)와 화면 구성 표(404·오류 행 또는 각주) 갱신. `docs/migration-progress.md` 완료 항목, `docs/context-notes.md` 맨 위에 `(2026-12-12)` 결정 섹션(B안 선택, error 내용 비노출, global-error 글꼴 포기, `<title>` 사용) + 목차.
 
 **완료 기준:**
-- [ ] 세 문서에 반영, 실제 이름·비밀값 없음
+- [x] 세 문서에 반영, 실제 이름·비밀값 없음
 
 **검증:**
 - [ ] 수동 확인: `git diff docs/` 검토
