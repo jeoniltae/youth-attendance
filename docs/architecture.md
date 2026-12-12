@@ -314,7 +314,7 @@ src/
 │   │   └── summary/page.tsx            ✅ 말씀노트 시상 — admin 게이트. 인증 전에는 NotesSummaryList를 마운트하지 않아 데이터 훅도 돌지 않는다
 │   ├── providers.tsx                   ✅ React Query QueryClientProvider + 전역 ScrollToTopButton
 │   ├── layout.tsx                      ✅ 루트 레이아웃
-│   ├── not-found.tsx                   ✅ 404 화면(서버 컴포넌트) — ErrorScreen mood="lost". 탭 제목은 metadata 대신 `<title>` 요소
+│   ├── not-found.tsx                   ✅ 404 화면(서버 컴포넌트) — ErrorScreen mood="lost". 탭 제목은 `metadata` 내보내기(`<title>` 요소는 운영 빌드에서 루트 제목에 밀림)
 │   ├── error.tsx                       ✅ 렌더 오류 화면(클라이언트) — ErrorScreen mood="asleep", `unstable_retry`로 다시 그림. `error` 내용은 화면에 쓰지 않음
 │   ├── global-error.tsx                ✅ 루트 레이아웃 오류 화면 — 자체 `<html>`·`<body>`·`<title>`, globals.css import. next/font가 없어 시스템 글꼴, 홈 링크는 `<a>`(전체 새로 고침)
 │   ├── template.tsx                    ✅ 페이지 전환 크로스페이드 (라우트 이동마다 리마운트). **opacity만 사용** — transform을 쓰면 이 래퍼가 containing block이 되어 내부 position:fixed(모달·플로팅 바)가 깨짐

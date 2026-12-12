@@ -13,7 +13,7 @@
 - **[404·오류 화면 (2026-12-12)](#404오류-화면-2026-12-12)**
   - [시안 3개 중 길 잃은 양](#시안-3개-중-길-잃은-양)
   - [오류 내용은 화면에 쓰지 않는다](#오류-내용은-화면에-쓰지-않는다)
-  - [탭 제목은 metadata가 아니라 title 요소](#탭-제목은-metadata가-아니라-title-요소)
+  - [탭 제목 — not-found는 metadata, global-error는 title 요소](#탭-제목--not-found는-metadata-global-error는-title-요소)
   - [global-error는 시스템 글꼴을 받아들인다](#global-error는-시스템-글꼴을-받아들인다)
   - [E2E는 /registry가 아니라 없는 주소로 본다](#e2e는-registry가-아니라-없는-주소로-본다)
 
@@ -214,8 +214,8 @@
 ### 오류 내용은 화면에 쓰지 않는다
 저장소가 public이고 오류 메시지에 시트 이름이나 서버 정보가 섞일 수 있다. 교사·학생에게는 쓸모도 없다. `error.tsx`·`global-error.tsx`는 `error`를 읽지 않고 "다시 시도"(`unstable_retry` — Next 16 문서가 `reset` 대신 권장)와 출석 화면 버튼만 둔다.
 
-### 탭 제목은 metadata가 아니라 title 요소
-Next 16 문서는 `metadata` 내보내기를 `global-not-found`에만 적어 두었고 `global-error`는 `<title>` 요소를 쓰라고 한다. 두 방식을 섞지 않으려고 not-found도 React `<title>` 요소로 맞췄다.
+### 탭 제목 — not-found는 metadata, global-error는 title 요소
+Next 16 문서는 `metadata` 내보내기를 `global-not-found`에만 적어 두었고 `global-error`는 `<title>` 요소를 쓰라고 해서, 처음에는 not-found도 React `<title>` 요소로 맞췄다. 그런데 운영 빌드(`next start`)에서는 하이드레이션 뒤 루트 레이아웃의 metadata 제목이 앞에 다시 들어가 탭에 사이트 기본 제목이 떴다. dev 서버에서는 보이지 않아 E2E도 통과했다. not-found는 문서에 없어도 `export const metadata`가 동작해(운영 빌드에서 제목 1개만 남음) 그쪽으로 바꿨다. global-error는 루트 레이아웃을 대신해 겹칠 metadata 제목이 없으므로 `<title>` 요소 그대로다. 제목처럼 head에 들어가는 것은 운영 빌드에서 한 번 확인해야 한다.
 
 ### global-error는 시스템 글꼴을 받아들인다
 global-error는 루트 레이아웃을 대신하므로 `next/font` 변수가 없어 시스템 글꼴로 보인다. 글꼴 설정을 레이아웃에서 떼어 내면 범위 밖 파일을 고쳐야 하는데, 이 화면은 레이아웃 자체가 깨질 때만 떠서 거의 보이지 않는다. 색은 globals.css를 import해 같다. 홈 버튼은 `next/link`가 아니라 `<a>`로 전체 새로 고침을 한다.

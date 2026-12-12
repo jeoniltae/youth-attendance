@@ -1,7 +1,7 @@
 # 구현 계획: 404·오류 화면 디자인 (B안 — 길 잃은 양)
 
 - spec: ./spec.md (`docs/plans/2026-12-12-error-pages/`)
-- 상태: 진행 중
+- 상태: 검증 완료
 
 ## Context
 
@@ -15,6 +15,7 @@
    - 안 B(버림): 화면마다 마크업 복사 — 반응형 수정이 두 곳에 갈라진다
 2. **SVG 색은 Tailwind 토큰 클래스**(`fill-ink`, `fill-paper`, `stroke-ink/25`, `fill-celebrate`, `fill-teal/20`, `fill-stamp`) — coding-guidelines "인라인 스타일 금지"·REVIEW "hex 금지"를 지킨다. 시안의 `#ffffff`는 `fill-paper`로 바꾼다
 3. **탭 제목은 React `<title>` 요소** — Next 16 문서(`03-file-conventions/not-found.md`)가 metadata 내보내기를 `global-not-found`에만 명시하므로, not-found·global-error 모두 `<title>`로 통일한다(global-error는 문서상 `<title>` 필수)
+   - **VERIFY에서 바꿈**: 운영 빌드에서 not-found의 `<title>` 요소가 하이드레이션 뒤 루트 metadata 제목 뒤로 밀려 탭에 사이트 기본 제목이 떴다(dev·E2E에서는 안 보임). not-found는 `export const metadata`로 바꿔 운영 빌드에서 제목 1개만 남는 것을 확인. global-error는 루트 metadata가 없어 `<title>` 그대로
 4. **global-error는 글꼴을 다시 불러오지 않는다** — 루트 layout의 `next/font` 변수가 없으니 시스템 글꼴로 대체된다. 거의 뜨지 않는 화면이라 글꼴 설정을 layout에서 떼어 내는(범위 밖 파일 수정) 대신 받아들인다. `globals.css`는 import해 색 토큰은 같다
 5. **`export default`** — coding-guidelines는 named export를 요구하지만 Next 파일 규칙(`page`·`not-found`·`error`·`global-error`)은 default가 필수이고 기존 `src/app/page.tsx:46`도 default다. 공용 컴포넌트 2개는 named export
 6. **진입 모션은 기존 `rise-in` 스태거만**(globals.css:195). 캐릭터 애니메이션 없음(spec 비목표). `motion-reduce:animate-none` 붙임
@@ -26,23 +27,23 @@
 - [x] 작업 2: `app/not-found.tsx` + 404 E2E
 
 ### 체크포인트: 404
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` 통과
-- [ ] 390·1280px 스크린샷(저장소 밖 임시 폴더)으로 시안과 비교 — 사용자 확인 후 다음으로
+- [x] `npm run test:e2e` → `npx tsc --noEmit` 통과
+- [x] 390·1280px 스크린샷(저장소 밖 임시 폴더)으로 시안과 비교 — 사용자 확인 후 다음으로
 
 ### 2단계: 오류 화면
 - [x] 작업 3: `app/error.tsx`
 - [x] 작업 4: `app/global-error.tsx`
 
 ### 체크포인트: 오류
-- [ ] `npx tsc --noEmit` 통과, 임시 예외로 두 화면 확인 후 임시 코드 되돌림(`git status`로 확인)
+- [x] `npx tsc --noEmit` 통과, 임시 예외로 두 화면 확인 후 임시 코드 되돌림(`git status`로 확인)
 
 ### 3단계: 문서
 - [x] 작업 5: 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] spec 성공 기준 7개 충족
-- [ ] REVIEW 준비됨
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [x] spec 성공 기준 7개 충족
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -55,8 +56,8 @@
 - [x] 데이터 훅·`apiFetch`·`"use client"` 없음 (서버 컴포넌트에서 import 가능)
 
 **검증:**
-- [ ] `npx tsc --noEmit`
-- [ ] 수동 확인: `grep -nE "#[0-9a-fA-F]{3,6}|style=" src/components/common/{LostSheep,ErrorScreen}.tsx` 결과 없음
+- [x] `npx tsc --noEmit`
+- [x] 수동 확인: `grep -nE "#[0-9a-fA-F]{3,6}|style=" src/components/common/{LostSheep,ErrorScreen}.tsx` 결과 없음
 
 **의존:** 없음
 **예상 파일:** `src/components/common/LostSheep.tsx`, `src/components/common/ErrorScreen.tsx`
@@ -72,8 +73,8 @@
 - [x] 화면에 `/members`·`/registry`·`/teachers` 링크 없음
 
 **검증:**
-- [ ] `npm run test:e2e` (새 `tests/e2e/not-found.spec.ts`, 패턴은 `tests/e2e/guide.spec.ts:148`의 가로 넘침 검사 재사용)
-- [ ] 수동 확인: 360·768·1024px 스크린샷을 저장소 밖 임시 폴더에 저장해 깨짐 확인
+- [x] `npm run test:e2e` (새 `tests/e2e/not-found.spec.ts`, 패턴은 `tests/e2e/guide.spec.ts:148`의 가로 넘침 검사 재사용)
+- [x] 수동 확인: 360·768·1024px 스크린샷을 저장소 밖 임시 폴더에 저장해 깨짐 확인
 
 **의존:** 작업 1
 **예상 파일:** `src/app/not-found.tsx`, `tests/e2e/not-found.spec.ts`
@@ -88,8 +89,8 @@
 - [x] 임시 예외 시 잠든 양 화면이 뜨고 "다시 시도"가 다시 그린다
 
 **검증:**
-- [ ] `npx tsc --noEmit`
-- [ ] 수동 확인: 무효 환경변수 `next dev`에서 `/guide` 페이지 컴포넌트 첫 줄에 임시 `throw new Error("임시")` → dev 오류 오버레이를 닫고 화면 확인 → 임시 코드 되돌리고 `git diff src/app/guide` 비어 있음 확인
+- [x] `npx tsc --noEmit`
+- [x] 수동 확인: 무효 환경변수 `next dev`에서 `/guide` 페이지 컴포넌트 첫 줄에 임시 `throw new Error("임시")` → dev 오류 오버레이를 닫고 화면 확인 → 임시 코드 되돌리고 `git diff src/app/guide` 비어 있음 확인 — VERIFY 기록: dev 확인은 BUILD에서 함(오버레이는 dev 전용)
 
 **의존:** 작업 1
 **예상 파일:** `src/app/error.tsx`
@@ -104,8 +105,8 @@
 - [x] `npm run build` 통과
 
 **검증:**
-- [ ] `npx tsc --noEmit`, `npm run build`
-- [ ] 수동 확인: `src/app/layout.tsx` 본문에 임시 `throw` → 화면 확인 → 되돌리고 `git diff src/app/layout.tsx` 비어 있음 확인
+- [x] `npx tsc --noEmit`, `npm run build`
+- [x] 수동 확인: `src/app/layout.tsx` 본문에 임시 `throw` → 화면 확인 → 되돌리고 `git diff src/app/layout.tsx` 비어 있음 확인 — VERIFY 기록: layout 서버 throw는 정적 빌드를 깨뜨려 운영 빌드에서는 `providers.tsx`에 쿼리(`?temp-boom`)일 때만 던지는 임시 코드로 확인 후 백업본으로 되돌림
 
 **의존:** 작업 1
 **예상 파일:** `src/app/global-error.tsx`
@@ -119,7 +120,7 @@
 - [x] 세 문서에 반영, 실제 이름·비밀값 없음
 
 **검증:**
-- [ ] 수동 확인: `git diff docs/` 검토
+- [x] 수동 확인: `git diff docs/` 검토
 **의존:** 작업 2~4
 **예상 파일:** `docs/architecture.md`, `docs/migration-progress.md`, `docs/context-notes.md`
 **규모:** S

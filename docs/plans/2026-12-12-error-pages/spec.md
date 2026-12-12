@@ -62,13 +62,13 @@
 
 ## 성공 기준
 
-- [ ] 없는 주소로 들어가면 HTTP 404 응답과 함께 제목 "길을 잃었나 봐요"가 보이고, 두 버튼의 링크가 `/`·`/guide`다 (E2E)
-- [ ] 404 화면이 모바일 390px·PC 1280px에서 가로 스크롤 없이 보인다 (E2E). PC에서는 두 단 배치다
-- [ ] 360·768·1024px에서도 깨지지 않는다 (VERIFY 화면 확인)
-- [ ] 운영 빌드(`npm run build` 후 무효 구글 환경변수로 `next start`)에서 `/registry`·`/teachers`가 새 404 화면을 보여 준다
-- [ ] 페이지 하나에 임시로 예외를 넣으면 잠든 양 오류 화면이 뜨고, 오류 내용 글자가 화면에 없으며, "다시 시도"가 다시 그린다 — 확인 뒤 임시 예외를 되돌린다 (VERIFY 수동 확인)
-- [ ] 새 코드에 hex·임의 색이 없고 기존 토큰만 쓴다
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
+- [x] 없는 주소로 들어가면 HTTP 404 응답과 함께 제목 "길을 잃었나 봐요"가 보이고, 두 버튼의 링크가 `/`·`/guide`다 (E2E)
+- [x] 404 화면이 모바일 390px·PC 1280px에서 가로 스크롤 없이 보인다 (E2E). PC에서는 두 단 배치다
+- [x] 360·768·1024px에서도 깨지지 않는다 (VERIFY 화면 확인)
+- [x] 운영 빌드(`npm run build` 후 무효 구글 환경변수로 `next start`)에서 `/registry`·`/teachers`가 새 404 화면을 보여 준다
+- [x] 페이지 하나에 임시로 예외를 넣으면 잠든 양 오류 화면이 뜨고, 오류 내용 글자가 화면에 없으며, "다시 시도"가 다시 그린다 — 확인 뒤 임시 예외를 되돌린다 (VERIFY 수동 확인)
+- [x] 새 코드에 hex·임의 색이 없고 기존 토큰만 쓴다
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
 
 ## 열린 질문
 

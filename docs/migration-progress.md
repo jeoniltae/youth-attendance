@@ -359,12 +359,12 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 404·오류 화면 (길 잃은 양) — 2026-12-12 BUILD 완료 (spec·plan은 `docs/plans/2026-12-12-error-pages/`)
+- [ ] 404·오류 화면 (길 잃은 양) — 2026-12-12 VERIFY 완료 (spec·plan은 `docs/plans/2026-12-12-error-pages/`)
   - [x] 공용 `ErrorScreen`·`LostSheep` — 모바일 한 단, PC(`lg`) 그림·글 두 단, 색은 토큰 클래스만
   - [x] `not-found.tsx` — 길 잃은 양 + 출석 화면·사용 안내 버튼, E2E 4개(없는 주소 404·링크·관리자 링크 없음·360/390/1280px 배치)
   - [x] `error.tsx`·`global-error.tsx` — 잠든 양 + 다시 시도·출석 화면 버튼, 오류 내용 비노출. 임시 예외로 확인 후 되돌림
   - [x] E2E 113개·tsc·build 통과(실시트 미접속)
-  - [ ] VERIFY: 운영 빌드(`next start`, 무효 환경변수)에서 `/registry`·`/teachers`가 새 404인지, global-error 화면 확인
+  - [x] VERIFY(2026-12-12, `733c628` + 수정 1건): E2E 113개·tsc·verify-notes-lib·build·verify-local-only-routes 통과. 운영 빌드(`next start`, 무효 환경변수)에서 `/registry`·`/teachers`·없는 주소가 404 + 새 화면(5개 폭), global-error 확인. 404 탭 제목이 운영 빌드에서 사이트 기본 제목으로 뜨던 것을 `metadata`로 고침 — verify.md
   - 화면 안의 오류 문구(데이터 불러오기 실패 등)는 그대로 둠. 결정 근거는 `docs/context-notes.md`의 "404·오류 화면" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
