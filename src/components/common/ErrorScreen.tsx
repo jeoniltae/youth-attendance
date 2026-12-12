@@ -53,15 +53,19 @@ function Scenery({ mood }: { mood: "lost" | "asleep" }) {
 
 export function ErrorScreen({
   mood,
-  kicker,
+  code,
+  label,
   title,
   description,
+  errorId,
   actions,
 }: {
   mood: "lost" | "asleep";
-  kicker: string;
+  code: string;
+  label: string;
   title: string;
   description: string;
+  errorId?: string;
   actions: ReactNode;
 }) {
   return (
@@ -76,9 +80,14 @@ export function ErrorScreen({
       </div>
       <div className="flex flex-col gap-7 animate-[rise-in_0.5s_ease-out_0.08s_both] motion-reduce:animate-none">
         <div className="flex flex-col gap-2.5 px-1.5">
-          <p className="font-clock text-[13px] tracking-[2px] text-ink/70">{kicker}</p>
+          {/* 시계 글꼴은 라틴 글자만 있어 영문·숫자(code)에만 쓰고, 한글(label)은 본문 글꼴·기본 자간 */}
+          <p className="text-[13px] text-ink/70">
+            <span className="font-clock tracking-[2px]">{code}</span> · {label}
+          </p>
           <h1 className="font-display text-[28px] font-bold leading-tight text-ink lg:text-[34px]">{title}</h1>
           <p className="text-[15px] leading-relaxed text-ink/70">{description}</p>
+          {/* digest는 서버 로그와 맞춰 볼 추적용 해시라 오류 내용이 드러나지 않는다(서버에서 난 오류에만 있음) */}
+          {errorId && <p className="font-clock text-[12px] tracking-[1px] text-ink/50">오류 코드 {errorId}</p>}
         </div>
         <div className="flex gap-2.5">{actions}</div>
       </div>

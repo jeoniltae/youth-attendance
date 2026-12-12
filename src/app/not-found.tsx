@@ -12,7 +12,8 @@ export default function NotFound() {
   return (
     <ErrorScreen
       mood="lost"
-      kicker="404 · 페이지 없음"
+      code="404"
+      label="페이지 없음"
       title="길을 잃었나 봐요"
       description="찾으시는 페이지가 없어요. 주소가 바뀌었거나 잘못 입력됐을 수 있어요. 함께 돌아가요."
       actions={

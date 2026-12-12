@@ -7,6 +7,7 @@ const MISSING = "/this-page-does-not-exist";
 test("없는 주소는 404와 함께 길 잃은 양 화면을 보여 준다", async ({ page }) => {
   const res = await page.goto(MISSING);
   expect(res?.status()).toBe(404);
+  // 이 검사는 dev 서버라 운영 빌드에서만 생기는 head 순서 문제(루트 제목이 앞서는 것)는 못 잡는다 — not-found를 바꾸면 next start로 한 번 본다
   await expect(page).toHaveTitle("페이지를 찾을 수 없어요");
   await expect(page.getByRole("heading", { name: "길을 잃었나 봐요" })).toBeVisible();
   await expect(page.getByRole("img", { name: "길을 잃고 두리번거리는 양" })).toBeVisible();
