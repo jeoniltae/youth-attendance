@@ -1,7 +1,7 @@
 # 구현 계획: 404·오류 화면 디자인 (B안 — 길 잃은 양)
 
 - spec: ./spec.md (`docs/plans/2026-12-12-error-pages/`)
-- 상태: 리뷰 완료
+- 상태: 완료
 
 ## Context
 

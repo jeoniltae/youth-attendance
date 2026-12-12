@@ -359,13 +359,16 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 404·오류 화면 (길 잃은 양) — 2026-12-12 REVIEW 완료 (spec·plan은 `docs/plans/2026-12-12-error-pages/`)
+- [x] 404·오류 화면 (길 잃은 양) — 2026-12-12 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-12-error-pages/`)
   - [x] 공용 `ErrorScreen`·`LostSheep` — 모바일 한 단, PC(`lg`) 그림·글 두 단, 색은 토큰 클래스만
   - [x] `not-found.tsx` — 길 잃은 양 + 출석 화면·사용 안내 버튼, E2E 4개(없는 주소 404·링크·관리자 링크 없음·360/390/1280px 배치)
   - [x] `error.tsx`·`global-error.tsx` — 잠든 양 + 다시 시도·출석 화면 버튼, 오류 내용 비노출. 임시 예외로 확인 후 되돌림
   - [x] E2E 113개·tsc·build 통과(실시트 미접속)
   - [x] VERIFY(2026-12-12, `733c628` + 수정 1건): E2E 113개·tsc·verify-notes-lib·build·verify-local-only-routes 통과. 운영 빌드(`next start`, 무효 환경변수)에서 `/registry`·`/teachers`·없는 주소가 404 + 새 화면(5개 폭), global-error 확인. 404 탭 제목이 운영 빌드에서 사이트 기본 제목으로 뜨던 것을 `metadata`로 고침 — verify.md
   - [x] REVIEW(2026-12-12): code-review 4건 모두 수정 — 메인(/)에서 난 오류의 `출석 화면` 버튼이 먹지 않던 것(`<a>`로), 윗줄 한글 자간(code·label 분리), digest 표시·콘솔 기록, E2E 탭 제목 검사 한계 주석. 보안 점검(스킬 실패로 직접) 이상 없음. tsc·E2E 113개·build·verify-local-only-routes 재통과, 운영 빌드에서 버튼·윗줄 확인 — plan.md "리뷰 결과"
+  - [x] SHIP 판정(2026-12-12, `9e6af13` GO): 배포 델타 13파일(화면 5·테스트 1·문서 7, `origin/main`에만 있는 커밋은 머지 커밋뿐으로 내용 차이 0, package 변경 없음). tsc 0, 빌드 산출물 클라이언트 JS 31개에 비밀값(이름·값 8종) 0건, 운영 의존성 취약점 30건은 모두 기존. E2E 113개·build·verify-local-only-routes는 같은 코드로 REVIEW에서 통과
+  - [ ] 배포 후(사람): 휴대폰으로 없는 주소(예: 사이트 주소 뒤 `/abc`)와 `/registry`에 들어가 길 잃은 양 화면·탭 제목 확인
+  - 시트·API·환경변수 변경 없음 — 배포 전 사람이 할 일 없음
   - 화면 안의 오류 문구(데이터 불러오기 실패 등)는 그대로 둠. 결정 근거는 `docs/context-notes.md`의 "404·오류 화면" 섹션 참조
 - [x] 담당 교사 표시 통일 — 2026-12-07 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-07-homeroom-teacher-sync/`)
   - [x] `src/lib/homeroom.ts` 찾기·문구 함수(`homeroomOf`·`newFamilyTeachersOf`·`homeroomLabel`·`newFamilyLabel`), `HomeroomChips.tsx` 분리(메인 칩 모양 그대로)
