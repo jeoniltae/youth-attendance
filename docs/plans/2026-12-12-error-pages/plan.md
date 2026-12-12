@@ -30,8 +30,8 @@
 - [ ] 390·1280px 스크린샷(저장소 밖 임시 폴더)으로 시안과 비교 — 사용자 확인 후 다음으로
 
 ### 2단계: 오류 화면
-- [ ] 작업 3: `app/error.tsx`
-- [ ] 작업 4: `app/global-error.tsx`
+- [x] 작업 3: `app/error.tsx`
+- [x] 작업 4: `app/global-error.tsx`
 
 ### 체크포인트: 오류
 - [ ] `npx tsc --noEmit` 통과, 임시 예외로 두 화면 확인 후 임시 코드 되돌림(`git status`로 확인)
@@ -84,8 +84,8 @@
 **설명:** `'use client'`. props `{ error, unstable_retry }`(Next 16 문서 `03-file-conventions/error.md`). `ErrorScreen mood="asleep"`, kicker "ERROR · 일시적인 문제", 제목 "잠깐 쉬는 중이에요", 버튼 `<button onClick={() => unstable_retry()}>다시 시도</button>` + `/` 링크. `error`는 화면에 쓰지 않는다(lint 경고 피하려 `_error` 미사용 표기 또는 props에서 받지 않음).
 
 **완료 기준:**
-- [ ] 화면에 `error.message`·`digest` 출력 없음 (코드에 `error.` 접근 없음)
-- [ ] 임시 예외 시 잠든 양 화면이 뜨고 "다시 시도"가 다시 그린다
+- [x] 화면에 `error.message`·`digest` 출력 없음 (코드에 `error.` 접근 없음)
+- [x] 임시 예외 시 잠든 양 화면이 뜨고 "다시 시도"가 다시 그린다
 
 **검증:**
 - [ ] `npx tsc --noEmit`
@@ -100,8 +100,8 @@
 **설명:** `'use client'`, `<html lang="ko"><body className="bg-paper text-ink">`, `import "./globals.css"`, `<title>`. `ErrorScreen mood="asleep"`에 "다시 시도"(`unstable_retry`) + `/` 링크(레이아웃이 깨진 상황이라 `next/link` 대신 `<a href="/">`로 전체 새로 고침).
 
 **완료 기준:**
-- [ ] `<html>`·`<body>`·`<title>` 포함, `error` 내용 출력 없음
-- [ ] `npm run build` 통과
+- [x] `<html>`·`<body>`·`<title>` 포함, `error` 내용 출력 없음
+- [x] `npm run build` 통과
 
 **검증:**
 - [ ] `npx tsc --noEmit`, `npm run build`
