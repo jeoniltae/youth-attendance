@@ -21,12 +21,13 @@ const at = (day: string, time = "11:00:00") => new Date(`${day}T${time}+09:00`);
 
 interface Calls {
   saves: { date: string; studentId: string }[];
+  statuses: (string | undefined)[];
   dates: string[];
   ranges: string[];
 }
 
 async function mockApis(page: Page): Promise<Calls> {
-  const calls: Calls = { saves: [], dates: [], ranges: [] };
+  const calls: Calls = { saves: [], statuses: [], dates: [], ranges: [] };
   const saved = new Set<string>();
   // 먼저 등록한 것이 마지막에 걸린다 — 아래에서 정하지 않은 API는 서버로 보내지 않는다
   await page.route("**/api/**", (route) => route.fulfill({ status: 500, json: { error: "가짜 응답 없음" } }));
@@ -51,6 +52,7 @@ async function mockApis(page: Page): Promise<Calls> {
   await page.route("**/api/attendance", (route) => {
     const { date, studentId, status } = route.request().postDataJSON();
     calls.saves.push({ date, studentId });
+    calls.statuses.push(status);
     // 관리 폼은 status 없이 보내 서버가 반전한다 — 같은 규칙을 흉내 낸다
     const key = `${date}/${studentId}`;
     const next = status ?? (saved.has(key) ? "결석" : "출석");
@@ -110,6 +112,34 @@ test.describe("메인 출석체크", () => {
     });
   }
 
+  test("인터넷이 끊겨 저장되지 않은 지난 주일 체크가 성탄절 출석으로 번지지 않는다", async ({ page, context }) => {
+    await page.clock.setFixedTime(at("2026-12-20"));
+    const calls = await mockApis(page);
+    await page.goto("/");
+    await expect(card(page)).toHaveAttribute("aria-pressed", "false");
+    const teacher = page.getByRole("button", { name: "박하늘" });
+    await context.setOffline(true);
+    await teacher.click();
+    await expect(teacher).toHaveAttribute("aria-pressed", "true");
+
+    // 저장이 밀린 채로 성탄절이 된다
+    await page.clock.setFixedTime(at("2026-12-25"));
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(checkDate(page)).toContainText("2026-12-25(금)");
+    await expect(teacher).toHaveAttribute("aria-pressed", "false");
+    await teacher.click();
+    await expect(teacher).toHaveAttribute("aria-pressed", "true");
+
+    // 다시 연결되면 두 날짜의 출석이 각각 저장된다
+    await context.setOffline(false);
+    await expect.poll(() => calls.saves.length).toBe(2);
+    expect(calls.saves).toEqual([
+      { date: "2026-12-20", studentId: "T1" },
+      { date: "2026-12-25", studentId: "T1" },
+    ]);
+    expect(calls.statuses).toEqual(["출석", "출석"]);
+  });
+
   test("성탄절 밤에 켜 둔 화면은 자정이 지나면 1분 안에 잠긴다", async ({ page }) => {
     await page.clock.install({ time: at("2026-12-25", "23:59:00") });
     await mockApis(page);
@@ -150,10 +180,18 @@ test.describe("/history", () => {
     await expect(period(page)).toBeDisabled();
     await expect(period(page)).toHaveValue("1");
     await expect(page.getByText("주 평균")).toHaveCount(0);
+    const hint = page.getByText("성탄절은 하루만 볼 수 있어요");
+    await expect(hint).toBeVisible();
     await expect.poll(() => calls.dates.at(-1)).toBe("2026-12-25");
 
     await dateSelect(page).selectOption("2026-12-20");
     await expect(period(page)).toBeEnabled();
+    await expect(hint).toHaveCount(0);
+  });
+
+  test("새해 첫 주일 전에는 성탄절 안내가 나오지 않는다", async ({ page }) => {
+    await openHistory(page, "2027-01-02");
+    await expect(page.getByText("성탄절은 하루만 볼 수 있어요")).toHaveCount(0);
   });
 
   test("성탄절이 낀 2주는 주일 두 번만 센다", async ({ page }) => {

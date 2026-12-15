@@ -246,6 +246,11 @@ export function ServiceDateSelector({
         )}
       </div>
 
+      {/* 기간 선택이 왜 잠겼는지 알린다. 새해 첫 주일 전에는 고를 날짜가 없어 date가 비어 있다 */}
+      {isSingleDayOnly && date && (
+        <p className="break-keep text-center text-xs text-ink/75">성탄절은 하루만 볼 수 있어요</p>
+      )}
+
       {/*
         '지금 여러 주를 묶어 보고 있다'는 상태 표시라 눈에 걸려야 한다.
         색으로 강조하고 싶어도 stamp(2.84:1)·teal(3.97:1) 같은 강조색은 paper-deep 위

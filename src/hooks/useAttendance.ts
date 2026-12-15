@@ -25,6 +25,12 @@ function attendanceQueryKey(date: string, session: Session) {
   return ["attendance", date, session] as const;
 }
 
+// 펜딩 델타의 키 — 켜 둔 화면은 저장이 밀린 채 날짜가 바뀔 수 있어, 날짜를 빼면
+// 지난 예배일의 체크가 새 예배일 카드에 그대로 덧씌워진다
+function deltaKey(date: string, studentId: string) {
+  return `${date}/${studentId}`;
+}
+
 // 토글 요청 직렬화 큐 — 실패해도 다음 요청은 계속 진행
 let toggleQueue: Promise<unknown> = Promise.resolve();
 
@@ -43,7 +49,7 @@ export function useAttendance(date: string, session: Session, enabled: boolean =
   const queryClient = useQueryClient();
   const queryKey = attendanceQueryKey(date, session);
 
-  // 처리 중인 인원 → 목표 출석 상태. ref라 변경이 재렌더를 일으키지 않으므로 version으로 강제
+  // 처리 중인 날짜·인원(deltaKey) → 목표 출석 상태. ref라 변경이 재렌더를 일으키지 않으므로 version으로 강제
   const deltasRef = useRef(new Map<string, boolean>());
   // 델타 세대 번호 — 최종 refetch 완료 시점에 새 클릭이 없었을 때만 델타를 지우기 위한 가드
   const genRef = useRef(0);
@@ -63,7 +69,7 @@ export function useAttendance(date: string, session: Session, enabled: boolean =
       enqueueToggle(() => toggleAttendance(payload)),
     onMutate: async (payload) => {
       genRef.current++;
-      deltasRef.current.set(payload.studentId, payload.status === "출석");
+      deltasRef.current.set(deltaKey(payload.date, payload.studentId), payload.status === "출석");
       bump();
       // 진행 중인 GET은 어차피 오버레이에 덮이지만, 취소해서 불필요한 갱신을 줄인다
       await queryClient.cancelQueries({ queryKey });
@@ -71,8 +77,9 @@ export function useAttendance(date: string, session: Session, enabled: boolean =
     onError: (_err, payload) => {
       // 같은 인원의 더 나중 클릭이 델타를 덮어쓴 뒤 이전 요청이 실패할 수 있으므로,
       // 델타가 여전히 이 요청의 의도와 같을 때만 되돌린다
-      if (deltasRef.current.get(payload.studentId) === (payload.status === "출석")) {
-        deltasRef.current.delete(payload.studentId);
+      const key = deltaKey(payload.date, payload.studentId);
+      if (deltasRef.current.get(key) === (payload.status === "출석")) {
+        deltasRef.current.delete(key);
         bump();
       }
     },
@@ -94,22 +101,25 @@ export function useAttendance(date: string, session: Session, enabled: boolean =
 
   const attendedIds = useMemo(() => {
     const ids = new Set(query.data?.studentIds ?? []);
-    for (const [id, attended] of deltasRef.current) {
+    const prefix = deltaKey(date, "");
+    for (const [key, attended] of deltasRef.current) {
+      if (!key.startsWith(prefix)) continue;
+      const id = key.slice(prefix.length);
       if (attended) ids.add(id);
       else ids.delete(id);
     }
     return ids;
     // version: deltasRef 변경(bump) 시 재계산 트리거
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query.data, version]);
+  }, [query.data, version, date]);
 
   function toggle(payload: ToggleAttendancePayload) {
     // 현재 화면에 보이는(오버레이 적용된) 상태의 반대를 목표 상태로 명시해 전송
-    const current = deltasRef.current.has(payload.studentId)
-      ? deltasRef.current.get(payload.studentId)!
-      : (queryClient.getQueryData<AttendanceResponse>(queryKey)?.studentIds ?? []).includes(
-          payload.studentId,
-        );
+    const current =
+      deltasRef.current.get(deltaKey(payload.date, payload.studentId)) ??
+      (queryClient.getQueryData<AttendanceResponse>(queryKey)?.studentIds ?? []).includes(
+        payload.studentId,
+      );
     toggleMutation.mutate({ ...payload, status: current ? "결석" : "출석" });
   }
 
