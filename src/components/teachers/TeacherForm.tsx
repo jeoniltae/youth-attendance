@@ -12,7 +12,7 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { Skeleton } from "@/components/common/Skeleton";
 import { LoadingOverlay } from "@/components/common/LoadingOverlay";
 import { PhoneInput } from "@/components/common/PhoneInput";
-import { formatDateLabel, parseInputDate, sundaysThisYear } from "@/lib/date";
+import { formatDateLabel, parseInputDate, serviceDatesThisYear } from "@/lib/date";
 import { TEAM_ORDER } from "@/lib/group-members";
 import { gradeOfTeam, HOMEROOM_ROLES } from "@/lib/homeroom";
 import { toggleAttendance } from "@/api/attendance";
@@ -108,9 +108,9 @@ export function TeacherForm({
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  // 올해 일요일(예배일) 목록 — 최신이 맨 앞, 미래·작년 미포함
-  const sundayOptions = useMemo(() => sundaysThisYear(), []);
-  const [attendDate, setAttendDate] = useState(() => sundayOptions[0] ?? "");
+  // 올해 예배일(일요일·12/25) 목록 — 최신이 맨 앞, 미래·작년 미포함
+  const serviceDates = useMemo(() => serviceDatesThisYear(), []);
+  const [attendDate, setAttendDate] = useState(() => serviceDates[0] ?? "");
   const [attendStatus, setAttendStatus] = useState<
     "idle" | "adding" | "added" | "cancelling" | "cancelled"
   >("idle");
@@ -129,11 +129,11 @@ export function TeacherForm({
       setDraft(teacher ? toDraft(teacher) : emptyDraft(session));
       setConfirmDelete(false);
       setIsSaving(false);
-      setAttendDate(sundayOptions[0] ?? "");
+      setAttendDate(serviceDates[0] ?? "");
       setAttendStatus("idle");
       setAttendMessage(null);
     }
-  }, [open, teacher, session, sundayOptions]);
+  }, [open, teacher, session, serviceDates]);
 
   function update<K extends keyof TeacherDraft>(key: K, value: TeacherDraft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -390,7 +390,7 @@ export function TeacherForm({
                     <span className="text-sm font-semibold text-teal">출석 수정</span>
                   </div>
                   <div className="mb-3">
-                    <Field label="예배일 (일요일)">
+                    <Field label="예배일">
                       <select
                         className={inputClass}
                         value={attendDate}
@@ -399,7 +399,7 @@ export function TeacherForm({
                           setAttendMessage(null);
                         }}
                       >
-                        {sundayOptions.map((d) => (
+                        {serviceDates.map((d) => (
                           <option key={d} value={d}>
                             {formatDateLabel(parseInputDate(d))}
                           </option>
