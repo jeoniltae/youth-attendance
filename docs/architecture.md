@@ -407,7 +407,7 @@ src/
 │       ├── LoadingOverlay.tsx          ✅ 저장/삭제 처리 중 팝업 전체를 덮는 스피너 오버레이 (학생/교사 폼)
 │       └── ScrollToTopButton.tsx       ✅ 전역 우측 하단 TOP 버튼 — 일정 이상 스크롤 시 노출 (providers.tsx에 마운트)
 ├── hooks/
-│   ├── useAttendance.ts                ✅ 출석 데이터 + 30초 polling + Optimistic Update (토글 전용 — 기간 조회는 아래 훅)
+│   ├── useAttendance.ts                ✅ 출석 데이터 + 30초 polling + Optimistic Update(델타 키에 날짜 포함) (토글 전용 — 기간 조회는 아래 훅)
 │   ├── useAttendanceRange.ts           ✅ 기간 출석 데이터 (읽기 전용) — 진행 중인 주를 볼 때만 30초 polling
 │   ├── useClassNotes.ts                ✅ 말씀노트 체크 + 30초 polling + Optimistic(요청 직렬화·델타 키에 날짜 포함). 서버가 날짜를 거절(400, NotesDateError)하면 재시도·polling 중지. 날짜 전환 중에는 keepPreviousData로 반 제목만 유지하고 명단은 화면이 가린다
 │   ├── useNotesSummary.ts              ✅ 말씀노트 기간 집계 (polling 없음)
