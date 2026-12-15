@@ -359,13 +359,14 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 성탄절 출석체크 — REVIEW 완료(2026-12-15), SHIP 전 (spec·plan·verify는 `docs/plans/2026-12-15-christmas-attendance/`)
+- [x] 성탄절 출석체크 — 2026-12-15 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-15-christmas-attendance/`)
   - [x] `date.ts` 예배일 함수(`mostRecentServiceDate`·`serviceDatesThisYear`) — 일요일 + 매년 12/25. 2026~2040년 매일 검사
   - [x] 집계 네 곳(`attendance-count.ts`·`/api/stats`·`/api/stats/member`·`buildRangeStats`) 주일 기록만 세기 — 주일만 있는 데이터는 고치기 전과 같은 값
   - [x] 메인 12/25 체크 열기 + 켜 둔 화면 날짜 자동 갱신, `/history` 성탄절 하루 조회, `/members` 성탄절 출석 수정
   - [x] 사용 안내 문구, `scripts/verify-service-dates.mjs`·`tests/e2e/christmas.spec.ts`(20개) 추가
   - [x] VERIFY(2026-12-15, `e831a8a`) — verify.md
   - [x] REVIEW(2026-12-15): code-review 6건 중 4건 수정(오프라인 체크가 다음 예배일로 번지던 것, 안내 캡처 선택자, 기간 잠금 안내, 주석), 2건은 그대로. E2E 133개·tsc·build·verify-local-only-routes 재통과 — plan.md "리뷰 결과"
+  - [x] SHIP 판정(2026-12-15, `20bd57c` GO): 배포 델타 dev 14커밋(main 쪽은 머지 커밋뿐으로 내용 차이 0, package 변경 없음). E2E 133개·tsc·build·verify-local-only-routes·순수 검사 4종 통과, 클라이언트 JS 31개에 비밀값(이름·값 9종) 0건
   - [ ] 사람: 2026-12-20 주일 전 배포 → 12/20 평소대로 체크 → 12/25 예배 전 카드 열림 → 12/27 주일 카드 열림 확인
   - 시트·환경변수 변경 없음. 결정 근거는 `docs/context-notes.md`의 "성탄절 출석체크" 섹션 참조
 - [x] 404·오류 화면 (길 잃은 양) — 2026-12-12 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-12-error-pages/`)
