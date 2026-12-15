@@ -1,7 +1,7 @@
 # 구현 계획: 성탄절 출석체크
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료
 - 승인: 2026-12-15
 
 ## 개요 (Context)
@@ -46,8 +46,8 @@
 - [x] 작업 7: 프로젝트 문서
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 충족(사람이 할 확인 제외)
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 충족(사람이 할 확인 제외)
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -61,8 +61,8 @@
 - [x] 목록에 12/25는 당일부터 12/31까지 한 번만 나온다(주일 성탄절 포함)
 
 **검증:**
-- [ ] `node scripts/verify-service-dates.mjs`
-- [ ] 같은 명령을 `TZ=UTC`, `TZ=Asia/Seoul`, `TZ=America/Los_Angeles`로도 실행
+- [x] `node scripts/verify-service-dates.mjs`
+- [x] 같은 명령을 `TZ=UTC`, `TZ=Asia/Seoul`, `TZ=America/Los_Angeles`로도 실행
 
 **의존:** 없음
 **예상 파일:** `src/lib/date.ts`, `scripts/verify-service-dates.mjs`(새 파일, 시트 접근 없음)
@@ -80,9 +80,9 @@
 - [x] 2033-12-25(일) 기록은 네 곳 모두에서 세어진다
 
 **검증:**
-- [ ] `node scripts/verify-service-dates.mjs` (API 두 개는 실제 `GET`을 가짜 시트로 호출)
-- [ ] `node scripts/verify-export-registry.mjs`
-- [ ] `npx tsc --noEmit`
+- [x] `node scripts/verify-service-dates.mjs` (API 두 개는 실제 `GET`을 가짜 시트로 호출)
+- [x] `node scripts/verify-export-registry.mjs`
+- [x] `npx tsc --noEmit`
 
 **의존:** 작업 1(같은 검사 파일)
 **예상 파일:** `src/lib/attendance-count.ts`, `src/lib/attendance-range.ts`(집계 부분만), `src/app/api/stats/route.ts`, `src/app/api/stats/member/route.ts`, 검사 스크립트 2개
@@ -98,8 +98,8 @@
 - [x] 켜 둔 화면이 새로고침 없이 바뀐다: 12/25→12/26은 잠기고, 12/25→12/27과 12/20→12/27은 12/27로 열린다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/christmas.spec.ts tests/e2e/attendance.spec.ts tests/e2e/name-search.spec.ts tests/e2e/gates.spec.ts`
-- [ ] 화면 복귀(`visibilitychange`)와 1분 타이머를 각각 따로 검사
+- [x] `npx playwright test tests/e2e/christmas.spec.ts tests/e2e/attendance.spec.ts tests/e2e/name-search.spec.ts tests/e2e/gates.spec.ts`
+- [x] 화면 복귀(`visibilitychange`)와 1분 타이머를 각각 따로 검사
 
 **의존:** 작업 1
 **예상 파일:** `src/app/page.tsx`, `tests/e2e/christmas.spec.ts`(새 파일, 기존 `page.clock`·`page.route` 방식)
@@ -115,9 +115,9 @@
 - [x] 4주 선택 중 화살표로 성탄절을 지나 주일로 가면 4주가 유지되고, 맞춤 기간 목록에는 성탄절이 없다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/christmas.spec.ts`
-- [ ] `node scripts/verify-service-dates.mjs`에 `resolveRange` 경우 추가
-- [ ] VERIFY에서 360·390·768·1024·1280px로 잠긴 기간 선택의 모양과 가로 넘침 확인. `/`에서 명단을 받은 뒤 이동해도 게이트가 막는지 확인
+- [x] `npx playwright test tests/e2e/christmas.spec.ts`
+- [x] `node scripts/verify-service-dates.mjs`에 `resolveRange` 경우 추가
+- [x] VERIFY에서 360·390·768·1024·1280px로 잠긴 기간 선택의 모양과 가로 넘침 확인. `/`에서 명단을 받은 뒤 이동해도 게이트가 막는지 확인
 
 **의존:** 작업 1, 2
 **예상 파일:** `src/app/history/page.tsx`, `src/components/history/ServiceDateSelector.tsx`, `src/lib/attendance-range.ts`, `tests/e2e/christmas.spec.ts`
@@ -133,7 +133,7 @@
 - [x] 12/26에 `/members` 머리 날짜가 12/25로, 메인과 같다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/christmas.spec.ts tests/e2e/homeroom.spec.ts`
+- [x] `npx playwright test tests/e2e/christmas.spec.ts tests/e2e/homeroom.spec.ts`
 
 **의존:** 작업 1
 **예상 파일:** `src/components/students/StudentForm.tsx`, `src/components/teachers/TeacherForm.tsx`, `src/app/members/page.tsx`, `tests/e2e/christmas.spec.ts`
@@ -149,7 +149,7 @@
 - [x] 말씀노트 안내의 "일요일" 문구는 그대로다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/guide.spec.ts`
+- [x] `npx playwright test tests/e2e/guide.spec.ts`
 
 **의존:** 작업 3~5
 **예상 파일:** `src/app/guide/page.tsx`
@@ -165,7 +165,7 @@
 - [x] `AGENTS.md`와 `regression-check` 스킬의 안전한 스크립트 목록에 `verify-service-dates.mjs`를 넣는다
 
 **검증:**
-- [ ] 문서의 함수명·파일명을 코드와 `grep`으로 대조하고, 실제 이름·시트 ID가 없는지 diff로 확인
+- [x] 문서의 함수명·파일명을 코드와 `grep`으로 대조하고, 실제 이름·시트 ID가 없는지 diff로 확인
 
 **의존:** 작업 1~6
 **예상 파일:** 위 문서 5개

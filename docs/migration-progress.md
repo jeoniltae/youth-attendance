@@ -359,7 +359,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 성탄절 출석체크 — BUILD 완료(2026-12-15), VERIFY 전 (spec·plan은 `docs/plans/2026-12-15-christmas-attendance/`)
+- [ ] 성탄절 출석체크 — VERIFY 완료(2026-12-15, `e831a8a`), REVIEW 전 (spec·plan·verify는 `docs/plans/2026-12-15-christmas-attendance/`)
   - [x] `date.ts` 예배일 함수(`mostRecentServiceDate`·`serviceDatesThisYear`) — 일요일 + 매년 12/25. 2026~2040년 매일 검사
   - [x] 집계 네 곳(`attendance-count.ts`·`/api/stats`·`/api/stats/member`·`buildRangeStats`) 주일 기록만 세기 — 주일만 있는 데이터는 고치기 전과 같은 값
   - [x] 메인 12/25 체크 열기 + 켜 둔 화면 날짜 자동 갱신, `/history` 성탄절 하루 조회, `/members` 성탄절 출석 수정
