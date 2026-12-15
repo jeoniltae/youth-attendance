@@ -57,7 +57,7 @@ export function Header({ session, onSessionChange, date, actions, mobileMenu }: 
           }
         >
           <div className={mobileMenu ? 'flex flex-1 items-center justify-center sm:contents' : 'contents'}>
-            {/* 출석체크 대상 날짜(최근 일요일) — 스탬프색 박스로 강조해 "체크되는 날짜"임을 표시 */}
+            {/* 출석체크 대상 날짜(최근 예배일) — 스탬프색 박스로 강조해 "체크되는 날짜"임을 표시 */}
             <div className="flex flex-col items-center gap-0.5 rounded-xl border-[1.5px] border-stamp/35 bg-stamp/8 px-3 py-1.5">
               <span className="font-display text-[0.6rem] tracking-[0.15em] text-stamp/70">출석일</span>
               <span className="whitespace-nowrap font-display text-sm font-bold text-stamp">
