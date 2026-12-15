@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isSundayDate } from '@/lib/attendance-count';
 import { readSheet, SHEET } from '@/lib/sheets';
 import type { Session } from '@/types';
 import { requireRole } from '@/lib/auth';
@@ -55,9 +56,9 @@ export async function GET(request: NextRequest) {
     const teacherCount = teachers.filter((t) => t.Session === session).length;
 
     // 분자: 기간 내 출석 행을 StudentID로 명단에 조인해 '현재 이 세션' 인원만 집계.
-    // 명단에 없는 기록(탈퇴자·레거시 고아 등)은 분모가 없으므로 제외.
+    // 명단에 없는 기록(탈퇴자·레거시 고아 등)은 분모가 없으므로 제외. 주일만 센다(평일 성탄절 제외).
     const inRange = attendance.filter(
-      (r) => r.Status === '출석' && r.Date >= yearAgoStr && r.Date <= nowStr,
+      (r) => r.Status === '출석' && r.Date >= yearAgoStr && r.Date <= nowStr && isSundayDate(r.Date),
     );
     const gradeAttended: Record<string, number> = {};
     let teacherAttended = 0;

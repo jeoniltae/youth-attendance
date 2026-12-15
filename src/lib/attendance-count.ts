@@ -4,7 +4,15 @@
 type AttendanceRow = Record<string, string>;
 
 /**
- * 기간 내 인원별 출석 '날짜 수'를 센다.
+ * 'YYYY-MM-DD'가 일요일인지. 모든 출석 집계(출석률·반기 횟수·개근)는 주일만 센다 —
+ * 평일 성탄절(12/25) 출석은 기록으로만 남는다. UTC로 고정해 서버 타임존에 영향받지 않는다.
+ */
+export function isSundayDate(date: string): boolean {
+  return new Date(`${date}T00:00:00Z`).getUTCDay() === 0;
+}
+
+/**
+ * 기간 내 인원별 주일 출석 '날짜 수'를 센다.
  * 같은 날 중복 행이 있어도 Set이라 1회로 센다.
  * 기록이 없는 인원은 키가 없으므로 쓰는 쪽에서 0으로 간주한다.
  */
@@ -13,7 +21,7 @@ export function countByMember(rows: AttendanceRow[], from: string, to: string): 
 
   for (const r of rows) {
     if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
-    if (!r.StudentID) continue;
+    if (!r.StudentID || !isSundayDate(r.Date)) continue;
     let set = datesById.get(r.StudentID);
     if (!set) datesById.set(r.StudentID, (set = new Set()));
     set.add(r.Date);
@@ -24,12 +32,12 @@ export function countByMember(rows: AttendanceRow[], from: string, to: string): 
   return counts;
 }
 
-/** 기록이 하나라도 있는 날짜 수 — 1년 출석률의 분모(실제 예배일) */
+/** 기록이 하나라도 있는 주일 수 — 1년 출석률의 분모(실제 예배일) */
 export function countServiceDays(rows: AttendanceRow[], from: string, to: string): number {
   const dates = new Set<string>();
   for (const r of rows) {
     if (r.Status !== '출석' || r.Date < from || r.Date > to) continue;
-    dates.add(r.Date);
+    if (isSundayDate(r.Date)) dates.add(r.Date);
   }
   return dates.size;
 }
