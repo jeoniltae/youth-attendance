@@ -32,9 +32,9 @@ export function resolveRange(
   preset: RangePreset,
   customFrom: string,
 ): ResolvedRange {
-  if (sundayOptions.length === 0) return { from: date, to: date, weeks: 1 };
-
-  const toIndex = Math.max(0, sundayOptions.indexOf(date));
+  // 목록에 없는 날짜 — 평일 성탄절이거나 올해 일요일이 아직 없을 때. 그날 하루만 본다
+  const toIndex = sundayOptions.indexOf(date);
+  if (toIndex === -1) return { from: date, to: date, weeks: 1 };
 
   if (preset === 'custom') {
     // 화면(ServiceDateSelector)이 뒤집힌 선택을 경고로 막으므로 여기 도달할 일은 없지만,

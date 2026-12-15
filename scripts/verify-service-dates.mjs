@@ -30,7 +30,7 @@ const {
   addDays, mostRecentServiceDate, mostRecentSunday, parseInputDate, serviceDatesThisYear, sundaysThisYear, toInputDateValue,
 } = await import('../src/lib/date.ts');
 const { countByMember, countServiceDays } = await import('../src/lib/attendance-count.ts');
-const { buildRangeStats } = await import('../src/lib/attendance-range.ts');
+const { buildRangeStats, resolveRange } = await import('../src/lib/attendance-range.ts');
 const { GET: getStats } = await import('../src/app/api/stats/route.ts');
 const { GET: getMemberStats } = await import('../src/app/api/stats/member/route.ts');
 const { NextRequest } = (await import('next/server.js')).default;
@@ -66,6 +66,18 @@ for (let day = '2026-01-01'; day <= '2040-12-31'; day = addDays(day, 1)) {
   if (list.length > 0) assert.equal(list[0], target(day), `목록 첫 날짜 ${day}`);
 }
 assert.ok(sundays > 780);
+
+// ── /history 조회 구간 — 평일 성탄절은 기간과 상관없이 하루, 주일 기간에는 성탄절이 끼지 않는다 ──
+const december = sundaysThisYear(parseInputDate('2026-12-27'));
+for (const preset of [1, 4, 'year', 'custom']) {
+  assert.deepEqual(
+    resolveRange(december, '2026-12-25', preset, '2026-12-06'),
+    { from: '2026-12-25', to: '2026-12-25', weeks: 1 }, `성탄절 기간 ${preset}`,
+  );
+}
+assert.deepEqual(resolveRange(december, '2026-12-27', 2, ''), { from: '2026-12-20', to: '2026-12-27', weeks: 2 });
+assert.deepEqual(resolveRange(december, '2026-12-27', 'custom', '2026-12-06'), { from: '2026-12-06', to: '2026-12-27', weeks: 4 });
+assert.deepEqual(resolveRange([], '', 4, ''), { from: '', to: '', weeks: 1 });
 
 // ── 집계 네 곳 ──
 const students = [
@@ -140,4 +152,4 @@ assert.equal(sundayChristmas.stats.weeks, 2);
 assert.deepEqual(sundayChristmas.member, { count3m: 2, total3m: 2, count1y: 2, total1y: 2 });
 assert.deepEqual(sundayChristmas.range.counts, { A: 2, B: 1 });
 
-console.log(`통과: 체크 대상 날짜 ${cases.length}개, 15년 매일(주일 ${sundays}번), 예배일 목록, 집계 네 곳`);
+console.log(`통과: 체크 대상 날짜 ${cases.length}개, 15년 매일(주일 ${sundays}번), 예배일 목록, 조회 구간, 집계 네 곳`);
