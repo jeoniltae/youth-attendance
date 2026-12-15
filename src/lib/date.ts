@@ -79,3 +79,25 @@ export function sundaysThisYear(from: Date = getTodayInSeoul()): string[] {
   const year = from.getFullYear();
   return recentSundays(53, from).filter((d) => Number(d.slice(0, 4)) === year);
 }
+
+// 올해 12월 25일 — 요일과 관계없이 성탄절 예배가 있어 주일이 아니어도 출석을 받는다
+function christmasOf(from: Date): Date {
+  return new Date(from.getFullYear(), 11, 25);
+}
+
+// 출석을 체크·조회할 가장 최근 예배일 — 최근 일요일과 올해 지난(당일 포함) 12/25 중 늦은 날.
+// 지난해 12/25는 볼 필요가 없다. 평일 성탄절 뒤에는 12/31 안에 반드시 일요일이 있다.
+export function mostRecentServiceDate(from: Date = getTodayInSeoul()): Date {
+  const sunday = mostRecentSunday(from);
+  const christmas = christmasOf(from);
+  return christmas <= from && christmas > sunday ? christmas : sunday;
+}
+
+// 올해 지난 예배일 목록(일요일 + 평일 12/25) — 최신이 맨 앞. 하루 조회·출석 수정용이다.
+// 기간·집계는 주일만 세므로 sundaysThisYear를 쓴다.
+export function serviceDatesThisYear(from: Date = getTodayInSeoul()): string[] {
+  const sundays = sundaysThisYear(from);
+  const christmas = christmasOf(from);
+  if (christmas > from || christmas.getDay() === 0) return sundays;
+  return [...sundays, toInputDateValue(christmas)].sort().reverse();
+}
