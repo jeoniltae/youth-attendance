@@ -359,6 +359,13 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
+- [ ] 성탄절 출석체크 — BUILD 완료(2026-12-15), VERIFY 전 (spec·plan은 `docs/plans/2026-12-15-christmas-attendance/`)
+  - [x] `date.ts` 예배일 함수(`mostRecentServiceDate`·`serviceDatesThisYear`) — 일요일 + 매년 12/25. 2026~2040년 매일 검사
+  - [x] 집계 네 곳(`attendance-count.ts`·`/api/stats`·`/api/stats/member`·`buildRangeStats`) 주일 기록만 세기 — 주일만 있는 데이터는 고치기 전과 같은 값
+  - [x] 메인 12/25 체크 열기 + 켜 둔 화면 날짜 자동 갱신, `/history` 성탄절 하루 조회, `/members` 성탄절 출석 수정
+  - [x] 사용 안내 문구, `scripts/verify-service-dates.mjs`·`tests/e2e/christmas.spec.ts`(18개) 추가
+  - [ ] 사람: 2026-12-20 주일 전 배포 → 12/20 평소대로 체크 → 12/25 예배 전 카드 열림 → 12/27 주일 카드 열림 확인
+  - 시트·환경변수 변경 없음. 결정 근거는 `docs/context-notes.md`의 "성탄절 출석체크" 섹션 참조
 - [x] 404·오류 화면 (길 잃은 양) — 2026-12-12 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-12-error-pages/`)
   - [x] 공용 `ErrorScreen`·`LostSheep` — 모바일 한 단, PC(`lg`) 그림·글 두 단, 색은 토큰 클래스만
   - [x] `not-found.tsx` — 길 잃은 양 + 출석 화면·사용 안내 버튼, E2E 4개(없는 주소 404·링크·관리자 링크 없음·360/390/1280px 배치)
