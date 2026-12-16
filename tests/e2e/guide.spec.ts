@@ -73,7 +73,7 @@ test.describe("항목 공유 버튼", () => {
   const shareButtons = (page: Page) => page.getByRole("button", { name: / 링크 공유$/ });
   const statusText = (page: Page) => page.locator("main [role=status]").filter({ hasText: /\S/ });
 
-  test("절 8개·작은 주제 7개에 공유 버튼이 있고, 눌러도 펼침이 바뀌지 않는다", async ({ page }) => {
+  test("절 8개·작은 주제 8개에 공유 버튼이 있고, 눌러도 펼침이 바뀌지 않는다", async ({ page }) => {
     // 공유 시트 없는 환경으로 고정 — 복사 경로
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "share", { value: undefined, configurable: true }));
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -86,7 +86,7 @@ test.describe("항목 공유 버튼", () => {
     await expect(history).toHaveAttribute("aria-expanded", "false");
 
     await openMembers(page);
-    await expect(shareButtons(page)).toHaveCount(15);
+    await expect(shareButtons(page)).toHaveCount(16);
   });
 
   test("공유 시트가 없으면 문구를 복사하고 '링크 복사됨'을 2초 보인다 — 작은 주제는 설명 줄 없음", async ({ page, baseURL }) => {
@@ -171,6 +171,17 @@ test.describe("주소창 갱신", () => {
     await expect(page.locator("#members").getByRole("button", { name: /학생 관리/ }).first()).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#members-delete").getByRole("button", { name: "지우기", exact: true })).toHaveAttribute("aria-expanded", "true");
   });
+});
+
+test("장결자 관리 주소로 들어오면 학생 관리와 함께 펼쳐지고 캡처 4장이 보인다", async ({ page }) => {
+  await page.goto("/guide#members-absentees");
+  await expect(page.locator("#members-absentees").getByRole("button", { name: "장결자 관리", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#members-absentees-panel img")).toHaveCount(4);
+  for (const n of ["74-absent-entry", "75-absent-candidate", "76-absent-confirm", "77-absent-returned"]) {
+    const img = page.locator(`#members-absentees-panel img[src*="${n}"]`);
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  }
 });
 
 test.describe("리뷰 수정", () => {
