@@ -50,8 +50,8 @@ check('머리글 순서가 교적부 화면(RegistryTable.tsx)과 같다', () =>
 
 // ── 집계 ──
 const attendance = [
-  att('2025-12-10', 'A'), // 1년 범위 밖(하루 전)
-  att('2025-12-11', 'A'), // 1년 전 당일 — 포함
+  att('2025-12-07', 'A'), // 1년 범위 밖(직전 주일)
+  att('2025-12-14', 'A'), // 1년 범위 첫 주일 — 포함
   att('2026-11-01', 'A'), att('2026-11-01', 'A'), // 같은 날 중복 → 1회
   att('2026-11-08', 'A'), att('2026-11-15', 'A'), att('2026-11-22', 'A'),
   att('2026-11-01', 'B'),
@@ -61,8 +61,11 @@ const attendance = [
   att('2026-11-01', ''), // StudentID 없음 — 인원으로 세지 않음
 ];
 
-check('예배일 수: 출석 행이 있는 날짜만, 1년 전 당일 포함', () => {
+check('예배일 수: 출석 행이 있는 주일만, 1년 전 당일 포함', () => {
   assert.equal(countServiceDays(attendance, '2025-12-11', TODAY), 7);
+  // 1년 전 당일(2025-12-07)이 주일이면 그날도 센다
+  assert.equal(countServiceDays(attendance, '2025-12-07', '2026-12-07'), 8);
+  assert.equal(countByMember(attendance, '2025-12-07', '2026-12-07').A, 6);
 });
 check('인원별 출석: 같은 날 중복 1회, 결석 행·빈 ID 제외', () => {
   assert.deepEqual(countByMember(attendance, '2025-12-11', TODAY), { A: 5, B: 1, C: 2, E: 2 });

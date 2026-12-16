@@ -1,8 +1,10 @@
 // 개인(학생/교사) 출석 통계 — 최근 3개월/1년 출석일 수와 해당 기간의 예배일 수
 // 레거시 GAS(getStudentAttendanceStats)와 동일하게 세션 무관·날짜 단위로 집계.
+// 주일만 센다 — 평일 성탄절 출석은 기록만 남고 분자·분모 모두에서 빠진다.
 // 출석은 하루 1회 원칙이므로 같은 날 중복 행이 있어도 날짜 Set으로 1회만 센다.
 
 import { NextRequest, NextResponse } from 'next/server';
+import { isSundayDate } from '@/lib/attendance-count';
 import { readSheet, SHEET } from '@/lib/sheets';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -31,10 +33,10 @@ export async function GET(request: NextRequest) {
 
     const attendance = await readSheet(SHEET.ATTENDANCE);
     const inRange = attendance.filter(
-      (r) => r.Status === '출석' && r.Date >= yearAgoStr && r.Date <= nowStr,
+      (r) => r.Status === '출석' && r.Date >= yearAgoStr && r.Date <= nowStr && isSundayDate(r.Date),
     );
 
-    // 분모: 출석 기록이 있는 모든 날짜(=실제 예배일) 수 — 세션 무관
+    // 분모: 출석 기록이 있는 모든 주일(=실제 예배일) 수 — 세션 무관
     const total1y = new Set(inRange.map((r) => r.Date)).size;
     const total3m = new Set(
       inRange.filter((r) => r.Date >= threeMonthsAgoStr).map((r) => r.Date),

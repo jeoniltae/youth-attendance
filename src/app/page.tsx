@@ -21,7 +21,7 @@ import { SearchOverlay, type SearchOverlayHandle } from "@/components/attendance
 import { useRoster } from "@/hooks/useRoster";
 import { useAttendance } from "@/hooks/useAttendance";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { formatDateLabel, getTodayInSeoul, mostRecentSunday, parseInputDate, toInputDateValue } from "@/lib/date";
+import { formatDateLabel, getTodayInSeoul, mostRecentServiceDate, parseInputDate, toInputDateValue } from "@/lib/date";
 import {
   groupStudentsAndTeachers,
   countMembers,
@@ -45,8 +45,10 @@ function applyFilter(groups: TopGroup[], filter: FilterState): TopGroup[] {
 
 export default function Home() {
   const [session, setSession] = useState<Session>("오전");
-  // 평일에 열어도 항상 가장 최근 일요일(예배일) 기준으로 출석 조회/토글
-  const [date] = useState(() => toInputDateValue(mostRecentSunday()));
+  // 평일에 열어도 항상 가장 최근 예배일(일요일·12/25) 기준으로 출석 조회/토글.
+  // date가 아니라 today를 상태로 둔다 — 12/25→12/26처럼 date가 그대로인 날에도 다시 그려져 카드가 잠긴다
+  const [today, setToday] = useState(() => toInputDateValue(getTodayInSeoul()));
+  const date = toInputDateValue(mostRecentServiceDate(parseInputDate(today)));
   const [filter, setFilter] = useState<FilterState>({ level: "all" });
   const summaryRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -60,6 +62,20 @@ export default function Home() {
     if (filter.level === "all") return;
     resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [filter]);
+
+  // 켜 둔 화면이 지난 예배일에 머물면 주일에도 카드가 잠긴다 — 화면으로 돌아올 때와 1분마다 오늘을 다시 확인한다
+  useEffect(() => {
+    function refreshToday() {
+      if (document.visibilityState !== "visible") return;
+      setToday(toInputDateValue(getTodayInSeoul()));
+    }
+    document.addEventListener("visibilitychange", refreshToday);
+    const timer = setInterval(refreshToday, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshToday);
+      clearInterval(timer);
+    };
+  }, []);
 
   // 단일 인스턴스만 유지 — PublicGate에도 이 값을 그대로 props로 넘겨서
   // 로그인 직후 데이터 훅의 enabled가 함께 갱신되도록 한다 (별도 호출 금지)
@@ -84,9 +100,8 @@ export default function Home() {
   const isError = rosterError || attendanceError;
 
   // 화면이 다루는 날짜(date)가 실제 오늘과 같을 때만 체크 가능 — 지난 예배는 조회만,
-  // 수정은 학생 관리 화면에서. 렌더마다 실시간 재계산되므로(30초 폴링 등으로 재렌더 시)
-  // 다음 일요일 당일이 되면 별도 처리 없이 자동으로 체크 가능해진다
-  const isCheckable = toInputDateValue(getTodayInSeoul()) === date;
+  // 수정은 학생 관리 화면에서
+  const isCheckable = today === date;
 
   const groups = useMemo(
     () => groupStudentsAndTeachers(roster?.students ?? [], roster?.teachers ?? []),

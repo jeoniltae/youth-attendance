@@ -125,7 +125,7 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 
 | 컬럼 | 타입 | 설명 |
 |------|------|------|
-| Date | string | `YYYY-MM-DD` (일요일) |
+| Date | string | `YYYY-MM-DD` (일요일, 예외로 매년 12/25). 평일 12/25는 기록만 하고 집계에서 뺀다 |
 | Session | string | `오전` \| `오후` |
 | Grade | string | 학년 |
 | Class | string | 반 |
@@ -201,8 +201,8 @@ interface AttendanceRecord {
 
 | 경로 | 파일 | 설명 |
 |------|------|------|
-| `/` | `app/page.tsx` | 출석체크 메인 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩). **터치 기기 전용 이름 검색** — 요약바 아래 `이름 검색` 바(스크롤하면 오른쪽 아래 떠 있는 버튼)를 누르면 전체 화면 오버레이가 열린다. 초성·섞은 입력·공백 무시로 세션 전체(필터 무관)에서 찾고, 줄을 탭하면 출석 토글 → 검색어 비움·포커스 유지로 연속 체크, 방금 체크 목록·5초 실행 취소 알림, `미출석만` 토글. 기기 뒤로가기로 닫힘. PC(마우스)는 Ctrl+F를 쓰므로 표시하지 않는다 |
-| `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달 |
+| `/` | `app/page.tsx` | 출석체크 메인. 일요일과 12/25 당일에만 체크할 수 있고, 켜 둔 화면은 복귀할 때와 1분마다 날짜를 다시 확인한다 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩). **터치 기기 전용 이름 검색** — 요약바 아래 `이름 검색` 바(스크롤하면 오른쪽 아래 떠 있는 버튼)를 누르면 전체 화면 오버레이가 열린다. 초성·섞은 입력·공백 무시로 세션 전체(필터 무관)에서 찾고, 줄을 탭하면 출석 토글 → 검색어 비움·포커스 유지로 연속 체크, 방금 체크 목록·5초 실행 취소 알림, `미출석만` 토글. 기기 뒤로가기로 닫힘. PC(마우스)는 Ctrl+F를 쓰므로 표시하지 않는다 |
+| `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달. 평일 성탄절(12/25)은 하루 조회만 되고(기간 1주로 잠김) 기간 집계에서는 빠진다 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정). 반 머리 담임·부담임 칩·새친구 섹션 담당 칩은 메인과 같다 |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
 | `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교역자용(registry) 게이트 뒤 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담임·부담임 칩(교사 반 배정)·새친구 탭 `새친구반` 담당 칩, 출석률(1년기준) 뒤 `출석등급` 컬럼 — 상·중·하·장결, 새친구는 `새친구`) |
@@ -276,8 +276,8 @@ DELETE /api/teachers/[id]                            → 교사 삭제
 
 GET  /api/birthdays?session=오전                     → 세션별 학생 { id, grade, class, name, birthMonthDay }·교사 { id, name, birthMonthDay, lunarBirthdate } (birthMonthDay는 MM-DD — 생년·연락처·주소 없음. 월별 필터링·그룹핑은 클라이언트의 groupBirthdaysByMonth가 담당)
 
-GET  /api/stats?session=오전                         → 최근 1년 학년별·교사별 출석률 통계
-GET  /api/stats/member?id=&session=오전              → 개인(학생/교사) 최근 3개월·1년 출석일수/예배일수
+GET  /api/stats?session=오전                         → 최근 1년 학년별·교사별 출석률 통계 (주일 기록만)
+GET  /api/stats/member?id=&session=오전              → 개인(학생/교사) 최근 3개월·1년 출석일수/예배일수 (주일 기록만)
 GET  /api/stats/rates                                → { total1y, rates, firstHalf, secondHalf }
                                                        (개발 서버 전용 — route.local.ts라 운영 빌드에 없음)
                                                        (교적부·교사 현황의 "출석률(1년기준)" + 교적부의
@@ -359,7 +359,7 @@ src/
 │   │   ├── SearchOverlay.tsx           ✅ 이름 검색 전체 화면 오버레이 — **항상 마운트**, 닫힘은 clip-path + `pointer-events:none` + `inert` + 닫힘 끝 `visibility:hidden`. `open(from)`이 같은 탭 처리 안에서 inert를 풀고 입력칸에 포커스(iOS 키보드 조건). 열 때 같은 주소로 `pushState`, `popstate`면 닫힘, `←`는 `history.back()`. 움직임은 `globals.css`의 `.search-overlay` 규칙(동작 줄이기면 0). 출석 상태는 `useAttendance`의 `attendedIds`·`toggle`만 쓴다
 │   │   └── UndoToast.tsx               ✅ 이름 검색 실행 취소 알림 (5초, 남은 시간 막대). `visualViewport`로 키보드 바로 위에 띄움
 │   ├── history/
-│   │   ├── ServiceDateSelector.tsx     ✅ 조회 구간 선택 — 기준일(=종료일) + 기간 길이(1/2/4/8/13주·올해 전체·직접 지정)
+│   │   ├── ServiceDateSelector.tsx     ✅ 조회 구간 선택 — 기준일(=종료일) + 기간 길이(1/2/4/8/13주·올해 전체·직접 지정). 날짜는 `dateOptions`(일요일 + 평일 12/25), 기간은 `sundayOptions`(일요일)를 쓰고, 평일 12/25를 고르면 기간을 1주로 잠근다
 │   │   ├── AttendanceListModal.tsx     ✅ 명단 모달 — 제목 고정 + 본문만 스크롤. 1주: 출석/결석 칩 · 기간: 개인별 n/N회 + RateBar. MemberItem.type이 채워져 학생·교사가 섞이면 sticky 머리글로 나눠 표시
 │   │   ├── GroupAttendanceChart.tsx    ✅ 그룹별 출석 차트 (attendCounts + weeks — 기간 모드는 주당 평균 인원). 클릭은 막대가 아니라 **행 전체를 덮은 HTML 버튼**이 받는다(막대는 값에 비례해 타깃이 좁아짐) — 그래서 recharts 툴팁은 없음
 │   │   ├── GroupAttendanceChartSkeleton.tsx ✅ 출석 차트 로딩 스켈레톤
@@ -407,7 +407,7 @@ src/
 │       ├── LoadingOverlay.tsx          ✅ 저장/삭제 처리 중 팝업 전체를 덮는 스피너 오버레이 (학생/교사 폼)
 │       └── ScrollToTopButton.tsx       ✅ 전역 우측 하단 TOP 버튼 — 일정 이상 스크롤 시 노출 (providers.tsx에 마운트)
 ├── hooks/
-│   ├── useAttendance.ts                ✅ 출석 데이터 + 30초 polling + Optimistic Update (토글 전용 — 기간 조회는 아래 훅)
+│   ├── useAttendance.ts                ✅ 출석 데이터 + 30초 polling + Optimistic Update(델타 키에 날짜 포함) (토글 전용 — 기간 조회는 아래 훅)
 │   ├── useAttendanceRange.ts           ✅ 기간 출석 데이터 (읽기 전용) — 진행 중인 주를 볼 때만 30초 polling
 │   ├── useClassNotes.ts                ✅ 말씀노트 체크 + 30초 polling + Optimistic(요청 직렬화·델타 키에 날짜 포함). 서버가 날짜를 거절(400, NotesDateError)하면 재시도·polling 중지. 날짜 전환 중에는 keepPreviousData로 반 제목만 유지하고 명단은 화면이 가린다
 │   ├── useNotesSummary.ts              ✅ 말씀노트 기간 집계 (polling 없음)
@@ -435,10 +435,10 @@ src/
 │   ├── group-members.ts                ✅ 학생·교사 그룹핑 유틸 (학년→반→이름 정렬) + MemberItem 타입(선택 필드 `type`으로 학생/교사 구분). 학년 반 SubGroup에 `homeroom { head, sub }`(담임·부담임 이름), 새친구 TopGroup에 `newFamilyTeachers`. 학생 카드 보조 문구(`secondary`)는 쓰지 않는다
 │   ├── homeroom.ts                     ✅ 교사 반 배정 규칙 — gradeOfTeam(`N학년교사`→학년) / homeroomFromRow(시트 행 읽기, 칸 없음·허용 밖 값은 빈 값) / normalizeHomeroom(저장 전 정리·검증, 라우트가 400 판단) / homeroomOf·newFamilyTeachersOf(담당 교사 찾기) / homeroomLabel·newFamilyLabel(팝업·교적부 문구, 없으면 `미배정`)
 │   ├── name-search.ts                  ✅ 메인 이름 검색 — matchName(초성·섞은 입력·공백 무시·입력 중간 글자) / toSearchItems(그룹 → 이름·소속 라벨) / searchMembers(앞부분 일치 → 가나다 → 메인 순서). node 검사(`scripts/verify-name-search.mjs`)에서 바로 돌도록 타입만 import
-│   ├── attendance-count.ts             ✅ 출석 집계 규칙 — countByMember(하루 1회, 날짜 Set) / countServiceDays(1년 분모 = 기록 있는 날) / ratesFromCounts / statsRanges(1년·올해 반기 구간). /api/stats/rates와 교적부 엑셀 스크립트 공용이라 **다른 파일을 import하지 않는다**(Node가 바로 읽음)
+│   ├── attendance-count.ts             ✅ 출석 집계 규칙 — **주일 기록만 센다**. isSundayDate(일요일 판정, /api/stats·/api/stats/member·attendance-range도 사용) / countByMember(하루 1회, 날짜 Set) / countServiceDays(1년 분모 = 기록 있는 주일) / ratesFromCounts / statsRanges(1년·올해 반기 구간). /api/stats/rates와 교적부 엑셀 스크립트 공용이라 **다른 파일을 import하지 않는다**(Node가 바로 읽음)
 │   ├── attendance-grade.ts             ✅ 출석등급 — GRADE_HIGH(82)·GRADE_MID(22) 경계 상수 / attendanceGrade(출석률 정수 % → 상·중·하·장결) / GRADE_RANK(정렬 순위표, 새친구 최하위). 교적부 컬럼·RateBar 색이 함께 쓴다
-│   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감) / buildRangeStats(집계)
-│   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수)
+│   ├── attendance-range.ts             ✅ 기간 조회 유틸 — resolveRange(기준일+기간→구간, 올해 밖으로 안 나감, 평일 12/25는 하루) / buildRangeStats(집계, 주일만)
+│   ├── date.ts                         ✅ 한국 시간 기준 날짜 유틸 (formatDateLabel 전체 표기 / formatDateLabelShort 연도 생략 — 폭이 빠듯한 조회 컨트롤 전용 / countSundays 구간의 일요일 수 / mostRecentServiceDate 체크할 예배일(일요일·12/25) / serviceDatesThisYear 조회·수정용 예배일 목록 / sundaysThisYear 기간 계산용 일요일 목록). 검사는 `scripts/verify-service-dates.mjs`(실시트 미접속)
 │   ├── analytics.ts                    ✅ redactNoteToken — 분석 전송 주소에서 말씀노트 토큰 가리기
 │   ├── notes-period.ts                 ✅ 말씀노트 기간 — 키(2026-3) ↔ 날짜 구간, 올해 기간 목록, checkableSundays(체크 가능 일요일 — 화면·서버 공용, import 없는 순수 함수)
 │   ├── notes-token.ts                  ✅ 반별 토큰 생성·해석(HMAC + timingSafeEqual), isNoteTarget(새친구 제외)
@@ -451,7 +451,7 @@ src/
 
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
-tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · birthday.spec.ts(생일자 월·일·음력) · api-auth.spec.ts(실제 라우트 — 데이터 API 401·탭 열쇠·role·시도 제한·새 탭 재로그인·보안 헤더) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용) · auth.ts(더미 비밀번호 로그인 헬퍼)
+tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · christmas.spec.ts(12/25 앞뒤 체크 가능 여부·켜 둔 화면 날짜 갱신·`/history` 하루 조회·`/members` 출석 수정) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · birthday.spec.ts(생일자 월·일·음력) · api-auth.spec.ts(실제 라우트 — 데이터 API 401·탭 열쇠·role·시도 제한·새 탭 재로그인·보안 헤더) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용) · auth.ts(더미 비밀번호 로그인 헬퍼)
 next.config.ts                          ✅ 보안 헤더(모든 경로 X-Frame-Options·Referrer-Policy·nosniff·X-Robots-Tag noindex, `/api/*` Cache-Control no-store). 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 더미 비밀번호·`AUTH_SECRET`(`tests/e2e/auth.ts`) + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 

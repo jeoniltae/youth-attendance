@@ -3,8 +3,11 @@
 // 기본값 '1주'에서는 기존 단일 날짜 컨트롤과 화면이 동일하다(캡션 없음). 기간을 늘렸을 때만
 // 아래에 구간 캡션이 붙는다.
 //
-// 선택지는 올해 일요일 목록(sundayOptions) 밖으로 나가지 않는다 — 과거 연도는 별도
+// 선택지는 올해 예배일 목록 밖으로 나가지 않는다 — 과거 연도는 별도
 // 스프레드시트라 현재 시트에 데이터가 없기 때문(docs/yearly-sheet-operation.md).
+//
+// 평일 성탄절(12/25)은 하루 조회로만 본다. 고르면 기간을 1주로 잠그고, 일요일로 돌아가면
+// 전에 고른 기간이 다시 쓰인다.
 
 "use client";
 
@@ -61,7 +64,9 @@ function DateSelect({
 }
 
 interface ServiceDateSelectorProps {
-  /** 올해 일요일 목록 — 최신이 앞 */
+  /** 하루 조회로 고를 수 있는 날짜(일요일 + 평일 성탄절) — 최신이 앞 */
+  dateOptions: string[];
+  /** 올해 일요일 목록(기간 조회용) — 최신이 앞 */
   sundayOptions: string[];
   /** 기준일 — select의 제어 값. 사용자가 고른 원본이며 화면 표기에는 쓰지 않는다 */
   date: string;
@@ -83,10 +88,11 @@ interface ServiceDateSelectorProps {
 }
 
 export function ServiceDateSelector({
+  dateOptions,
   sundayOptions,
   date,
   onDateChange,
-  preset,
+  preset: selectedPreset,
   onPresetChange,
   customFrom,
   onCustomFromChange,
@@ -102,19 +108,21 @@ export function ServiceDateSelector({
     description: string;
   } | null>(null);
 
+  const isSingleDayOnly = !sundayOptions.includes(date);
+  const preset = isSingleDayOnly ? 1 : selectedPreset;
   const isCustom = preset === "custom";
-  const dateIndex = sundayOptions.indexOf(date);
-  const isPrevDisabled = dateIndex === -1 || dateIndex >= sundayOptions.length - 1;
+  const dateIndex = dateOptions.indexOf(date);
+  const isPrevDisabled = dateIndex === -1 || dateIndex >= dateOptions.length - 1;
   const isNextDisabled = dateIndex <= 0;
 
-  function goToPrevSunday() {
+  function goToPrevDate() {
     if (isPrevDisabled) return;
-    onDateChange(sundayOptions[dateIndex + 1]);
+    onDateChange(dateOptions[dateIndex + 1]);
   }
 
-  function goToNextSunday() {
+  function goToNextDate() {
     if (isNextDisabled) return;
-    onDateChange(sundayOptions[dateIndex - 1]);
+    onDateChange(dateOptions[dateIndex - 1]);
   }
 
   // 목록보다 긴 프리셋은 의미가 없으므로 숨긴다 (연초에 올해 일요일이 몇 개 없을 때)
@@ -164,9 +172,9 @@ export function ServiceDateSelector({
         {!isCustom && (
           <button
             type="button"
-            onClick={goToPrevSunday}
+            onClick={goToPrevDate}
             disabled={isPrevDisabled}
-            aria-label="이전 주일"
+            aria-label="이전 예배일"
             className={ARROW_CLASS}
           >
             <ChevronLeft className="size-4" />
@@ -193,18 +201,18 @@ export function ServiceDateSelector({
         ) : (
           <DateSelect
             value={date}
-            options={sundayOptions}
+            options={dateOptions}
             onChange={onDateChange}
-            label="조회할 예배일 (일요일)"
+            label="조회할 예배일"
           />
         )}
 
         {!isCustom && (
           <button
             type="button"
-            onClick={goToNextSunday}
+            onClick={goToNextDate}
             disabled={isNextDisabled}
-            aria-label="다음 주일"
+            aria-label="다음 예배일"
             className={ARROW_CLASS}
           >
             <ChevronRight className="size-4" />
@@ -219,8 +227,9 @@ export function ServiceDateSelector({
                 const v = e.target.value;
                 onPresetChange(v === "year" || v === "custom" ? v : Number(v));
               }}
+              disabled={isSingleDayOnly}
               aria-label="조회 기간"
-              className={PILL_CLASS}
+              className={`${PILL_CLASS} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-ink/30`}
             >
               {/* select 폭은 '가장 긴 옵션'이 정한다 — 1주가 선택돼 있어도 예전엔
                   "13주(분기)" 때문에 119px였다. 라벨을 줄여 폭을 되찾는다(의미는 그대로) */}
@@ -236,6 +245,11 @@ export function ServiceDateSelector({
           </div>
         )}
       </div>
+
+      {/* 기간 선택이 왜 잠겼는지 알린다. 새해 첫 주일 전에는 고를 날짜가 없어 date가 비어 있다 */}
+      {isSingleDayOnly && date && (
+        <p className="break-keep text-center text-xs text-ink/75">성탄절은 하루만 볼 수 있어요</p>
+      )}
 
       {/*
         '지금 여러 주를 묶어 보고 있다'는 상태 표시라 눈에 걸려야 한다.

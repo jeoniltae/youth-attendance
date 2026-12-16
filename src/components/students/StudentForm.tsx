@@ -12,7 +12,7 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { Skeleton } from "@/components/common/Skeleton";
 import { LoadingOverlay } from "@/components/common/LoadingOverlay";
 import { PhoneInput } from "@/components/common/PhoneInput";
-import { formatDateLabel, parseInputDate, sundaysThisYear } from "@/lib/date";
+import { formatDateLabel, parseInputDate, serviceDatesThisYear } from "@/lib/date";
 import { toggleAttendance } from "@/api/attendance";
 import { getMemberStats } from "@/api/stats";
 import {
@@ -125,9 +125,9 @@ export function StudentForm({
       : draft.grade === "새친구"
         ? newFamilyLabel(newFamilyTeachersOf(teachers))
         : homeroomLabel(homeroomOf(teachers, draft.grade, draft.class));
-  // 올해 일요일(예배일) 목록 — 최신이 맨 앞, 미래·작년 미포함
-  const sundayOptions = useMemo(() => sundaysThisYear(), []);
-  const [attendDate, setAttendDate] = useState(() => sundayOptions[0] ?? "");
+  // 올해 예배일(일요일·12/25) 목록 — 최신이 맨 앞, 미래·작년 미포함
+  const serviceDates = useMemo(() => serviceDatesThisYear(), []);
+  const [attendDate, setAttendDate] = useState(() => serviceDates[0] ?? "");
   const [attendStatus, setAttendStatus] = useState<
     "idle" | "adding" | "added" | "cancelling" | "cancelled"
   >("idle");
@@ -146,11 +146,11 @@ export function StudentForm({
       setDraft(student ? { ...student } : emptyDraft(session, defaultGrade ?? "1"));
       setConfirmDelete(false);
       setIsSaving(false);
-      setAttendDate(sundayOptions[0] ?? "");
+      setAttendDate(serviceDates[0] ?? "");
       setAttendStatus("idle");
       setAttendMessage(null);
     }
-  }, [open, student, session, defaultGrade, sundayOptions]);
+  }, [open, student, session, defaultGrade, serviceDates]);
 
   function update<K extends keyof StudentDraft>(key: K, value: StudentDraft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -435,7 +435,7 @@ export function StudentForm({
                     <span className="text-sm font-semibold text-ink">출석 수정</span>
                   </div>
                   <div className="mb-3">
-                    <Field label="예배일 (일요일)">
+                    <Field label="예배일">
                       <select
                         className={inputClass}
                         value={attendDate}
@@ -444,7 +444,7 @@ export function StudentForm({
                           setAttendMessage(null);
                         }}
                       >
-                        {sundayOptions.map((d) => (
+                        {serviceDates.map((d) => (
                           <option key={d} value={d}>
                             {formatDateLabel(parseInputDate(d))}
                           </option>

@@ -16,13 +16,14 @@ description: 피처 개발이 끝난 뒤 기존 핵심 기능(출석 토글·인
 | `npm run test:e2e` | 포트 3200 서버가 구글 환경변수를 무효값으로 덮고, 브라우저 요청은 `tests/e2e/mock.ts`의 `page.route`가 가짜로 응답 |
 | `npx tsc --noEmit`, `npm run build` | 시트 접속 없음 |
 | `node scripts/verify-notes-lib.mjs` | 순수 함수 검사, 시트 접근 없음 |
+| `node scripts/verify-service-dates.mjs` | 예배일 날짜·집계 네 곳 검사. 통계 API는 시트·인증 모듈을 가짜로 바꿔 실행, 시트 접근 없음 |
 | `node scripts/verify-local-only-routes.mjs` | `npm run build` 산출물(`.next`)만 읽음, 시트 접근 없음 |
 | 새로 쓰는 순수 함수 검사 (`node`로 `src/lib/*.ts` import) | `src/lib/sheets.ts`를 import하지 않는 한 안전 |
 
 | 금지 | 이유 |
 |---|---|
 | `npm run dev`(포트 3000)나 `.env.local`로 띄운 서버에 브라우저·`curl` 접속 | 출석 토글·삭제가 **운영 시트에 그대로 기록**된다 |
-| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`verify-name-search.mjs`·`student-notes-lib.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
+| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`verify-name-search.mjs`·`verify-service-dates.mjs`·`student-notes-lib.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
 | `src/lib/sheets.ts`를 import하는 검사 코드 | 실시트 클라이언트가 만들어진다 |
 
 - 실시트 확인이 꼭 필요하다고 판단되면 **실행하지 말고** 보고서의 "사람이 할 확인"에 적는다.
@@ -83,7 +84,7 @@ git status --short
   - 같은 날 중복 행이 있어도 하루 1회만 센다 (날짜 Set)
   - 분모: 1년 출석률 = 실제 예배일 수 / 반기·말씀노트 = 기간의 일요일 수(고정)
   - 기간 모드: 개근 + 부분 출석 + 결석 = 명단 인원
-- 수단: 순수 함수는 `node`로 직접 import해 assert (`scripts/verify-notes-lib.mjs` 패턴, 결과 파일은 스크래치 폴더). Route Handler 안의 계산은 코드 확인
+- 수단: 순수 함수는 `node`로 직접 import해 assert (`scripts/verify-notes-lib.mjs` 패턴, 결과 파일은 스크래치 폴더). Route Handler 안의 계산은 코드 확인 (`/api/stats`·`/api/stats/member`는 `scripts/verify-service-dates.mjs`가 실행해 본다)
 
 ### E. 말씀노트 토큰 API
 - 대상 파일: `src/app/api/notes/class/**`, `src/lib/notes-token.ts`, `src/lib/notes-period.ts`, `ClassNotesScreen.tsx`, `useClassNotes.ts`, `src/lib/analytics.ts`

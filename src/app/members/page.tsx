@@ -18,7 +18,7 @@ import {
   type TopGroup,
 } from "@/lib/group-members";
 import { YearlyStats } from "@/components/stats/YearlyStats";
-import { mostRecentSunday, toInputDateValue } from "@/lib/date";
+import { mostRecentServiceDate, toInputDateValue } from "@/lib/date";
 import { useStudents } from "@/hooks/useStudents";
 import { useTeachers } from "@/hooks/useTeachers";
 import { useAuthGate } from "@/hooks/useAuthGate";
@@ -163,7 +163,7 @@ interface TeacherModalState {
 export default function MembersPage() {
   const [session, setSession] = useState<Session>("오전");
   // Header의 DATE 표시용 — 이 페이지의 출석 수정은 학생/교사 폼 내 날짜 드롭다운이 별도로 담당
-  const [headerDate] = useState(() => toInputDateValue(mostRecentSunday()));
+  const [headerDate] = useState(() => toInputDateValue(mostRecentServiceDate()));
   const [filter, setFilter] = useState<FilterState>({ level: "all" });
   const resultsRef = useRef<HTMLDivElement>(null);
 

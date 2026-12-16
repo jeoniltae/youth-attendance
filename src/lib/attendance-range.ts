@@ -8,6 +8,8 @@
 // 이는 /api/stats와 동일한 의도적 근사다 — 분자·분모 기준을 통일해 세션 이동·학년 변경·
 // 탈퇴자 고아 기록이 통계를 깨뜨리지 않게 한다.
 
+import { isSundayDate } from '@/lib/attendance-count';
+
 /** 기간 길이 선택값 — 숫자는 주 수, 'year'는 올해 전체, 'custom'은 시작·종료일 직접 지정 */
 export type RangePreset = number | 'year' | 'custom';
 
@@ -30,9 +32,9 @@ export function resolveRange(
   preset: RangePreset,
   customFrom: string,
 ): ResolvedRange {
-  if (sundayOptions.length === 0) return { from: date, to: date, weeks: 1 };
-
-  const toIndex = Math.max(0, sundayOptions.indexOf(date));
+  // 목록에 없는 날짜 — 평일 성탄절이거나 올해 일요일이 아직 없을 때. 그날 하루만 본다
+  const toIndex = sundayOptions.indexOf(date);
+  if (toIndex === -1) return { from: date, to: date, weeks: 1 };
 
   if (preset === 'custom') {
     // 화면(ServiceDateSelector)이 뒤집힌 선택을 경고로 막으므로 여기 도달할 일은 없지만,
@@ -73,6 +75,7 @@ export function buildRangeStats(
   const weeklyTotals: { date: string; attended: number }[] = [];
 
   for (const date of Object.keys(dates).sort()) {
+    if (!isSundayDate(date)) continue; // 평일 성탄절은 하루 조회로만 본다
     // 명단에 없는 id(탈퇴자·다른 세션·레거시 고아 기록)는 분자에서 제외
     const ids = dates[date].filter((id) => memberIds.has(id));
     if (ids.length === 0) continue; // 이 세션 기준으로는 예배가 없던 날

@@ -355,7 +355,7 @@
       "url": "/history",
       "marks": [
         {
-          "css": "select[aria-label='조회할 예배일 (일요일)']",
+          "css": "select[aria-label='조회할 예배일']",
           "label": "①"
         },
         {

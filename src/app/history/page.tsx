@@ -24,16 +24,18 @@ import { useAttendanceRange } from "@/hooks/useAttendanceRange";
 import { useAuthGate } from "@/hooks/useAuthGate";
 import { groupStudentsAndTeachers, type MemberItem } from "@/lib/group-members";
 import { buildRangeStats, resolveRange, type RangePreset } from "@/lib/attendance-range";
-import { sundaysThisYear } from "@/lib/date";
+import { serviceDatesThisYear, sundaysThisYear } from "@/lib/date";
 import type { Session } from "@/types";
 
 const SESSIONS: Session[] = ["오전", "오후"];
 
 export default function HistoryPage() {
-  // 올해 일요일(예배일) 목록 — index 0이 가장 최근, 값이 클수록 과거.
+  // 올해 일요일 목록(기간 계산용) — index 0이 가장 최근, 값이 클수록 과거.
   // 과거 연도는 별도 스프레드시트라 현재 시트에 없으므로 구간은 이 목록을 벗어나지 않는다.
   const sundayOptions = useMemo(() => sundaysThisYear(), []);
-  const [date, setDate] = useState(() => sundayOptions[0] ?? "");
+  // 하루 조회로 고를 수 있는 날짜 — 일요일 + 평일 성탄절
+  const dateOptions = useMemo(() => serviceDatesThisYear(), []);
+  const [date, setDate] = useState(() => dateOptions[0] ?? "");
   const [preset, setPreset] = useState<RangePreset>(1);
   const [customFrom, setCustomFrom] = useState(() => sundayOptions[0] ?? "");
   const [session, setSession] = useState<Session>("오전");
@@ -154,6 +156,7 @@ export default function HistoryPage() {
         style={{ animationDelay: "70ms" }}
       >
         <ServiceDateSelector
+          dateOptions={dateOptions}
           sundayOptions={sundayOptions}
           date={date}
           onDateChange={setDate}
