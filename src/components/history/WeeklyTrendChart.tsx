@@ -93,7 +93,7 @@ function DateTick({
 
 interface WeeklyTrendChartProps {
   weeklyTotals: { date: string; attended: number }[];
-  /** 세션 전체 인원 — 헤더에 기준으로 표기 */
+  /** 세션 전체 인원(주당 평균 대상 인원) — 헤더에 기준으로 표기 */
   total: number;
   onSelectDate: (date: string) => void;
 }
