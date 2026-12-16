@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
+import { absentSinceOf } from '@/lib/absence';
 import { toBirthdayStudent, toBirthdayTeacher } from '@/lib/member-rows';
 import type { Session } from '@/types';
 import { requireRole } from '@/lib/auth';
@@ -29,7 +30,10 @@ export async function GET(request: NextRequest) {
       readSheet(SHEET.TEACHERS),
     ]);
 
-    const students = studentRows.filter((r) => r.Session === session).map(toBirthdayStudent);
+    // 지금 장결인 학생은 뺀다 — 해제하면 다시 나온다
+    const students = studentRows
+      .filter((r) => r.Session === session && !absentSinceOf(r))
+      .map(toBirthdayStudent);
     const teachers = teacherRows.filter((r) => r.Session === session).map(toBirthdayTeacher);
 
     return NextResponse.json({ students, teachers });
