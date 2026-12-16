@@ -127,6 +127,28 @@ export async function updateRow(sheetName: string, rowNumber: number, values: st
   });
 }
 
+// 한 행에서 머리글로 고른 칸만 요청 1번으로 쓴다 — 나머지 칸은 건드리지 않는다 (header는 readHeaderRow 결과)
+// ponytail: 열 이름을 한 글자로 만들어 Z열까지만 된다(넘으면 API 오류). 26열을 넘기면 두 글자 열을 지원할 것
+export async function updateCells(
+  sheetName: string,
+  rowNumber: number,
+  header: string[],
+  values: Record<string, string>,
+): Promise<void> {
+  const data = Object.entries(values).map(([name, value]) => {
+    const column = header.indexOf(name);
+    if (column === -1) throw new Error(`머리글을 찾을 수 없습니다: ${sheetName} ${name}`);
+    return {
+      range: `${sheetName}!${String.fromCharCode(65 + column)}${rowNumber}`,
+      values: [[value]],
+    };
+  });
+  await getSheetsClient().spreadsheets.values.batchUpdate({
+    spreadsheetId: SPREADSHEET_ID,
+    requestBody: { valueInputOption: 'RAW', data },
+  });
+}
+
 // 조건에 맞는 행을 지우는 대신 첫 칸만 표시를 남기고 비운다 — 행 번호가 밀리지 않아, 서로 다른 반이
 // 동시에 해제해도 남의 행을 건드리지 않는다. 줄을 완전히 비우지 않는 건 append가 표의 끝을 찾기 때문이다.
 // rows는 readSheet·readSheets로 읽은 전체 행(번호 계산 기준). 추가는 끝에만 일어나므로 조금 전 값이어도 안전하다

@@ -19,6 +19,8 @@ export interface Student {
   attendanceRate: string;
   baptism: string;
   gender: string;
+  /** 장결 지정일(YYYY-MM-DD). 비어 있거나 없으면 장결이 아니다 — 판단은 lib/absence.ts */
+  absentSince?: string;
 }
 
 export interface Teacher {
@@ -40,7 +42,7 @@ export interface Teacher {
 export type HomeroomRole = "" | "담임" | "부담임";
 
 /** 출석체크·출석 현황용 명단 — 연락처·주소·생년월일 같은 개인정보를 뺀 필드만 (/api/roster) */
-export type RosterStudent = Pick<Student, 'id' | 'session' | 'grade' | 'class' | 'name'>;
+export type RosterStudent = Pick<Student, 'id' | 'session' | 'grade' | 'class' | 'name' | 'absentSince'>;
 export type RosterTeacher = Pick<
   Teacher,
   'id' | 'session' | 'team' | 'name' | 'homeroomClass' | 'homeroomRole'

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, SHEET } from '@/lib/sheets';
+import { absentSinceOf } from '@/lib/absence';
 import type { Session, Student } from '@/types';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -23,6 +24,7 @@ function toStudent(row: Record<string, string>): Student {
     attendanceRate: row['출석률'],
     baptism: row['세례'],
     gender: row.gender,
+    absentSince: absentSinceOf(row),
   };
 }
 
