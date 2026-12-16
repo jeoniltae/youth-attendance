@@ -21,6 +21,7 @@ const DATA_APIS: { method: "get" | "post" | "put" | "delete"; url: string }[] = 
   { method: "post", url: "/api/teachers" },
   { method: "put", url: "/api/teachers/T-0000-000" },
   { method: "delete", url: "/api/teachers/T-0000-000" },
+  { method: "get", url: "/api/absences?session=오전" },
   { method: "get", url: "/api/stats?session=오전" },
   { method: "get", url: "/api/stats/member?id=S-0000-000" },
   { method: "get", url: "/api/notes/summary?period=2026-1" },

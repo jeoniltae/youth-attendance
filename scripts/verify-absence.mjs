@@ -68,7 +68,7 @@ const setToday = (day) => {
 const { absentSinceOf, isCounted, needsClass } = await import('../src/lib/absence.ts');
 const { PUT: putAbsence } = await import('../src/app/api/students/[id]/absence/route.ts');
 const { PUT: putStudent } = await import('../src/app/api/students/[id]/route.ts');
-const { GET: getStudents } = await import('../src/app/api/students/route.ts');
+const { GET: getStudents, POST: postStudent } = await import('../src/app/api/students/route.ts');
 const { GET: getRoster } = await import('../src/app/api/roster/route.ts');
 const { averageTarget, buildRangeStats } = await import('../src/lib/attendance-range.ts');
 const { groupStudentsAndTeachers } = await import('../src/lib/group-members.ts');
@@ -76,12 +76,14 @@ const { GET: getStats } = await import('../src/app/api/stats/route.ts');
 const { GET: getBirthdays } = await import('../src/app/api/birthdays/route.ts');
 const { GET: getNotesClass } = await import('../src/app/api/notes/class/route.ts');
 const { GET: getNotesSummary } = await import('../src/app/api/notes/summary/route.ts');
+const { GET: getAbsences } = await import('../src/app/api/absences/route.ts');
+const { buildAbsenceOverview } = await import('../src/lib/absence-overview.ts');
 const { makeClassToken } = await import('../src/lib/notes-token.ts');
 const { addDays } = await import('../src/lib/date.ts');
 const { NextRequest } = (await import('next/server.js')).default;
 
-async function call(handler, url, { id, body } = {}) {
-  const request = new NextRequest(`http://localhost${url}`, body ? { method: 'PUT', body: JSON.stringify(body) } : undefined);
+async function call(handler, url, { id, body, method = 'PUT' } = {}) {
+  const request = new NextRequest(`http://localhost${url}`, body ? { method, body: JSON.stringify(body) } : undefined);
   const res = await handler(request, { params: Promise.resolve({ id }) });
   return { status: res.status, json: await res.json() };
 }
@@ -253,5 +255,72 @@ grids.SermonNotes = [['Date', 'StudentID'], ...Object.entries(notesBy).flatMap((
 const summary = (await call(getNotesSummary, '/api/notes/summary?period=2026-2')).json;
 assert.deepEqual(summary.students.map((s) => s.id).sort(), ['A', 'After', 'P12']);
 assert.deepEqual(Object.keys(summary.students[0]).sort(), ['class', 'count', 'grade', 'id', 'name', 'phone', 'session'], '응답 필드는 그대로');
+
+// ── 장결자 화면 집계 ──
+// 예배가 있던 주일 count번(5/3부터). K는 매주 나와 예배가 있던 날을 만든다
+const weeksOf = (count, extra = {}) => ({ ...Object.fromEntries(sundays(count).map((d) => [d, ['K']])), ...extra });
+const add = (byDate, date, ...who) => ({ ...byDate, [date]: [...(byDate[date] ?? []), ...who] });
+const person = (id, absentSince = '') => ({ ID: id, Session: '오전', 장결지정일: absentSince });
+const records = (byDate) => attendanceGrid(byDate).slice(1).map(([Date, StudentID, Status]) => ({ Date, StudentID, Status }));
+const overview = (students, byDate, today) => buildAbsenceOverview(students, records(byDate), today);
+
+// 주일 13번 중 첫 주에 나온 F는 12번, 둘째 주에 나온 S는 11번 연속 결석이다
+const day = (n) => sundays(n).at(-1); // n번째 예배 주일
+let byDate = add(add(weeksOf(13), day(1), 'F'), day(2), 'S');
+const trio = [person('F'), person('S'), person('K')];
+let result = overview(trio, byDate, addDays(day(13), 3));
+assert.deepEqual(result, {
+  serviceWeeks: 13, candidateIds: ['F'],
+  stats: { F: { lastDate: day(1), missedWeeks: 12, attendedSince: 0, recent: false } },
+});
+// 주일 아침에 한 명만 체크돼도 전날과 같고, 그날 나온 후보는 바로 빠진다
+assert.deepEqual(overview(trio, add(byDate, day(14), 'K'), day(14)), result, '오늘은 결석으로 세지 않는다');
+assert.deepEqual(overview(trio, add(byDate, day(14), 'F'), day(14)).candidateIds, []);
+assert.deepEqual(overview(trio, add(byDate, day(14), 'K'), addDays(day(14), 1)).candidateIds, ['F', 'S']);
+// 작년 기록은 세지 않고, 예배가 12번 미만이면 올해 한 번도 안 나왔어도 후보가 없다
+assert.deepEqual(overview([person('Z')], weeksOf(11, { '2025-12-28': ['Z'] }), '2026-12-16'), { serviceWeeks: 11, candidateIds: [], stats: {} });
+assert.equal(overview([person('Z')], weeksOf(12), '2026-12-16').stats.Z.lastDate, '');
+assert.deepEqual(overview([person('Z')], {}, '2026-12-16'), { serviceWeeks: 0, candidateIds: [], stats: {} });
+assert.deepEqual(overview([person('Z', '2025-10-19')], {}, '2026-01-01').stats.Z, { lastDate: '', missedWeeks: 0, attendedSince: 0, recent: false });
+
+// 평일 성탄절(2026-12-25 금) — 예배 주일로 세지 않고, 그날 나와도 주일 연속 결석은 이어진다
+const toDecember = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [addDays('2026-12-20', -7 * i), ['K']]));
+const withoutXmas = overview([person('Z')], toDecember, '2026-12-26');
+assert.deepEqual(overview([person('Z')], { ...toDecember, '2026-12-25': ['K'] }, '2026-12-26'), withoutXmas);
+assert.deepEqual(withoutXmas.candidateIds, ['Z']);
+result = overview([person('Z')], { ...toDecember, '2026-12-25': ['Z'] }, '2026-12-26');
+assert.deepEqual(result.stats.Z, { lastDate: '2026-12-25', missedWeeks: 12, attendedSince: 0, recent: false });
+
+// 다시 출석 — 최근 예배 주일 4번 안이면 알리고, 5번째 전이면 알리지 않는다. 지정 전 출석은 세지 않는다
+const back = (since, ...weeks) =>
+  overview([person('B', since)], weeks.reduce((acc, n) => add(acc, day(n), 'B'), weeksOf(13)), addDays(day(13), 3)).stats.B;
+assert.deepEqual(back(day(5), 4, 6, 10), { lastDate: day(10), missedWeeks: 3, attendedSince: 2, recent: true });
+assert.equal(back(day(5), 9).recent, false);
+assert.deepEqual(back(day(13), 12), { lastDate: day(12), missedWeeks: 1, attendedSince: 0, recent: false });
+
+// 실제 라우트 — 볼 세션 학생만, 이름 없이
+setToday('2026-12-16');
+setStudents([studentRow('F', '1', '1', ''), studentRow('X', '1', '1', '2026-10-18'), studentRow('P', '1', '1', '', '홍길동', '오후')]);
+grids.Attendance = attendanceGrid(weeksOf(12));
+res = await call(getAbsences, url('/api/absences'));
+assert.equal(res.status, 200);
+assert.deepEqual([res.json.candidateIds, Object.keys(res.json.stats)], [['F'], ['F', 'X']]);
+assert.ok(!JSON.stringify(res.json).includes('홍길동'));
+assert.equal((await call(getAbsences, '/api/absences')).status, 400);
+
+// ── 같은 이름의 장결자 ──
+const register = (body) =>
+  call(postStudent, '/api/students', { method: 'POST', body: { session: '오전', grade: '1', class: '1', name: '홍길동', ...body } });
+setStudents([studentRow('A', '1', '1', '', '박민수'), studentRow('X', '2', '', '2026-10-18', ' 홍길동', '오후')]);
+res = await register({ name: '홍길동 ' });
+assert.equal(res.status, 409);
+assert.deepEqual(res.json.sameName, [{ session: '오후', grade: '2', class: '' }], '반대 세션도, 공백이 달라도 찾는다');
+assert.deepEqual(writes, [], '알리기만 하고 등록하지 않는다');
+assert.equal((await register({ allowSameName: 'true' })).status, 409);
+assert.equal((await register({ allowSameName: true })).status, 201);
+assert.equal(writes.length, 1);
+writes = [];
+assert.equal((await register({ name: '박민수' })).status, 201, '장결이 아닌 동명이인은 알림 없이 등록');
+assert.equal(writes.length, 1);
 
 console.log('verify-absence: 모든 검사 통과');

@@ -44,6 +44,31 @@ test("시상 명단을 본 뒤 인증이 풀리면 다시 들어와도 게이트
   await expectGateOnly(page);
 });
 
+test("/members에서 명단을 받은 뒤 인증이 풀리면 장결자 화면 게이트 뒤에 이름과 숫자가 없다", async ({ page }) => {
+  const students = data.students.slice(0, 3).map((s) => ({
+    ...data.defaults.student,
+    ...s,
+    session: "오전",
+    absentSince: s.name === FIRST_STUDENT ? "2026-10-18" : "",
+  }));
+  const stats = { [students[0].id]: { lastDate: "", missedWeeks: 0, attendedSince: 0, recent: false } };
+  await page.route("**/api/students?*", (route) => route.fulfill({ json: { students } }));
+  await page.route("**/api/teachers?*", (route) => route.fulfill({ json: { teachers: [] } }));
+  await page.route("**/api/absences?*", (route) => route.fulfill({ json: { serviceWeeks: 0, candidateIds: [], stats } }));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: students[1].name })).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("admin_token", "e2e"));
+  await goClientSide(page, "/absentees");
+  await expect(page.getByText(FIRST_STUDENT).first()).toBeVisible();
+
+  await goClientSide(page, "/members");
+  await expect(page.getByText(students[1].name).first()).toBeVisible();
+  await page.evaluate(() => sessionStorage.removeItem("admin_token"));
+  await goClientSide(page, "/absentees");
+  await expectGateOnly(page);
+  await expect(page.getByText(/\d명/)).toHaveCount(0);
+});
+
 test("서버가 401을 주면 명단을 보던 화면이 게이트로 돌아간다", async ({ page }) => {
   await page.clock.install();
   await page.goto("/");
