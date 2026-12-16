@@ -4,7 +4,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheets, SHEET } from '@/lib/sheets';
 import { countSundays } from '@/lib/date';
-import { periodFromKey } from '@/lib/notes-period';
+import { absentSinceOf, isCounted } from '@/lib/absence';
+import { AWARD_COUNT, periodFromKey } from '@/lib/notes-period';
 import { isNoteTarget } from '@/lib/notes-token';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -42,7 +43,11 @@ export async function GET(request: NextRequest) {
           name: r.Name,
           phone: r.Phone,
           count: datesById.get(r.ID)?.size ?? 0,
+          absentSince: absentSinceOf(r),
         }))
+        // 기수가 끝나기 전에 장결이 된 학생은 빼되, 시상 기준을 채웠으면 남긴다
+        .filter((s) => isCounted(s.absentSince, period.to, s.count >= AWARD_COUNT))
+        .map(({ absentSince: _, ...s }) => s)
         .sort(
           (a, b) =>
             b.count - a.count ||

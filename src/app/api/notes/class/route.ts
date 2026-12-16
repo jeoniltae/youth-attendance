@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { appendRow, readSheets, retireRowsWhere, SHEET } from '@/lib/sheets';
+import { absentSinceOf, isCounted } from '@/lib/absence';
 import { isNoteTarget, resolveClassToken } from '@/lib/notes-token';
 import type { ClassKey } from '@/lib/notes-token';
 import { getTodayInSeoul, toInputDateValue } from '@/lib/date';
@@ -71,6 +72,8 @@ export async function GET(request: NextRequest) {
       ...klass,
       students: students
         .filter((r) => isInClass(r, klass))
+        // 장결자는 그날 출석했거나 이미 체크된 날에만 — 체크된 사람을 숨기면 해제할 수 없다
+        .filter((r) => written.has(r.ID) || isCounted(absentSinceOf(r), date, present.has(r.ID)))
         .map((r) => ({
           id: r.ID,
           name: r.Name,
