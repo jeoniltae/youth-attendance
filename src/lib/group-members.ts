@@ -174,6 +174,20 @@ export function groupStudentsAndTeachers(
   return groups;
 }
 
+/** 학년별로 지금 학생이 있는 반 번호(숫자 순) — 교사 담당 반·장결 해제 때 고를 반. 장결자만 있는 반도 넣는다 */
+export function classOptionsByGrade(students: RosterStudent[]): Record<string, string[]> {
+  const byGrade: Record<string, string[]> = {};
+  for (const s of students) {
+    if (!s.class || !GRADE_ORDER.includes(s.grade)) continue;
+    const list = (byGrade[s.grade] ??= []);
+    if (!list.includes(s.class)) list.push(s.class);
+  }
+  for (const list of Object.values(byGrade)) {
+    list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+  }
+  return byGrade;
+}
+
 export function allMembers(group: TopGroup): MemberItem[] {
   return group.members ?? group.subGroups?.flatMap((sg) => sg.members) ?? [];
 }
