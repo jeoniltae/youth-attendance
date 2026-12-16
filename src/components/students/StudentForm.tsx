@@ -1,7 +1,7 @@
-// 학생 추가/수정 폼 모달 — 교적 관리(/members) 화면 전용
+// 학생 추가/수정 폼 모달 — 학생 관리(/members)와 장결자 화면(/absentees)이 함께 쓴다
 
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -13,8 +13,10 @@ import { Skeleton } from "@/components/common/Skeleton";
 import { LoadingOverlay } from "@/components/common/LoadingOverlay";
 import { PhoneInput } from "@/components/common/PhoneInput";
 import { formatDateLabel, parseInputDate, serviceDatesThisYear } from "@/lib/date";
+import { AbsenceDialog } from "@/components/absentees/AbsenceDialog";
 import { toggleAttendance } from "@/api/attendance";
 import { getMemberStats } from "@/api/stats";
+import { SameNameError, type AbsencePayload, type SameNameAbsentee } from "@/api/students";
 import {
   homeroomLabel,
   homeroomOf,
@@ -36,8 +38,12 @@ interface StudentFormProps {
   defaultGrade?: string;
   /** 페이지 세션의 교사 목록 — "담당 교사" 표시용(반 배정·새친구반 팀) */
   teachers: Teacher[];
-  onSave: (draft: StudentDraft) => Promise<void>;
+  /** 학년 → 지금 학생이 있는 반 번호 — 반 없는 장결자를 해제할 때 고른다 */
+  classOptions: Record<string, string[]>;
+  /** allowSameName: 같은 이름의 장결자가 있다는 안내를 보고도 등록하는지 */
+  onSave: (draft: StudentDraft, allowSameName: boolean) => Promise<void>;
   onDelete?: (id: string) => Promise<void>;
+  onSetAbsence: (payload: AbsencePayload) => Promise<unknown>;
 }
 
 const GRADE_OPTIONS = ["1", "2", "3", "새친구"];
@@ -108,9 +114,12 @@ export function StudentForm({
   student,
   defaultGrade,
   teachers,
+  classOptions,
   onSave,
   onDelete,
+  onSetAbsence,
 }: StudentFormProps) {
+  const queryClient = useQueryClient();
   const [draft, setDraft] = useState<StudentDraft>(() =>
     student
       ? { ...student }
@@ -118,6 +127,13 @@ export function StudentForm({
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [sameName, setSameName] = useState<SameNameAbsentee[]>([]);
+  const [absenceOpen, setAbsenceOpen] = useState(false);
+  // 지정·해제하면 팝업이 닫히므로, 저장하지 않은 수정이 있으면 먼저 저장하게 한다
+  const hasUnsaved =
+    !!student && (Object.keys(draft) as (keyof StudentDraft)[]).some((key) => draft[key] !== student[key]);
+  // 새해 시트의 장결자는 반이 비어 있다 — 비고만 고쳐도 저장되게 반을 요구하지 않는다
+  const classRequired = draft.grade !== "새친구" && !student?.absentSince;
   // teachers는 페이지 세션 것뿐이라, 팝업에서 소속을 바꾸면 그 세션의 배정을 알 수 없다 — 틀린 이름 대신 안내만
   const teacherLabel =
     draft.session !== session
@@ -146,6 +162,8 @@ export function StudentForm({
       setDraft(student ? { ...student } : emptyDraft(session, defaultGrade ?? "1"));
       setConfirmDelete(false);
       setIsSaving(false);
+      setSameName([]);
+      setAbsenceOpen(false);
       setAttendDate(serviceDates[0] ?? "");
       setAttendStatus("idle");
       setAttendMessage(null);
@@ -154,17 +172,22 @@ export function StudentForm({
 
   function update<K extends keyof StudentDraft>(key: K, value: StudentDraft[K]) {
     setDraft((prev) => ({ ...prev, [key]: value }));
+    if (key === "name") setSameName([]);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await save(false);
+  }
+
+  async function save(allowSameName: boolean) {
     if (!draft.name.trim() || isSaving) return;
     setIsSaving(true);
     try {
-      await onSave(draft);
+      await onSave(draft, allowSameName);
       onOpenChange(false);
-    } catch {
-      // onSave 쪽에서 alert 처리
+    } catch (error) {
+      if (error instanceof SameNameError) setSameName(error.matches);
     } finally {
       setIsSaving(false);
     }
@@ -181,6 +204,14 @@ export function StudentForm({
       name: student!.name,
       type: "student" as const,
     };
+  }
+
+  // 출석을 고치면 장결자 화면의 "다시 출석한 학생"과 출석 화면들도 새로 받는다
+  async function refreshAttendance() {
+    for (const key of ["absences", "attendance", "attendance-range"]) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+    await refetchStats();
   }
 
   async function handleAddAttend() {
@@ -201,7 +232,7 @@ export function StudentForm({
       setAttendStatus("idle");
       return;
     }
-    await refetchStats();
+    await refreshAttendance();
     setAttendStatus("added");
     setTimeout(() => setAttendStatus("idle"), 1500);
   }
@@ -224,7 +255,7 @@ export function StudentForm({
       setAttendStatus("idle");
       return;
     }
-    await refetchStats();
+    await refreshAttendance();
     setAttendStatus("cancelled");
     setTimeout(() => setAttendStatus("idle"), 1500);
   }
@@ -289,14 +320,14 @@ export function StudentForm({
                 ))}
               </select>
             </Field>
-            <Field label="반" required={draft.grade !== "새친구"}>
+            <Field label="반" required={classRequired}>
               <input
                 className={`${inputClass} disabled:cursor-not-allowed disabled:bg-ink/5 disabled:text-ink/40`}
                 value={draft.class}
                 onChange={(e) => update("class", e.target.value)}
-                placeholder={draft.grade === "새친구" ? "(없음)" : ""}
+                placeholder={draft.grade === "새친구" ? "(없음)" : classRequired ? "" : "(미배정)"}
                 disabled={draft.grade === "새친구"}
-                required={draft.grade !== "새친구"}
+                required={classRequired}
               />
             </Field>
             <Field label="성별">
@@ -507,7 +538,57 @@ export function StudentForm({
                     </div>
                   )}
                 </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-ink/10 bg-paper-deep/60 p-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink">장기결석</p>
+                    <p className="mt-0.5 break-keep text-xs text-ink/75">
+                      {hasUnsaved
+                        ? "수정한 내용을 먼저 저장해 주세요"
+                        : student.absentSince
+                          ? `${student.absentSince}부터 장결 · 명단과 출석률에서 제외 중`
+                          : "지정하면 명단과 출석률에서 빠집니다"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAbsenceOpen(true)}
+                    disabled={hasUnsaved}
+                    className="min-h-11 rounded-full border-[1.5px] border-ink/30 bg-paper px-4 text-sm font-semibold text-ink hover:border-ink/60 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {student.absentSince ? "장결 해제" : "장결 지정"}
+                  </button>
+                </div>
               </>
+          )}
+
+          {sameName.length > 0 && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-xl border-[1.5px] border-stamp/60 bg-stamp/10 p-4 text-sm text-ink"
+            >
+              <p className="font-semibold">같은 이름의 장결자가 있습니다</p>
+              <ul>
+                {sameName.map((s, i) => (
+                  <li key={i}>
+                    {s.session}{" "}
+                    {s.grade === "새친구" ? "새친구" : `${s.grade}학년 ${s.class ? `${s.class}반` : "반 미배정"}`}
+                  </li>
+                ))}
+              </ul>
+              <p className="break-keep">
+                다시 나온 학생이면 새로 등록하지 말고 장결자 화면에서 해제해 주세요. 다른 학생이면 그대로 등록하면
+                됩니다.
+              </p>
+              <button
+                type="button"
+                onClick={() => save(true)}
+                disabled={isSaving}
+                className="min-h-11 self-start rounded-full border-[1.5px] border-ink/30 bg-paper px-4 font-semibold hover:border-ink/60 disabled:opacity-40"
+              >
+                그래도 등록
+              </button>
+            </div>
           )}
 
           <div className="flex items-center justify-between gap-2 pt-1">
@@ -574,6 +655,19 @@ export function StudentForm({
         </form>
 
         {isSaving && <LoadingOverlay />}
+
+        {/* 이 팝업 안에 두어야 Esc가 위에 뜬 확인 창만 닫는다 */}
+        {student && absenceOpen && (
+          <AbsenceDialog
+            student={student}
+            classOptions={classOptions}
+            onConfirm={async (payload) => {
+              await onSetAbsence(payload);
+              onOpenChange(false);
+            }}
+            onClose={() => setAbsenceOpen(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
