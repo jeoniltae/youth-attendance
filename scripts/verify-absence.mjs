@@ -70,6 +70,14 @@ const { PUT: putAbsence } = await import('../src/app/api/students/[id]/absence/r
 const { PUT: putStudent } = await import('../src/app/api/students/[id]/route.ts');
 const { GET: getStudents } = await import('../src/app/api/students/route.ts');
 const { GET: getRoster } = await import('../src/app/api/roster/route.ts');
+const { averageTarget, buildRangeStats } = await import('../src/lib/attendance-range.ts');
+const { groupStudentsAndTeachers } = await import('../src/lib/group-members.ts');
+const { GET: getStats } = await import('../src/app/api/stats/route.ts');
+const { GET: getBirthdays } = await import('../src/app/api/birthdays/route.ts');
+const { GET: getNotesClass } = await import('../src/app/api/notes/class/route.ts');
+const { GET: getNotesSummary } = await import('../src/app/api/notes/summary/route.ts');
+const { makeClassToken } = await import('../src/lib/notes-token.ts');
+const { addDays } = await import('../src/lib/date.ts');
 const { NextRequest } = (await import('next/server.js')).default;
 
 async function call(handler, url, { id, body } = {}) {
@@ -80,11 +88,12 @@ async function call(handler, url, { id, body } = {}) {
 const absence = (id, body) => call(putAbsence, `/api/students/${id}/absence`, { id, body });
 
 // ── 규칙 ──
-const since = (value) => absentSinceOf({ 장결지정일: value });
+const since = (value) => absentSinceOf({ ID: 'A', 장결지정일: value });
 assert.equal(since('2026-12-13'), '2026-12-13');
 assert.equal(since(' 2026-12-13 '), '2026-12-13');
 for (const bad of ['', '2026/12/13', '2026-13-40', '2026-02-30', '2026-12-1', '장결', '46003']) assert.equal(since(bad), '', bad);
-assert.equal(absentSinceOf({}), '');
+assert.equal(absentSinceOf({ ID: 'A' }), '');
+assert.equal(absentSinceOf({ ID: '', 장결지정일: '2026-12-13' }), '', 'ID 없는 행은 "확인 필요"에 남는다');
 
 const RULE = [ // [지정일, 예배일, 출석, 대상]
   ['', '2026-12-13', false, true], [undefined, '2026-12-13', false, true],
@@ -169,5 +178,80 @@ assert.deepEqual(Object.keys(roster.students[0]).sort(), ['absentSince', 'class'
 setStudents(BASE, STUDENT_HEADER);
 grids.Teachers = [['ID', 'Session', 'Team', 'Name']];
 assert.deepEqual(sinceList((await call(getRoster, url('/api/roster'))).json), ['', '', '', '']);
+
+// ── 출석현황 기간 집계 ──
+const WEEKS = { '2026-12-06': ['A', 'B'], '2026-12-13': ['A'], '2026-12-20': ['A'], '2026-12-25': ['X'], '2026-12-27': ['A', 'X'] };
+const ids = ['A', 'B', 'X', 'Y'];
+const people = ids.map((id) => ({ id }));
+const range = buildRangeStats(WEEKS, new Set(ids), new Map([['X', '2026-12-20'], ['Y', '2026-12-20']]));
+assert.deepEqual(Object.fromEntries(range.targetCounts), { X: 3, Y: 2 }, '지정일 전 2주, X는 출석한 12/27도 (평일 성탄절 제외)');
+assert.equal(averageTarget(people, range.targetCounts, 4), (4 + 4 + 3 + 2) / 4);
+assert.equal(averageTarget(people, new Map(), 4), 4, '장결자가 없으면 인원수');
+assert.equal(averageTarget(people, new Map(), 0), 4);
+
+// 반이 없는 장결자는 "확인 필요"가 아니라 그 학년 맨 뒤 "반 미배정"
+const member = (id, cls, absentSince) => ({ id, session: '오전', grade: '1', class: cls, name: id, absentSince });
+const grouped = groupStudentsAndTeachers([member('Y', '', '2026-10-18'), member('A', '10', ''), member('B', '2', ''), member('Z', '', '')], []);
+assert.deepEqual(grouped.map((g) => g.label), ['1학년', '확인 필요']);
+assert.deepEqual(grouped[0].subGroups.map((sg) => [sg.label, sg.members[0].id]), [['1-2반', 'B'], ['1-10반', 'A'], ['반 미배정', 'Y']]);
+assert.deepEqual(grouped[1].members.map((m) => m.id), ['Z']);
+
+// ── 1년 통계·생일자 ──
+const attendanceGrid = (byDate) => [
+  ['Date', 'StudentID', 'Status'],
+  ...Object.entries(byDate).flatMap(([date, list]) => list.map((id) => [date, id, '출석'])),
+];
+async function yearly(sinceX, sinceY) {
+  setStudents([studentRow('A', '1', '1', ''), studentRow('B', '2', '1', ''), studentRow('X', '1', '1', sinceX), studentRow('Y', '1', '2', sinceY)]);
+  grids.Teachers = [['ID', 'Session', 'Team', 'Name'], ['T', '오전', '총무팀', '박하늘']];
+  grids.Attendance = attendanceGrid(WEEKS);
+  return (await call(getStats, url('/api/stats'))).json;
+}
+setToday('2026-12-28');
+const plain = await yearly('', '');
+assert.deepEqual(plain.overall, { rate: 30, attended: 6, total: 20 });
+assert.deepEqual(plain.grade1, { rate: 42, attended: 5, total: 12, count: 3 });
+const withAbsent = await yearly('2026-12-20', '2026-12-20');
+assert.equal(withAbsent.weeks, 4);
+assert.deepEqual(withAbsent.overall, { rate: 35, attended: 6, total: 17 });
+assert.deepEqual(withAbsent.grade1, { rate: 56, attended: 5, total: 9, count: 1 });
+assert.deepEqual(withAbsent.grade2, plain.grade2);
+assert.deepEqual(withAbsent.teachers, plain.teachers);
+// 새해 시트 — 작년에 지정된 장결자는 한 주도 들어가지 않는다
+assert.deepEqual((await yearly('2025-10-19', '2025-10-19')).grade1, { rate: 100, attended: 5, total: 5, count: 1 });
+
+await yearly('2026-12-20', '');
+assert.deepEqual((await call(getBirthdays, url('/api/birthdays'))).json.students.map((s) => s.id), ['A', 'B', 'Y']);
+
+// ── 말씀노트 ──
+process.env.NOTES_QR_SECRET = 'test-secret';
+const noteGrid = (byDate) => [['Date', 'Session', 'Grade', 'Class', 'StudentID'], ...Object.entries(byDate).flatMap(([d, list]) => list.map((id) => [d, '오전', '1', '1', id]))];
+async function noteClass(date) {
+  const token = makeClassToken('오전', '1', '1');
+  const r = await call(getNotesClass, `/api/notes/class?token=${token}&date=${date}`);
+  return [r.status, r.json.students?.map((s) => s.id)];
+}
+setStudents([studentRow('A', '1', '1', ''), studentRow('X', '1', '1', '2026-12-13')]);
+grids.Attendance = attendanceGrid({ '2026-12-20': ['X'] });
+grids.SermonNotes = noteGrid({ '2026-12-27': ['X'] });
+assert.deepEqual(await noteClass('2026-12-06'), [200, ['A', 'X']], '지정일 전');
+assert.deepEqual(await noteClass('2026-12-13'), [200, ['A']], '지정일에 결석');
+assert.deepEqual(await noteClass('2026-12-20'), [200, ['A', 'X']], '출석한 날');
+assert.deepEqual(await noteClass('2026-12-27'), [200, ['A', 'X']], '이미 체크된 날');
+setStudents([studentRow('X', '1', '1', '2026-12-13')]);
+grids.Attendance = attendanceGrid({});
+grids.SermonNotes = noteGrid({});
+assert.deepEqual(await noteClass('2026-12-13'), [200, []], '반 전체가 장결이어도 열린다');
+
+const sundays = (count) => Array.from({ length: count }, (_, i) => addDays('2026-05-03', i * 7));
+const notesBy = { P11: 11, P12: 12, After: 1, Before: 0 };
+setStudents([
+  studentRow('A', '1', '1', ''), studentRow('P11', '1', '1', '2026-08-30'), studentRow('P12', '1', '1', '2026-08-30'),
+  studentRow('After', '1', '1', '2026-09-06'), studentRow('Before', '1', '1', '2026-03-01'),
+]);
+grids.SermonNotes = [['Date', 'StudentID'], ...Object.entries(notesBy).flatMap(([id, n]) => sundays(n).map((d) => [d, id]))];
+const summary = (await call(getNotesSummary, '/api/notes/summary?period=2026-2')).json;
+assert.deepEqual(summary.students.map((s) => s.id).sort(), ['A', 'After', 'P12']);
+assert.deepEqual(Object.keys(summary.students[0]).sort(), ['class', 'count', 'grade', 'id', 'name', 'phone', 'session'], '응답 필드는 그대로');
 
 console.log('verify-absence: 모든 검사 통과');
