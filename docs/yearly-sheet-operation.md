@@ -29,7 +29,7 @@
   - `SermonNotes`가 없으면 **학생 삭제가 실패한다**(말씀노트 기록을 함께 지우는 단계에서 오류)
 - **헤더 구조 유지**: 각 시트 1행 헤더를 아래와 동일하게 (`docs/context-notes.md`,
   `docs/architecture.md`의 DB 구조 참고)
-  - Students: `ID, Session, Grade, Class, Name, Phone, ParentPhone, Address, Birthdate, School, Teacher, Notes, 출석률, 세례, gender`
+  - Students: `ID, Session, Grade, Class, Name, Phone, ParentPhone, Address, Birthdate, School, Teacher, Notes, 출석률, 세례, gender, 장결지정일`
   - Teachers: `ID, Session, Team, Name, Phone, Address, Birthdate, Notes`
   - Attendance: `Date, Session, Grade, Class, StudentID, Name, Status, Timestamp, ect, Type`
   - SermonNotes: `Date, Session, Grade, Class, StudentID, Name, Timestamp`
@@ -40,6 +40,18 @@
   `node scripts/verify-sheets.mjs` 실행 → 헤더 이름/순서 일치 확인
 - **서비스 계정 공유**: 새 시트에 `GOOGLE_SERVICE_ACCOUNT_EMAIL`을 **편집자**로 공유
 
+### 장결자 옮기기
+
+새해 반편성에는 장결자를 넣지 않는다. 대신 명단에는 아래처럼 남겨야 첫 주부터 `/absentees`에 나오고, 다시 나온 날 이름 검색으로 체크할 수 있다.
+
+1. 학년을 하나 올린다. 새친구는 그대로 둔다
+2. `Class`(반)를 비운다. 해제할 때 화면에서 반을 고른다
+3. `장결지정일`은 **지난해 날짜 그대로** 둔다. 새해 날짜로 바꾸면 그 앞 주일의 인원에 들어간다
+4. 졸업생은 옮기지 않는다
+5. P열에 `2026-10-18`처럼 보이는지 확인한다. `2026. 10. 18`처럼 다른 모양으로 보이면 장결로 읽지 않아 "확인 필요"에 나온다. 이때는 P열 서식을 일반 텍스트로 바꾸고 다시 입력한다
+
+장결 후보는 새해 예배 주일이 12번 쌓일 때까지 나오지 않는다(정상).
+
 > 새친구(`NewFamilies` 탭)를 별도로 운영한다면, 기존처럼 `scripts/migrate-newfamilies.mjs`로
 > Students의 `Grade='새친구'`로 이전하는 절차를 새 시트에도 적용한다.
 
@@ -48,7 +60,7 @@
 ## 3. 연말·연초 전환 절차 (요약)
 
 1. **12월 31일 안에 말씀노트 3기 시상 명단 복사** — `/notes/summary`에서 3기를 골라 `시상 명단 복사`. 화면은 그해 기간만 보여 주므로 **1월 1일이 되면 시트를 바꾸기 전이라도 지난해 3기를 고를 수 없다.** 12월 마지막 일요일 체크도 12월 31일까지 끝낸다(새해에는 지난해 날짜를 저장할 수 없다)
-2. 새 연도 시트 생성 (위 2번 규칙대로, 사본 복제 방식)
+2. 새 연도 시트 생성 (위 2번 규칙대로, 사본 복제 방식. 장결자는 "장결자 옮기기" 순서로)
 3. 서비스 계정 편집자 공유
 4. Vercel 환경변수 `GOOGLE_SPREADSHEET_ID`를 새 시트 ID로 교체 (배포 환경)
 5. 로컬 검증이 필요하면 `.env.local`도 교체 후 `verify-sheets.mjs` 실행

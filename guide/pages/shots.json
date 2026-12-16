@@ -1264,6 +1264,10 @@
         }
       ]
     },
+    {"id":"74-absent-entry","url":"/members","marks":[{"text":"장결자","tag":"a","label":"①"}]},
+    {"id":"75-absent-candidate","url":"/absentees","actions":[{"click":{"contains":"장결 후보","tag":"button"}},{"wait":500}],"marks":[{"contains":"장결 후보","tag":"button","label":"①"},{"css":"button[aria-label='송아라 장결 지정']","label":"②"}]},
+    {"id":"76-absent-confirm","url":"/absentees","actions":[{"click":{"contains":"장결 후보","tag":"button"}},{"wait":500},{"click":{"css":"button[aria-label='송아라 장결 지정']"}},{"wait":900}],"marks":[{"text":"장결 지정","tag":"button","label":"①"}]},
+    {"id":"77-absent-returned","url":"/absentees","marks":[{"css":"section[aria-label='다시 출석한 학생'] p","self":true,"label":"①"},{"css":"section[aria-label='다시 출석한 학생'] button[aria-label$='장결 해제']","label":"②"}]},
     {"id":"80-notes-open","url":"/notes/c/guide-dummy","actions":[{"eval":"(() => { const r = document.documentElement.style; r.scrollbarGutter = 'auto'; r.scrollbarWidth = 'none'; return true; })()"},{"wait":300}],"marks":[{"css":"main h1","self":true,"label":"①"},{"css":"main .overflow-x-auto button[aria-pressed='true']","label":"②"}]},
     {"id":"81-notes-check","url":"/notes/c/guide-dummy","actions":[{"eval":"(() => { const r = document.documentElement.style; r.scrollbarGutter = 'auto'; r.scrollbarWidth = 'none'; return true; })()"},{"click":{"contains":"김하늘","tag":"button"}},{"wait":700},{"wait":300}],"marks":[{"contains":"김하늘","tag":"button","label":"①"},{"contains":"명 체크","tag":"p","self":true,"label":"②"}]},
     {"id":"82-notes-date","url":"/notes/c/guide-dummy","actions":[{"eval":"(() => { const r = document.documentElement.style; r.scrollbarGutter = 'auto'; r.scrollbarWidth = 'none'; return true; })()"},{"eval":"(() => { const s = window.__GUIDE_MOCK.state; const d = Object.keys(s.attendance).sort().at(-2); s.attendance[d] = s.attendance[d].filter((id) => id !== '2026-1-1-003'); return d; })()"},{"click":{"css":"main .overflow-x-auto button","nth":1}},{"wait":1200},{"wait":300}],"marks":[{"css":"main .overflow-x-auto button[aria-pressed='true']","label":"①"},{"contains":"박구름","tag":"button","label":"②"}]},
