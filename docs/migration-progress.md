@@ -359,12 +359,13 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 장기결석자(장결자) 관리 — 2026-12-16 BUILD 완료, VERIFY 전 (spec·plan은 `docs/plans/2026-12-16-long-absentees/`)
+- [ ] 장기결석자(장결자) 관리 — 2026-12-17 VERIFY 완료, REVIEW 전 (spec·plan·verify는 `docs/plans/2026-12-16-long-absentees/`)
   - [x] 장결 규칙 `src/lib/absence.ts`, 지정·해제 API, 메인 명단·전체 인원에서 제외(이름 검색으로 체크)
   - [x] 출석현황·1년 통계·생일자·말씀노트 체크·시상에 같은 규칙 적용
   - [x] `/absentees` — 장결자·후보 탭, 다시 출석한 학생 알림, 지정·해제. `/members` 명단에서 제외, 학생 팝업에서도 지정·해제, 같은 이름 장결자 알림
   - [x] 사용 안내 `장결자 관리` 주제·FAQ 1개, 캡처 4장 추가·10장 다시 촬영(가짜 데이터)
   - [x] 검사 `scripts/verify-absence.mjs`, E2E `tests/e2e/absentees.spec.ts`(모두 실시트 미접속)
+  - [x] VERIFY(2026-12-17, `045ca15` + 검증 중 수정): E2E 154개·tsc·build·verify-local-only-routes·순수 검사 5종 통과, regression-check A~F, 운영 빌드에서 지정→해제 흐름과 다섯 폭 확인 — verify.md
   - [ ] 배포 전후(사람): 운영 시트 P1에 `장결지정일` 입력, 예배 시간을 피해 배포하고 한 명을 지정·해제해 보기, 전체 인원과 출석률이 달라지는 이유를 교사들에게 미리 알리기
   - [ ] 새해(사람): 장결자를 `docs/yearly-sheet-operation.md`의 "장결자 옮기기" 순서로 옮기기
   - 결정 근거는 `docs/context-notes.md`의 "장기결석자(장결자) 관리" 섹션 참조

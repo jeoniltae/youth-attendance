@@ -1,7 +1,7 @@
 # 구현 계획: 장기결석자(장결자) 관리
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료
 
 > BUILD 첫 동작: 이 내용을 `docs/plans/2026-12-16-long-absentees/plan.md`로 옮긴다. 이어서 spec의 "이름 검색 '장결' 표시"를 "표시 없이 학년·반만"으로 고친다(2026-12-16 사용자 결정. 메인은 학생도 직접 쓰는 화면이라 본인이 보게 된다). 고칠 곳은 시나리오 3, 영향 범위의 `/`, 성공 기준의 이름 검색 항목이다.
 
@@ -41,8 +41,8 @@
 - [x] 작업 3: 메인 출석체크
 
 ### 체크포인트: 기반과 메인
-- [ ] `verify-absence`·`verify-service-dates`·`verify-name-search`·`tsc`·기존 E2E 통과
-- [ ] 장결자가 없을 때 메인 숫자가 그대로임을 보고하고 사용자 확인
+- [x] `verify-absence`·`verify-service-dates`·`verify-name-search`·`tsc`·기존 E2E 통과
+- [x] 장결자가 없을 때 메인 숫자가 그대로임을 보고하고 사용자 확인
 
 ### 2단계: 다른 화면의 집계
 - [x] 작업 4: 출석현황
@@ -50,27 +50,28 @@
 - [x] 작업 6: 말씀노트 체크와 시상
 
 ### 체크포인트: 집계
-- [ ] 같은 날 메인과 출석현황 인원이 같음
-- [ ] 사용자 확인
+- [x] 같은 날 메인과 출석현황 인원이 같음
+- [x] 사용자 확인 (단계 보고 뒤 커밋하고 다음 단계를 요청함)
 
 ### 3단계: 장결자 관리
 - [x] 작업 7: 장결 집계 API
 - [x] 작업 8: 장결자 화면 조회
+  - VERIFY에서 고침(2026-12-17): 이름 버튼 너비가 38~43px라 최소 44px로 늘렸다. 함께 `gates.spec.ts`의 30분 자동 로그아웃 테스트 제한 시간을 90초로 늘렸다(병렬 실행에서 30초 초과)
 - [x] 작업 9: 지정·해제 동작
 - [x] 작업 10: 학생 관리 연결
 - [x] 작업 11: 같은 이름 알림
 
 ### 체크포인트: 장결자 관리
-- [ ] 후보 지정 → 메인에서 사라짐 → 출석 체크 → 알림 → 해제가 이어짐
-- [ ] 사용자 확인
+- [x] 후보 지정 → 메인에서 사라짐 → 출석 체크 → 알림 → 해제가 이어짐
+- [x] 사용자 확인 (단계 보고 뒤 커밋하고 다음 단계를 요청함)
 
 ### 4단계: 안내와 문서
 - [x] 작업 12: 사용 안내
 - [x] 작업 13: 프로젝트 문서와 시트 점검 스크립트
 
 ### 체크포인트: 완료
-- [ ] spec 성공 기준 충족(사람이 할 확인 제외)
-- [ ] REVIEW 준비됨
+- [x] spec 성공 기준 충족(사람이 할 확인 제외)
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -83,7 +84,7 @@
 - [x] 빈 값, `2026/12/13`, `2026-13-40`, 열 없음은 모두 장결이 아니다
 
 **검증:**
-- [ ] `node scripts/verify-absence.mjs`
+- [x] `node scripts/verify-absence.mjs`
 
 **의존:** 없음 / **예상 파일:** `src/lib/absence.ts`, `scripts/verify-absence.mjs` / **규모:** S
 
@@ -97,8 +98,8 @@
 - [x] 인증 없이 401이다
 
 **검증:**
-- [ ] `node scripts/verify-absence.mjs` (실제 라우트 + 가짜 시트가 쓰기 내역을 기록). 학생 저장 값이 15칸인 것도 고정
-- [ ] `npx playwright test tests/e2e/api-auth.spec.ts`
+- [x] `node scripts/verify-absence.mjs` (실제 라우트 + 가짜 시트가 쓰기 내역을 기록). 학생 저장 값이 15칸인 것도 고정
+- [x] `npx playwright test tests/e2e/api-auth.spec.ts`
 
 **의존:** 1 / **예상 파일:** `src/app/api/students/[id]/absence/route.ts`, `src/lib/sheets.ts`, `src/app/api/students/route.ts`, `src/types/index.ts`, 검사 2개 / **규모:** M
 
@@ -112,8 +113,8 @@
 - [x] 검색으로 체크하면 전체와 출석이 1씩 늘고, 취소하면 돌아온다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/attendance.spec.ts tests/e2e/name-search.spec.ts`
-- [ ] `node scripts/verify-name-search.mjs`
+- [x] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/attendance.spec.ts tests/e2e/name-search.spec.ts`
+- [x] `node scripts/verify-name-search.mjs`
 
 **의존:** 1 / **예상 파일:** `src/lib/member-rows.ts`, `src/types/index.ts`, `src/lib/name-search.ts`, `src/app/page.tsx`, `tests/e2e/absentees.spec.ts` / **규모:** M
 
@@ -127,8 +128,8 @@
 - [x] 하루 보기에서 출석한 장결자는 반별 출석 명단에 나오고, 전체·출석 인원이 메인과 같다
 
 **검증:**
-- [ ] `node scripts/verify-service-dates.mjs`, `node scripts/verify-absence.mjs`
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/christmas.spec.ts`
+- [x] `node scripts/verify-service-dates.mjs`, `node scripts/verify-absence.mjs`
+- [x] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/christmas.spec.ts`
 
 **의존:** 1, 3 / **예상 파일:** `src/lib/attendance-range.ts`, `src/lib/group-members.ts`, `src/app/history/page.tsx`, `src/components/history/GroupAttendanceChart.tsx`, 검사 / **규모:** M
 
@@ -142,7 +143,7 @@
 - [x] 생일자 응답에 장결자가 없다
 
 **검증:**
-- [ ] `node scripts/verify-service-dates.mjs`(기존 기대값 그대로 통과), `node scripts/verify-absence.mjs`
+- [x] `node scripts/verify-service-dates.mjs`(기존 기대값 그대로 통과), `node scripts/verify-absence.mjs`
 
 **의존:** 1 / **예상 파일:** `src/app/api/stats/route.ts`, `src/app/api/birthdays/route.ts`, `scripts/verify-absence.mjs` / **규모:** S
 
@@ -156,8 +157,8 @@
 - [x] 시상: 기수 중 지정 11회는 없고 12회는 있으며, 기수가 끝난 뒤 지정된 학생은 있다
 
 **검증:**
-- [ ] `node scripts/verify-absence.mjs`, `node scripts/verify-notes-lib.mjs`
-- [ ] `npx playwright test tests/e2e/notes.spec.ts`
+- [x] `node scripts/verify-absence.mjs`, `node scripts/verify-notes-lib.mjs`
+- [x] `npx playwright test tests/e2e/notes.spec.ts`
 
 **의존:** 1 / **예상 파일:** `src/app/api/notes/class/route.ts`, `src/app/api/notes/summary/route.ts`, `src/lib/notes-period.ts`, `src/components/notes/NotesSummaryList.tsx` / **규모:** M
 
@@ -171,7 +172,7 @@
 - [x] `recent`는 지정일 이후 출석했고 마지막 출석이 최근 예배 주일 4번 안일 때만 참이다. 기록이 0건이어도 오류가 없다
 
 **검증:**
-- [ ] `node scripts/verify-absence.mjs`, `npx playwright test tests/e2e/api-auth.spec.ts`
+- [x] `node scripts/verify-absence.mjs`, `npx playwright test tests/e2e/api-auth.spec.ts`
 
 **의존:** 1 / **예상 파일:** `src/lib/absence-overview.ts`, `src/app/api/absences/route.ts`, 검사 2개 / **규모:** S
 
@@ -185,8 +186,8 @@
 - [x] 올해 출석이 없는 장결자와 반 없는 장결자, 후보가 비어 있는 이유가 spec대로 나온다. `/members`를 거쳐 들어와도 인증 전에는 이름과 숫자가 없다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/gates.spec.ts`
-- [ ] VERIFY에서 360·390·768·1024·1280px의 넘침과 44px 터치 크기 확인
+- [x] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/gates.spec.ts`
+- [x] VERIFY에서 360·390·768·1024·1280px의 넘침과 44px 터치 크기 확인
 
 **의존:** 7 / **예상 파일:** `src/app/absentees/page.tsx`, `src/components/absentees/AbsenteeBoard.tsx`, `src/components/absentees/ReturnedNotice.tsx`, `src/hooks/useAbsences.ts`, `src/api/absences.ts` / **규모:** M
 
@@ -200,7 +201,7 @@
 - [x] 409·네트워크 오류면 창 안에 이유가 나오고 목록은 그대로다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts` (메인을 먼저 본 뒤 지정하고 돌아가 이름이 한 번도 보이지 않는지 포함)
+- [x] `npx playwright test tests/e2e/absentees.spec.ts` (메인을 먼저 본 뒤 지정하고 돌아가 이름이 한 번도 보이지 않는지 포함)
 
 **의존:** 2, 8 / **예상 파일:** `src/components/absentees/AbsenceDialog.tsx`, `src/components/absentees/AbsenteeBoard.tsx`, `src/hooks/useStudents.ts`, `src/api/students.ts` / **규모:** M
 
@@ -214,7 +215,7 @@
 - [x] 장결자 화면의 팝업에서 `출석 추가`를 누르면 알림에 나온다(`["absences"]`와 출석 캐시 갱신)
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/homeroom.spec.ts`
+- [x] `npx playwright test tests/e2e/absentees.spec.ts tests/e2e/homeroom.spec.ts`
 
 **의존:** 9 / **예상 파일:** `src/app/members/page.tsx`, `src/components/students/StudentForm.tsx`, `src/components/absentees/AbsenteeBoard.tsx` / **규모:** M
 
@@ -227,7 +228,7 @@
 - [x] "그래도 등록"을 누르면 등록되고, 장결자가 아닌 동명이인은 지금처럼 알림 없이 등록된다
 
 **검증:**
-- [ ] `node scripts/verify-absence.mjs`, `npx playwright test tests/e2e/absentees.spec.ts`
+- [x] `node scripts/verify-absence.mjs`, `npx playwright test tests/e2e/absentees.spec.ts`
 
 **의존:** 2, 10 / **예상 파일:** `src/app/api/students/route.ts`, `src/api/students.ts`, `src/components/students/StudentForm.tsx`, `src/app/members/page.tsx` / **규모:** M
 
@@ -239,8 +240,8 @@
 - [x] 안내 문구가 실제 버튼 이름·동작과 같고, 캡처에는 더미 이름만 있다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/guide.spec.ts`
-- [ ] 캡처는 `guide/README.md` 순서대로 무효값 서버에서 찍고 눈으로 확인
+- [x] `npx playwright test tests/e2e/guide.spec.ts`
+- [x] 캡처는 `guide/README.md` 순서대로 무효값 서버에서 찍고 눈으로 확인 (BUILD 4단계에서 확인)
 
 **의존:** 10 / **예상 파일:** `src/app/guide/page.tsx`, `guide/mock/*`, `guide/pages/shots.json`, `public/guide/*` / **규모:** M
 
@@ -252,7 +253,7 @@
 - [x] 문서의 파일·API 이름이 코드와 같고, 실제 이름·시트 ID가 없다
 
 **검증:**
-- [ ] `grep` 대조와 diff 확인, `node --check scripts/verify-sheets.mjs`
+- [x] `grep` 대조와 diff 확인, `node --check scripts/verify-sheets.mjs`
 
 **의존:** 1~12 / **예상 파일:** 위 문서와 스크립트 / **규모:** M (같은 사실을 옮겨 적는 일이라 나누지 않는다)
 
