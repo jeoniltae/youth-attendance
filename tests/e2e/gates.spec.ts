@@ -83,6 +83,9 @@ test("서버가 401을 주면 명단을 보던 화면이 게이트로 돌아간�
 });
 
 test.describe("교적부·관리자 30분 자동 로그아웃", () => {
+  // 시계를 30분 넘게 돌려 단독으로도 10초 넘게 걸린다 — 전체 실행(병렬)에서 기본 30초를 넘기지 않게 늘린다
+  test.describe.configure({ timeout: 90_000 });
+
   const MINUTE = 60_000;
 
   async function openMembers(page: Page) {
