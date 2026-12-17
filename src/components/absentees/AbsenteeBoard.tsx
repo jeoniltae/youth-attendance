@@ -45,7 +45,7 @@ function NameButton({ student, onSelect }: { student: Student; onSelect: (studen
       type="button"
       aria-label={`${student.name} 정보 수정`}
       onClick={() => onSelect(student)}
-      className="min-h-11 text-left text-base font-semibold text-ink underline decoration-ink/30 underline-offset-4"
+      className="min-h-11 min-w-11 text-left text-base font-semibold text-ink underline decoration-ink/30 underline-offset-4"
     >
       {student.name}
     </button>
