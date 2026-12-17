@@ -54,3 +54,14 @@
 - [ ] 예배 시간을 피해 배포하고, 한 명을 지정·해제해 본다
 - [ ] 전체 인원과 출석률이 달라지는 이유를 적용 전에 교사들에게 알린다
 - [ ] 새해 시트에 장결자의 학년·지정일이 옮겨졌는지 본다
+
+## 리뷰 수정 뒤 재검증 (2026-12-17)
+
+대상은 `069682d` + 리뷰 수정(미커밋)이다.
+
+| 명령 | 결과 |
+|---|---|
+| `npm run test:e2e` | 155개 통과 (리뷰에서 1개 추가, 1개 보강) |
+| `npx tsc --noEmit`, `npm run build` | 통과 |
+| `verify-local-only-routes`·`verify-absence`·`verify-service-dates`·`verify-name-search`·`verify-notes-lib`·`verify-export-registry`(31/31) | 통과 |
+| 운영 빌드에서 이어지는 흐름·게이트·폭 360·390·768·1024·1280px | 통과. 가로 넘침·콘솔 오류 0건 |
