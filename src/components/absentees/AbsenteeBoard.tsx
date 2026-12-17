@@ -206,7 +206,8 @@ export function AbsenteeBoard({ session }: { session: Session }) {
       </div>
     );
   }
-  if (studentsHook.isError || !overview) {
+  // 받아 둔 명단이 있으면 다시 받다 실패해도 그대로 보여 준다 — 열어 둔 팝업의 입력이 사라지지 않게 한다
+  if ((studentsHook.isError && students.length === 0) || !overview) {
     return (
       <p className="py-12 text-center text-sm text-celebrate">
         데이터를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.

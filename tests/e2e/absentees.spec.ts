@@ -418,6 +418,26 @@ test.describe("장결자 화면", () => {
     expect(state.saved).toHaveLength(1);
   });
 
+  test("명단을 다시 받다 실패해도 열어 둔 팝업과 입력한 내용이 남는다", async ({ page }) => {
+    await openAdmin(page, "/absentees");
+    await page.getByRole("button", { name: "장하늘 정보 수정" }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("비고").fill("연락함");
+    let failed = 0;
+    await page.route("**/api/students?*", (route) => {
+      failed++;
+      return route.fulfill({ status: 500, json: { error: "e2e" } });
+    });
+    // 다른 탭에 다녀온 것처럼 — 명단을 다시 받는다
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+    // 처음 1번 + 재시도 3번이 모두 실패해야 오류 상태가 된다
+    await expect.poll(() => failed, { timeout: 15_000 }).toBe(4);
+    await page.waitForTimeout(300);
+    await expect(form.getByLabel("비고")).toHaveValue("연락함");
+    await page.keyboard.press("Escape");
+    await expect(tab(page, "장결자 3명")).toBeVisible();
+  });
+
   test("팝업에서 출석을 추가하면 다시 출석한 학생 알림에 나온다", async ({ page }) => {
     await openAdmin(page, "/absentees");
     await page.getByRole("button", { name: "장예린 정보 수정" }).click();
@@ -472,6 +492,13 @@ test.describe("학생 관리의 장결", () => {
     await form.getByRole("button", { name: "등록", exact: true }).click();
     await expect(form.getByRole("alert")).toContainText("오전 2학년 반 미배정");
     expect(state.students).toHaveLength(6);
+
+    // 안내가 뜬 뒤 필수 칸을 비우면 등록되지 않는다
+    await form.getByLabel(/^반/).fill("");
+    await form.getByRole("button", { name: "그래도 등록" }).click();
+    await expect(form.getByLabel(/^반/)).toBeFocused();
+    expect(state.saved).toHaveLength(1);
+    await form.getByLabel(/^반/).fill("1");
 
     await form.getByRole("button", { name: "그래도 등록" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

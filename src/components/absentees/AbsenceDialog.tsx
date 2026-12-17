@@ -88,7 +88,7 @@ export function AbsenceDialog({ student: current, classOptions, onConfirm, onClo
         {error && (
           <p
             role="alert"
-            className="break-keep rounded-lg border border-celebrate/40 bg-celebrate/10 px-3 py-2.5 text-sm font-semibold text-celebrate"
+            className="break-keep rounded-lg border border-celebrate/40 bg-celebrate/10 px-3 py-2.5 text-sm font-semibold text-ink"
           >
             {error}
           </p>

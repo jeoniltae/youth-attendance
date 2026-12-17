@@ -582,7 +582,10 @@ export function StudentForm({
               </p>
               <button
                 type="button"
-                onClick={() => save(true)}
+                // 폼 제출이 아니라서 필수 칸을 직접 검사한다
+                onClick={(e) => {
+                  if (e.currentTarget.form?.reportValidity()) void save(true);
+                }}
                 disabled={isSaving}
                 className="min-h-11 self-start rounded-full border-[1.5px] border-ink/30 bg-paper px-4 font-semibold hover:border-ink/60 disabled:opacity-40"
               >
