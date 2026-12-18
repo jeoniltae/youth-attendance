@@ -7,6 +7,7 @@ import {
   setStudentAbsence,
   type StudentPayload,
 } from "@/api/students";
+import { setAbsenceMany } from "@/api/absences";
 import type { Session, Student } from "@/types";
 
 // 학생 명단·장결 여부가 바뀌면 함께 바뀌는 화면들의 캐시
@@ -59,6 +60,11 @@ export function useStudents(session: Session, enabled: boolean = true) {
     onSuccess: refreshStudentViews,
   });
 
+  const absenceManyMutation = useMutation({
+    mutationFn: setAbsenceMany,
+    onSuccess: refreshStudentViews,
+  });
+
   return {
     students: query.data?.students ?? [],
     isLoading: query.isLoading,
@@ -67,6 +73,7 @@ export function useStudents(session: Session, enabled: boolean = true) {
     update: updateMutation.mutateAsync,
     remove: deleteMutation.mutateAsync,
     setAbsence: absenceMutation.mutateAsync,
+    setAbsenceMany: absenceManyMutation.mutateAsync,
     isPending:
       createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
   };

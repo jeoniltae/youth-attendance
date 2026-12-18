@@ -216,7 +216,7 @@ interface AttendanceRecord {
 | `/` | `app/page.tsx` | 출석체크 메인. 일요일과 12/25 당일에만 체크할 수 있고, 켜 둔 화면은 복귀할 때와 1분마다 날짜를 다시 확인한다 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩). **터치 기기 전용 이름 검색** — 요약바 아래 `이름 검색` 바(스크롤하면 오른쪽 아래 떠 있는 버튼)를 누르면 전체 화면 오버레이가 열린다. 초성·섞은 입력·공백 무시로 세션 전체(필터 무관)에서 찾고(장결자는 명단에 없고 여기서만 나온다. 학생도 보는 화면이라 장결 표시는 하지 않는다), 줄을 탭하면 출석 토글 → 검색어 비움·포커스 유지로 연속 체크, 방금 체크 목록·5초 실행 취소 알림, `미출석만` 토글. 기기 뒤로가기로 닫힘. PC(마우스)는 Ctrl+F를 쓰므로 표시하지 않는다 |
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달. 평일 성탄절(12/25)은 하루 조회만 되고(기간 1주로 잠김) 기간 집계에서는 빠진다 |
 | `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정 + 장결 지정·해제). 명단에 장결자는 없다. 장결자와 같은 이름을 등록하면 저장 전에 알린다. 반 머리 담임·부담임 칩·새친구 섹션 담당 칩은 메인과 같다 |
-| `/absentees` | `app/absentees/page.tsx` | 장결자 관리 — 관리자(admin) 게이트. `/members`의 `장결자` 버튼으로 진입. 맨 위에 다시 출석한 학생 알림(1명은 한 문장, 4명부터 접기), 아래에 `장결자 n명`·`장결 후보 n명` 탭(스크롤해도 위에 고정). `lg` 이상은 표, 그보다 좁으면 목록. 지정·해제는 확인 창을 거치고, 반이 없는 1~3학년은 반을 골라야 해제된다. 이름을 누르면 `/members`와 같은 학생 수정 팝업 |
+| `/absentees` | `app/absentees/page.tsx` | 장결자 관리 — 관리자(admin) 게이트. `/members`의 `장결자` 버튼으로 진입. 맨 위에 다시 출석한 학생 알림(1명은 한 문장, 4명부터 접기), 아래에 `장결자 n명`·`장결 후보 n명` 탭(스크롤해도 위에 고정). `lg` 이상은 표(비고만 왼쪽, 나머지 가운데 정렬), 그보다 좁으면 목록. 지정·해제는 확인 창을 거치고, 반이 없는 1~3학년은 반을 골라야 해제된다. 체크 칸으로 여러 명을 골라 한 번에 지정·해제(선택 막대는 PC 탭 아래, 휴대폰·태블릿 화면 아래). 반이 없는 학생은 일괄 해제에서 빠진다. 이름을 누르면 `/members`와 같은 학생 수정 팝업 |
 | `/birthday` | `app/birthday/page.tsx` | 생일자 조회 (장결자 제외) |
 | `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교역자용(registry) 게이트 뒤 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담임·부담임 칩(교사 반 배정)·새친구 탭 `새친구반` 담당 칩, 출석률(1년기준) 뒤 `출석등급` 컬럼 — 상·중·하·장결, 새친구는 `새친구`) |
 | `/teachers` | `app/teachers/page.local.tsx` | **개발 서버 전용(운영 404)**. 교사 현황 — 관리자(admin) 전용 교사 명단 데이터 그리드 (교적부의 교사판: 세션/팀 탭 필터·이름 검색·정렬·sticky, 컬럼 번호·이름·팀·연락처·생년월일·주소·출석률(1년기준)·비고). `/members`에서 "교사 현황" 버튼(개발 서버에서만 보임)으로 진입 |
@@ -282,6 +282,7 @@ POST /api/students                                   → 신규 학생 등록. �
 PUT  /api/students/[id]                              → 학생 정보 수정 (장결지정일은 바꾸지 않는다)
 PUT  /api/students/[id]/absence { absent, class? }   → 장결 지정·해제 → { absentSince, class }. 반이 없는 1~3학년을 반 없이 해제하면 400, `장결지정일` 머리글이 없으면 409
 GET  /api/absences?session=오전                      → 장결자·후보 집계 { serviceWeeks, stats: { [id]: { lastDate, missedWeeks, attendedSince, recent } }, candidateIds } — 이름·연락처 없음
+PUT  /api/absences { ids, absent }                   → 여러 명 장결 지정·해제를 시트 쓰기 1번으로 → { updated, skipped, notFound }. 이미 장결이면 지정일 유지, 반이 없는 1~3학년 해제는 skipped. ids는 1~500개(아니면 400), `장결지정일` 머리글이 없으면 409
 DELETE /api/students/[id]                            → 학생 삭제
 
 GET  /api/teachers?session=오전                      → 교사 목록 조회
@@ -355,14 +356,15 @@ src/
 │       │   ├── route.ts                ✅ 학생 목록 조회(GET) / 신규 등록(POST)
 │       │   ├── [id]/route.ts           ✅ 학생 수정(PUT) / 삭제(DELETE)
 │       │   └── [id]/absence/route.ts   ✅ 장결 지정·해제(PUT)
-│       ├── absences/route.ts           ✅ 장결자·후보 집계(GET)
+│       ├── absences/route.ts           ✅ 장결자·후보 집계(GET) / 여러 명 지정·해제(PUT)
 │       ├── teachers/
 │       │   ├── route.ts                ✅ 교사 목록 조회(GET) / 신규 등록(POST)
 │       │   └── [id]/route.ts           ✅ 교사 수정(PUT) / 삭제(DELETE)
 │       └── auth/route.ts               ✅ 비밀번호 검증·쿠키 발급(POST, 시도 제한) / 유지 확인(GET) / 로그아웃(DELETE)
 ├── components/
 │   ├── absentees/                      # 장결자 관리 전용(AbsenceDialog는 StudentForm도 사용)
-│   │   ├── AbsenteeBoard.tsx           ✅ 화면 본문 — 탭·표·목록·학생 수정 팝업
+│   │   ├── AbsenteeBoard.tsx           ✅ 화면 본문 — 탭·표·목록·체크 칸과 선택 막대·학생 수정 팝업
+│   │   ├── BulkAbsenceDialog.tsx       ✅ 여러 명 지정·해제 확인 창 — 이름 8명까지(펼치기), 반 없는 학생은 빼고 해제
 │   │   ├── ReturnedNotice.tsx          ✅ 다시 출석한 학생 알림
 │   │   └── AbsenceDialog.tsx           ✅ 지정·해제 확인 창 — 실패 이유를 창 안에 보여 주고, 저장 중에는 닫지 않는다
 │   ├── layout/
@@ -448,7 +450,7 @@ src/
 │   ├── birthdays.ts                    ✅ getBirthdayRoster — 생일자 조회용 세션별 명단(월·일만)
 │   ├── stats.ts                        ✅ getStats(학년·교사 집계) / getMemberStats(개인) / getAttendanceRates(전 인원 %)
 │   ├── students.ts                     ✅ getStudents / createStudent(같은 이름 장결자면 SameNameError) / updateStudent / deleteStudent / setStudentAbsence
-│   ├── absences.ts                     ✅ getAbsences — 장결자·후보 집계
+│   ├── absences.ts                     ✅ getAbsences — 장결자·후보 집계 / setAbsenceMany — 여러 명 지정·해제
 │   └── teachers.ts                     ✅ getTeachers / createTeacher / updateTeacher / deleteTeacher
 ├── lib/
 │   ├── absence.ts                      ✅ 장결 규칙 — absentSinceOf(시트 행 → 지정일) / isCounted / countTargets / needsClass. import 없는 순수 함수
