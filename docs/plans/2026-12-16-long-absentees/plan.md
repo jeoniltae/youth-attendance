@@ -1,7 +1,7 @@
 # 구현 계획: 장기결석자(장결자) 관리
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 검증 완료
 - 후속 단계(5단계) 추가: 2026-12-18. 1~4단계는 리뷰까지 마쳤다(`aa4c8c2`). 5단계의 리뷰 범위는 `aa4c8c2..HEAD`다
 
 > BUILD 첫 동작: 이 내용을 `docs/plans/2026-12-16-long-absentees/plan.md`로 옮긴다. 이어서 spec의 "이름 검색 '장결' 표시"를 "표시 없이 학년·반만"으로 고친다(2026-12-16 사용자 결정. 메인은 학생도 직접 쓰는 화면이라 본인이 보게 된다). 고칠 곳은 시나리오 3, 영향 범위의 `/`, 성공 기준의 이름 검색 항목이다.
@@ -101,10 +101,10 @@
 - [x] 작업 18: 사용 안내와 문서
 
 ### 체크포인트: 표 정렬과 일괄 선택
-- [ ] 후보 여러 명 선택 → 한 번에 지정 → 장결자 탭에서 여러 명 선택 → 한 번에 해제가 이어진다. 시트 쓰기 요청은 한 번이다
+- [x] 후보 여러 명 선택 → 한 번에 지정 → 장결자 탭에서 여러 명 선택 → 한 번에 해제가 이어진다. 시트 쓰기 요청은 한 번이다
 - [x] 한 명씩 지정·해제, 이름 눌러 수정, 다시 출석 알림의 해제가 전과 같다(기존 E2E 통과)
 - [x] 360·390·768·1024·1280px에서 가로 넘침 없음, 새 버튼·체크 칸 44px 이상
-- [ ] 사용자 확인
+- [x] 사용자 확인 (BUILD 보고 뒤 커밋하고 VERIFY를 요청함)
 
 ## 작업 상세
 
@@ -299,7 +299,7 @@
 - [x] 1024·1280px에서 가로 넘침이 없다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts` (제목줄과 칸의 `text-align`을 열마다 비교하는 검사 추가)
+- [x] `npx playwright test tests/e2e/absentees.spec.ts` (제목줄과 칸의 `text-align`을 열마다 비교하는 검사 추가)
 
 **의존:** 없음 / **예상 파일:** `src/components/absentees/AbsenteeBoard.tsx`, `tests/e2e/absentees.spec.ts` / **규모:** XS
 
@@ -314,8 +314,8 @@
 - [x] 같은 id가 두 번 와도 그 칸을 한 번만 쓰고 `updated`에도 한 번만 나온다
 
 **검증:**
-- [ ] `node scripts/verify-absence.mjs` (가짜 시트가 쓰기 횟수와 칸 주소를 기록)
-- [ ] `npx playwright test tests/e2e/api-auth.spec.ts` (`PUT /api/absences` 추가)
+- [x] `node scripts/verify-absence.mjs` (가짜 시트가 쓰기 횟수와 칸 주소를 기록)
+- [x] `npx playwright test tests/e2e/api-auth.spec.ts` (`PUT /api/absences` 추가)
 
 **의존:** 없음 / **예상 파일:** `src/app/api/absences/route.ts`, `src/lib/sheets.ts`, `src/api/absences.ts`, `src/hooks/useStudents.ts`, `scripts/verify-absence.mjs`, `tests/e2e/api-auth.spec.ts` / **규모:** M
 
@@ -331,7 +331,7 @@
 - [x] 목록이 0명이면 전체 선택 칸과 막대가 없다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts` (1280px와 390px 각각)
+- [x] `npx playwright test tests/e2e/absentees.spec.ts` (1280px와 390px 각각)
 
 **의존:** 14 / **예상 파일:** `src/components/absentees/AbsenteeBoard.tsx`, 필요하면 `src/components/absentees/SelectionBar.tsx`, `tests/e2e/absentees.spec.ts` / **규모:** M
 
@@ -346,7 +346,7 @@
 - [x] 처리 뒤 결과 문구에 포커스가 있고, 다시 체크하거나 탭을 바꾸면 문구가 사라진다. 390px에서도 확인 창이 가운데 창이다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/absentees.spec.ts`
+- [x] `npx playwright test tests/e2e/absentees.spec.ts`
 
 **의존:** 15, 16 / **예상 파일:** `src/components/absentees/BulkAbsenceDialog.tsx`, `src/components/absentees/AbsenteeBoard.tsx`, `tests/e2e/absentees.spec.ts`, `tests/e2e/mock.ts` / **규모:** M
 
@@ -359,8 +359,8 @@
 - [x] 문서의 API·파일 이름이 코드와 같다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/guide.spec.ts`, 캡처는 무효값 서버에서 찍고 눈으로 확인
-- [ ] `grep` 대조
+- [x] `npx playwright test tests/e2e/guide.spec.ts`, 캡처는 무효값 서버에서 찍고 눈으로 확인
+- [x] `grep` 대조
 
 **의존:** 17 / **예상 파일:** `src/app/guide/page.tsx`, `guide/mock/*`, `guide/pages/shots.json`, `public/guide/*`, `docs/architecture.md`, `docs/context-notes.md`, `docs/migration-progress.md`, `docs/plans/2026-12-16-long-absentees/manual-check.md` / **규모:** S
 

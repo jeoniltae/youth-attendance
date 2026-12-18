@@ -67,3 +67,30 @@
 | `npx tsc --noEmit`, `npm run build` | 통과 |
 | `verify-local-only-routes`·`verify-absence`·`verify-service-dates`·`verify-name-search`·`verify-notes-lib`·`verify-export-registry`(31/31) | 통과 |
 | 운영 빌드에서 이어지는 흐름·게이트·폭 360·390·768·1024·1280px | 통과. 가로 넘침·콘솔 오류 0건 |
+
+## 5단계 검증 — 표 정렬과 일괄 선택 (2026-12-18)
+
+- 기준: `25b3da0` (작업 트리 깨끗). 이후 고친 것은 `docs/architecture.md` 한 줄(`updateRowsCells` 이름 추가)뿐
+- 평소 개발 서버(포트 3000)는 사용자가 끈 뒤 실행했다
+
+| 명령 | 결과 |
+|---|---|
+| `verify-absence`·`verify-service-dates`·`verify-name-search`·`verify-notes-lib`·`verify-export-registry`(31/31) | 통과 |
+| `npx tsc --noEmit` | 통과 |
+| `npm run test:e2e` | 167개 통과 (5단계에서 12개 추가) |
+| `npm run build` | 통과 (`ƒ /api/absences`) |
+| `node scripts/verify-local-only-routes.mjs` | 통과 — 운영 라우트 28개 |
+
+**운영 빌드 확인** — `next start -p 3210`, 구글 설정 무효값·인증 더미값, `/api/**`는 브라우저 안 가짜 응답(서버로 나가지 않음)
+
+| 확인 | 결과 |
+|---|---|
+| 후보 3명 전체 선택 → 지정 → 장결자 5명 전체 선택 → 해제 | 저장 요청 2번(지정 3명·해제 4명). 확인 창 "4명을 장결에서 해제할까요?"(반 없는 1명 제외), 결과 "4명을 장결에서 해제했습니다. 반을 골라야 하는 … 학생은 한 명씩 해제해 주세요." |
+| 게이트 — 주소창 직접, 메인을 거쳐 이동 | 둘 다 "관리자 인증" 창과 비밀번호 칸만 있고 이름·체크 칸 0개 |
+| 360·390·768·1024·1280px (한 명 고른 상태) | 가로 넘침 없음, 보이는 버튼·링크·체크 칸 중 44px 미만 0개 |
+| 콘솔 | `/_vercel/insights/script.js` 404 한 종류뿐 — Vercel에서만 있는 파일이라 로컬에서는 정상 |
+
+- 스크린샷(REVIEW UI 리뷰용, 저장소 밖): 세션 스크래치 폴더 `verify5/absentees-{360,390,768,1024,1280}.png`
+- E2E 서버 기록의 hydration 오류 1줄은 `/notes/c/[token]`(말씀노트 QR 화면)에서 나왔다. 5단계는 이 화면을 고치지 않았고 이전 기능 verify.md에도 같은 기록이 있다 — 기존 현상
+
+**사람이 할 확인** — `manual-check.md` 3-1절(여러 명 지정·해제 뒤 운영 시트 P열이 그 행에만 쓰이고 지워지는지). 예배 시간을 피해서 한다
