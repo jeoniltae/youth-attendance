@@ -3,9 +3,12 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/common/Skeleton";
 import { AbsenceDialog } from "@/components/absentees/AbsenceDialog";
+import { BulkAbsenceDialog } from "@/components/absentees/BulkAbsenceDialog";
+import type { BulkAbsenceResult } from "@/api/absences";
+import { needsClass } from "@/lib/absence";
 import { ReturnedNotice, type ReturnedStudent } from "@/components/absentees/ReturnedNotice";
 import { StudentForm, type StudentDraft } from "@/components/students/StudentForm";
 import { useAbsences } from "@/hooks/useAbsences";
@@ -68,6 +71,71 @@ function ActionButton({ student, onAction }: { student: Student; onAction: (stud
   );
 }
 
+// 체크 칸 — 누르는 영역은 44px, 실제 체크박스라 키보드·화면 읽기 프로그램이 그대로 쓴다
+function SelectBox({
+  label,
+  checked,
+  indeterminate = false,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  indeterminate?: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <label className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center">
+      <input
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        onChange={onChange}
+        ref={(el) => {
+          if (el) el.indeterminate = indeterminate;
+        }}
+        className="size-5 cursor-pointer accent-ink"
+      />
+    </label>
+  );
+}
+
+interface SelectionBarProps {
+  count: number;
+  /** true면 지정, false면 해제 */
+  absent: boolean;
+  /** PC는 탭 아래 둥근 막대, 휴대폰·태블릿은 화면 아래 고정 막대 */
+  variant: "pc" | "mobile";
+  onClear: () => void;
+  onAct: () => void;
+}
+
+function SelectionBar({ count, absent, variant, onClear, onAct }: SelectionBarProps) {
+  const shape =
+    variant === "pc"
+      ? "w-full rounded-full px-4 py-1.5"
+      : "fixed inset-x-0 bottom-0 z-20 rounded-t-2xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_20px_rgba(25,50,91,0.18)] lg:hidden";
+  return (
+    <div role="region" aria-label="선택한 학생" className={`flex items-center gap-2 bg-ink text-paper ${shape}`}>
+      <span className="font-semibold whitespace-nowrap">{count}명 선택됨</span>
+      <span className="flex-1" />
+      <button
+        type="button"
+        onClick={onClear}
+        className="min-h-11 rounded-full border-[1.5px] border-paper/50 px-4 text-sm font-semibold whitespace-nowrap hover:border-paper"
+      >
+        선택 해제
+      </button>
+      <button
+        type="button"
+        onClick={onAct}
+        className="min-h-11 rounded-full bg-paper px-5 text-sm font-semibold whitespace-nowrap text-ink hover:bg-paper-deep"
+      >
+        {count}명 {absent ? "장결 지정" : "장결 해제"}
+      </button>
+    </div>
+  );
+}
+
 interface ListProps {
   students: Student[];
   stats: Record<string, AbsenceStat>;
@@ -76,6 +144,11 @@ interface ListProps {
   candidates: boolean;
   onSelect: (student: Student) => void;
   onAction: (student: Student) => void;
+  selected: Set<string>;
+  onToggle: (id: string) => void;
+  onToggleAll: () => void;
+  /** 휴대폰 전체 선택 옆 안내 */
+  hint: string;
 }
 
 // 방금 지정한 학생은 집계가 다시 올 때까지 stat이 없다 — "출석 없음"으로 단정하지 않고 비워 둔다
@@ -89,30 +162,53 @@ function LastDate({ stat }: { stat: AbsenceStat | undefined }) {
   );
 }
 
-function AbsenceTable({ students, stats, teachers, candidates, onSelect, onAction }: ListProps) {
-  const head = "border-b-[1.5px] border-ink bg-paper-deep px-3 py-2.5 text-left font-semibold whitespace-nowrap";
-  const cell = "border-b border-ink/12 px-3 py-2 tabular-nums";
+function allState(students: Student[], selected: Set<string>) {
+  const all = selected.size > 0 && selected.size === students.length;
+  return { checked: all, indeterminate: selected.size > 0 && !all };
+}
+
+function AbsenceTable({
+  students,
+  stats,
+  teachers,
+  candidates,
+  onSelect,
+  onAction,
+  selected,
+  onToggle,
+  onToggleAll,
+}: ListProps) {
+  // 비고만 왼쪽 정렬 — 여러 줄 글이라 가운데면 읽기 어렵다
+  const head = "border-b-[1.5px] border-ink bg-paper-deep px-3 py-2.5 text-center font-semibold whitespace-nowrap";
+  const cell = "border-b border-ink/12 px-3 py-2 text-center tabular-nums";
   return (
     <div className="hidden overflow-hidden rounded-2xl border-[1.5px] border-ink/25 lg:block">
       <table className="w-full border-separate border-spacing-0 text-sm text-ink [&_tbody_tr:last-child>*]:border-b-0">
         <thead>
           <tr>
+            <th scope="col" className={`${head} w-14 px-0`}>
+              <SelectBox label="전체 선택" {...allState(students, selected)} onChange={onToggleAll} />
+            </th>
             <th scope="col" className={head}>이름</th>
             <th scope="col" className={head}>마지막 출석일</th>
             <th scope="col" className={head}>결석</th>
             {!candidates && <th scope="col" className={head}>장결 지정일</th>}
             <th scope="col" className={head}>생일</th>
             <th scope="col" className={head}>담당 교사</th>
-            {!candidates && <th scope="col" className={`${head} w-1/4`}>비고</th>}
-            <th scope="col" className={`${head} text-right`}>관리</th>
+            {!candidates && <th scope="col" className={`${head} w-1/4 text-left`}>비고</th>}
+            <th scope="col" className={head}>관리</th>
           </tr>
         </thead>
         <tbody>
           {students.map((s) => {
             const stat = stats[s.id];
+            const isPicked = selected.has(s.id);
             return (
-              <tr key={s.id}>
-                <th scope="row" className={`${cell} text-left font-normal whitespace-nowrap`}>
+              <tr key={s.id} className={isPicked ? "bg-paper-deep/60" : undefined}>
+                <td className={`${cell} px-0`}>
+                  <SelectBox label={`${s.name} 선택`} checked={isPicked} onChange={() => onToggle(s.id)} />
+                </td>
+                <th scope="row" className={`${cell} font-normal whitespace-nowrap`}>
                   <NameButton student={s} onSelect={onSelect} />
                   <span className="block text-ink/75">{whereOf(s)}</span>
                 </th>
@@ -123,8 +219,8 @@ function AbsenceTable({ students, stats, teachers, candidates, onSelect, onActio
                 {!candidates && <td className={`${cell} whitespace-nowrap`}>{s.absentSince}</td>}
                 <td className={`${cell} whitespace-nowrap`}>{s.birthdate && monthDayLabel(s.birthdate)}</td>
                 <td className={`${cell} break-keep`}>{teacherOf(s, teachers)}</td>
-                {!candidates && <td className={`${cell} break-words whitespace-pre-line`}>{s.notes}</td>}
-                <td className={`${cell} text-right`}>
+                {!candidates && <td className={`${cell} text-left break-words whitespace-pre-line`}>{s.notes}</td>}
+                <td className={cell}>
                   <ActionButton student={s} onAction={onAction} />
                 </td>
               </tr>
@@ -145,12 +241,33 @@ function mobileLine(s: Student, stat: AbsenceStat | undefined): string {
     : `올해 출석 없음 · ${stat.missedWeeks}주 결석`;
 }
 
-function AbsenceList({ students, stats, candidates, onSelect, onAction }: ListProps) {
+function AbsenceList({
+  students,
+  stats,
+  candidates,
+  onSelect,
+  onAction,
+  selected,
+  onToggle,
+  onToggleAll,
+  hint,
+}: ListProps) {
   return (
-    <ul className="divide-y divide-ink/12 overflow-hidden rounded-2xl border-[1.5px] border-ink/25 lg:hidden">
+    <div className="flex flex-col gap-1 lg:hidden">
+      <div className="flex items-center gap-1">
+        <SelectBox label="전체 선택" {...allState(students, selected)} onChange={onToggleAll} />
+        <p className="break-keep text-sm text-ink/75">
+          <b className="font-semibold text-ink">전체 선택</b> · {hint}
+        </p>
+      </div>
+    <ul className="divide-y divide-ink/12 overflow-hidden rounded-2xl border-[1.5px] border-ink/25">
       {students.map((s) => (
-        <li key={s.id} className="flex items-center justify-between gap-3 px-3.5 py-2">
-          <div className="min-w-0">
+        <li
+          key={s.id}
+          className={`flex items-center justify-between gap-2 py-2 pr-3.5 pl-1 ${selected.has(s.id) ? "bg-paper-deep/60" : ""}`}
+        >
+          <SelectBox label={`${s.name} 선택`} checked={selected.has(s.id)} onChange={() => onToggle(s.id)} />
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2">
               <NameButton student={s} onSelect={onSelect} />
               <span className="text-sm text-ink/75">{whereOf(s)}</span>
@@ -164,6 +281,7 @@ function AbsenceList({ students, stats, candidates, onSelect, onAction }: ListPr
         </li>
       ))}
     </ul>
+    </div>
   );
 }
 
@@ -172,6 +290,16 @@ export function AbsenteeBoard({ session }: { session: Session }) {
   const [editing, setEditing] = useState<Student | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [target, setTarget] = useState<Student | null>(null);
+  // 오전·오후를 바꾸면 화면이 다시 마운트되어 선택이 저절로 빈다(app/absentees/page.tsx의 key)
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulk, setBulk] = useState<{ students: Student[]; absent: boolean } | null>(null);
+  const [message, setMessage] = useState("");
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  // 처리가 끝나면 선택 막대가 사라진다 — 포커스를 결과 문구로 옮겨 키보드 위치를 잃지 않게 한다
+  useEffect(() => {
+    if (message) messageRef.current?.focus();
+  }, [message]);
 
   const studentsHook = useStudents(session);
   const { teachers } = useTeachers(session);
@@ -227,11 +355,48 @@ export function AbsenteeBoard({ session }: { session: Session }) {
 
   const isCandidates = tab === "candidates";
   const list = isCandidates ? candidates : absentees;
+  // 명단이 새로 와 목록에서 사라진 학생은 선택에서도 빠진다 — 지금 목록과 겹치는 id만 센다
+  const selected = new Set(list.filter((s) => selectedIds.includes(s.id)).map((s) => s.id));
   const emptyText = !isCandidates
     ? "장결자가 없습니다"
     : overview.serviceWeeks < CANDIDATE_WEEKS
       ? `올해 예배가 있던 주일이 아직 ${overview.serviceWeeks}번입니다. ${CANDIDATE_WEEKS}번이 쌓이면 후보가 나옵니다.`
       : `주일 ${CANDIDATE_WEEKS}번을 연속으로 결석한 학생이 없습니다`;
+  const hint = isCandidates
+    ? `예배가 있던 주일 ${CANDIDATE_WEEKS}번을 연속으로 결석한 학생입니다. 확인한 뒤 지정해 주세요. 왼쪽 칸을 체크하면 여러 명을 한 번에 지정할 수 있어요.`
+    : "왼쪽 칸을 체크하면 여러 명을 한 번에 해제할 수 있어요";
+
+  function changeSelection(ids: string[]) {
+    setSelectedIds(ids);
+    setMessage("");
+  }
+
+  function changeTab(next: Tab) {
+    setTab(next);
+    changeSelection([]);
+  }
+
+  function openBulk() {
+    const picked = list.filter((s) => selected.has(s.id));
+    // 반 없는 학생 한 명이면 반을 고르는 한 명용 창을 연다
+    if (!isCandidates && picked.length === 1 && needsClass(picked[0].grade, picked[0].class)) {
+      setTarget(picked[0]);
+      return;
+    }
+    setBulk({ students: picked, absent: isCandidates });
+  }
+
+  function handleBulkDone(absent: boolean, result: BulkAbsenceResult, skippedNames: string[]) {
+    const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? "";
+    const skipped = [...new Set([...skippedNames, ...result.skipped.map(nameOf)])].filter(Boolean);
+    let text = `${result.updated.length}명을 ${absent ? "장결자로 지정했습니다." : "장결에서 해제했습니다."}`;
+    if (skipped.length > 0) text += ` 반을 골라야 하는 ${skipped.join(", ")} 학생은 한 명씩 해제해 주세요.`;
+    if (result.notFound.length > 0) text += ` ${result.notFound.length}명은 그사이 삭제되어 처리하지 못했습니다.`;
+    setBulk(null);
+    setSelectedIds([]);
+    setMessage(text);
+  }
+
   const listProps: ListProps = {
     students: list,
     stats: overview.stats,
@@ -239,6 +404,12 @@ export function AbsenteeBoard({ session }: { session: Session }) {
     candidates: isCandidates,
     onSelect: openForm,
     onAction: setTarget,
+    selected,
+    onToggle: (id) =>
+      changeSelection(selected.has(id) ? [...selected].filter((x) => x !== id) : [...selected, id]),
+    onToggleAll: () =>
+      changeSelection(selected.size === list.length ? [] : list.map((s) => s.id)),
+    hint,
   };
 
   return (
@@ -246,30 +417,54 @@ export function AbsenteeBoard({ session }: { session: Session }) {
       <ReturnedNotice returned={returned} onSelect={openForm} onRelease={setTarget} />
 
       <div className="flex flex-col gap-3">
-        <div className="sticky top-0 z-10 flex gap-2 border-b-[1.5px] border-ink/20 bg-paper py-2">
-          {(
-            [
-              ["absentees", `장결자 ${absentees.length}명`],
-              ["candidates", `장결 후보 ${candidates.length}명`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
-              className={`min-h-12 flex-1 rounded-full border-[1.5px] border-ink px-3 text-base font-semibold whitespace-nowrap sm:flex-none sm:px-6 ${
-                tab === key ? "bg-ink text-paper" : "bg-paper text-ink hover:bg-paper-deep"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* PC 선택 막대는 탭 줄과 같은 sticky 칸에 둬 내려도 함께 붙고 겹치지 않는다 */}
+        <div className="sticky top-0 z-10 flex flex-col gap-2 border-b-[1.5px] border-ink/20 bg-paper py-2">
+          <div className="flex gap-2">
+            {(
+              [
+                ["absentees", `장결자 ${absentees.length}명`],
+                ["candidates", `장결 후보 ${candidates.length}명`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={tab === key}
+                onClick={() => changeTab(key)}
+                className={`min-h-12 flex-1 rounded-full border-[1.5px] border-ink px-3 text-base font-semibold whitespace-nowrap sm:flex-none sm:px-6 ${
+                  tab === key ? "bg-ink text-paper" : "bg-paper text-ink hover:bg-paper-deep"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {/* 고르기 전에는 같은 자리에 안내를 둬, 체크해도 표가 밀리지 않는다 */}
+          {list.length > 0 && (
+            <div className="hidden min-h-14 items-center lg:flex">
+              {selected.size > 0 ? (
+                <SelectionBar
+                  count={selected.size}
+                  absent={isCandidates}
+                  variant="pc"
+                  onClear={() => changeSelection([])}
+                  onAct={openBulk}
+                />
+              ) : (
+                <p className="text-sm break-keep text-ink/75">{hint}</p>
+              )}
+            </div>
+          )}
         </div>
 
-        {isCandidates && list.length > 0 && (
-          <p className="text-sm break-keep text-ink/75">
-            예배가 있던 주일 {CANDIDATE_WEEKS}번을 연속으로 결석한 학생입니다. 확인한 뒤 지정해 주세요.
+        {message && (
+          <p
+            ref={messageRef}
+            role="status"
+            tabIndex={-1}
+            className="rounded-xl border-[1.5px] border-teal/60 bg-teal/10 px-4 py-3 text-sm font-semibold break-keep text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+          >
+            {message}
           </p>
         )}
 
@@ -279,6 +474,20 @@ export function AbsenteeBoard({ session }: { session: Session }) {
           <>
             <AbsenceTable {...listProps} />
             <AbsenceList {...listProps} />
+          </>
+        )}
+
+        {/* 휴대폰·태블릿 아래 고정 막대가 마지막 줄을 가리지 않게 자리를 비워 둔다 */}
+        {selected.size > 0 && (
+          <>
+            <div aria-hidden className="h-24 lg:hidden" />
+            <SelectionBar
+              count={selected.size}
+              absent={isCandidates}
+              variant="mobile"
+              onClear={() => changeSelection([])}
+              onAct={openBulk}
+            />
           </>
         )}
       </div>
@@ -300,6 +509,15 @@ export function AbsenteeBoard({ session }: { session: Session }) {
           classOptions={classOptions}
           onConfirm={studentsHook.setAbsence}
           onClose={() => setTarget(null)}
+        />
+      )}
+      {bulk && (
+        <BulkAbsenceDialog
+          students={bulk.students}
+          absent={bulk.absent}
+          onConfirm={(ids) => studentsHook.setAbsenceMany({ ids, absent: bulk.absent })}
+          onDone={(result, skippedNames) => handleBulkDone(bulk.absent, result, skippedNames)}
+          onClose={() => setBulk(null)}
         />
       )}
     </>

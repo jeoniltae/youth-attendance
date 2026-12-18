@@ -209,6 +209,23 @@ async function openAdmin(page: Page, path: string, state = makeState()) {
   );
   await page.route("**/api/teachers?*", (route) => route.fulfill({ json: { teachers: [HOMEROOM] } }));
   await page.route("**/api/absences?*", (route) => route.fulfill({ json: state.overview }));
+  // 일괄 지정·해제 — 실제 서버처럼 반 없는 1~3학년 해제는 skipped, 없는 학생은 notFound
+  await page.route("**/api/absences", (route) => {
+    if (state.rejectWith) return route.fulfill({ status: 409, json: { error: state.rejectWith } });
+    const body = route.request().postDataJSON() as { ids: string[]; absent: boolean };
+    state.saved.push(body);
+    const result = { updated: [] as string[], skipped: [] as string[], notFound: [] as string[] };
+    for (const id of body.ids) {
+      const student = state.students.find((s) => s.id === id);
+      if (!student) result.notFound.push(id);
+      else if (!body.absent && student.grade !== "새친구" && !student.class) result.skipped.push(id);
+      else {
+        student.absentSince = body.absent ? student.absentSince || "2026-12-13" : "";
+        result.updated.push(id);
+      }
+    }
+    return route.fulfill({ json: result });
+  });
   await page.route("**/api/attendance?*", (route) => route.fulfill({ json: { studentIds: [] } }));
   await page.route("**/api/stats/member?*", (route) =>
     route.fulfill({ json: { count3m: 0, total3m: 12, count1y: 0, total1y: 40 } }),
@@ -280,6 +297,24 @@ test.describe("장결자 화면", () => {
     await expectNames(page.getByRole("table"), ["이영희"]);
     await expect(row("이영희")).toContainText("13주");
     await expect(page.getByRole("columnheader", { name: "비고" })).toHaveCount(0);
+  });
+
+  test("PC 표는 두 탭 모두 제목줄과 칸이 가운데 정렬이고 비고만 왼쪽이다", async ({ page }) => {
+    await openAdmin(page, "/absentees");
+    // 열마다 [제목, 제목 정렬, 첫 줄 칸 정렬]
+    const aligns = () =>
+      page.getByRole("table").evaluate((table) => {
+        const heads = [...table.querySelectorAll("thead th")];
+        const cells = [...table.querySelectorAll("tbody tr:first-child > *")];
+        return heads.map((th, i) => [th.textContent, getComputedStyle(th).textAlign, getComputedStyle(cells[i]).textAlign]);
+      });
+    for (const label of ["장결자 3명", "장결 후보 1명"]) {
+      await tab(page, label).click();
+      for (const [name, head, cell] of await aligns()) {
+        const expected = name === "비고" ? "left" : "center";
+        expect([name, head, cell]).toEqual([name, expected, expected]);
+      }
+    }
   });
 
   test("휴대폰에서는 목록으로 나오고, 내려도 탭이 위에 남는다", async ({ page }) => {
@@ -455,6 +490,204 @@ test.describe("장결자 화면", () => {
     await tab(page, "오후").click();
     await expect(tab(page, "장결자 1명")).toBeVisible();
     await expectNames(page.getByRole("table"), ["장소망"]);
+  });
+});
+
+// ── 일괄 선택 ──
+const selectionBar = (page: Page) => page.getByRole("region", { name: "선택한 학생" });
+const pick = (page: Page, name: string) => page.getByRole("checkbox", { name: `${name} 선택` });
+const selectAll = (page: Page) => page.getByRole("checkbox", { name: "전체 선택" });
+const result = (page: Page) => page.getByRole("status").filter({ hasText: /했습니다/ });
+/** 후보 n명을 더한다 — 학년·반이 있어 이름 순서가 더미0, 더미1… */
+function withCandidates(n: number) {
+  const state = makeState();
+  for (let i = 0; i < n; i++) {
+    state.students.push(person(`d-${i}`, "3", "2", `더미${String(i).padStart(2, "0")}`));
+    state.overview.candidateIds.push(`d-${i}`);
+    state.overview.stats[`d-${i}`] = stat("2026-09-06", 13);
+  }
+  return state;
+}
+
+test.describe("장결자 일괄 선택", () => {
+  test("체크하면 선택 막대가 나오고, 전체 선택은 이 탭 전부를 고르고 비우며, 탭을 바꾸면 선택이 빈다", async ({ page }) => {
+    await openAdmin(page, "/absentees");
+    await expect(selectionBar(page)).toHaveCount(0);
+    await expect(page.getByText("왼쪽 칸을 체크하면 여러 명을 한 번에 해제할 수 있어요").filter({ visible: true })).toBeVisible();
+
+    await pick(page, "장예린").check();
+    await expect(selectionBar(page)).toContainText("1명 선택됨");
+    await expect(selectionBar(page).getByRole("button", { name: "1명 장결 해제" })).toBeVisible();
+    expect(await selectAll(page).evaluate((el) => (el as HTMLInputElement).indeterminate)).toBe(true);
+
+    await selectAll(page).check();
+    await expect(selectionBar(page)).toContainText("3명 선택됨");
+    await selectAll(page).uncheck();
+    await expect(selectionBar(page)).toHaveCount(0);
+
+    await pick(page, "장예린").check();
+    await tab(page, "장결 후보 1명").click();
+    await expect(selectionBar(page)).toHaveCount(0);
+    const candidateHint = page.getByText(/12번을 연속으로 결석한 학생입니다/).filter({ visible: true });
+    await expect(candidateHint).toHaveCount(1);
+    await expect(candidateHint).toContainText("여러 명을 한 번에 지정");
+    await tab(page, "장결자 3명").click();
+    await expect(pick(page, "장예린")).not.toBeChecked();
+    await pick(page, "장예린").check();
+    await selectionBar(page).getByRole("button", { name: "선택 해제" }).click();
+    await expect(selectionBar(page)).toHaveCount(0);
+  });
+
+  test("명단이 새로 와 사라진 학생은 선택 인원에서 빠진다", async ({ page }) => {
+    const state = await openAdmin(page, "/absentees");
+    await pick(page, "장예린").check();
+    await pick(page, "장보라").check();
+    await expect(selectionBar(page)).toContainText("2명 선택됨");
+    state.students.find((s) => s.id === "a-1")!.absentSince = ""; // 다른 관리자가 해제했다
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+    await expect(tab(page, "장결자 2명")).toBeVisible();
+    await expect(selectionBar(page)).toContainText("1명 선택됨");
+  });
+
+  test("목록이 비면 전체 선택 칸이 없다", async ({ page }) => {
+    const state = makeState();
+    state.overview.candidateIds = [];
+    await openAdmin(page, "/absentees", state);
+    await tab(page, "장결 후보 0명").click();
+    await expect(selectAll(page)).toHaveCount(0);
+  });
+
+  test("PC에서는 내려도 선택 막대가 탭 아래에 붙어 있고 겹치지 않는다", async ({ page }) => {
+    const state = makeState();
+    for (let i = 0; i < 30; i++) state.students.push(person(`m-${i}`, "3", "1", `더미${i}`, "2026-10-18"));
+    await openAdmin(page, "/absentees", state);
+    await pick(page, "장예린").check();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const bar = selectionBar(page);
+    await expect(bar).toBeInViewport();
+    await expect(tab(page, "장결자 33명")).toBeInViewport();
+    const tabBox = (await tab(page, "장결자 33명").boundingBox())!;
+    const barBox = (await bar.boundingBox())!;
+    expect(barBox.y).toBeGreaterThanOrEqual(tabBox.y + tabBox.height);
+  });
+
+  test("휴대폰에서는 선택 막대가 아래에 붙고 마지막 줄을 가리지 않는다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const state = makeState();
+    for (let i = 0; i < 30; i++) state.students.push(person(`m-${i}`, "3", "1", `더미${i}`, "2026-10-18"));
+    await openAdmin(page, "/absentees", state);
+    await pick(page, "더미0").check();
+    const bar = selectionBar(page);
+    await expect(bar).toContainText("1명 선택됨");
+    const barBox = (await bar.boundingBox())!;
+    expect(barBox.y + barBox.height).toBeCloseTo(844, -1);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const last = page.getByRole("listitem").filter({ hasText: "더미29" });
+    const lastBox = (await last.boundingBox())!;
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
+  });
+
+  test("후보를 여러 명 지정하면 이름은 8명까지 보이고 펼칠 수 있으며, 한 번에 저장된다", async ({ page }) => {
+    const state = await openAdmin(page, "/absentees", withCandidates(10));
+    await tab(page, "장결 후보 11명").click();
+    await selectAll(page).check();
+    await selectionBar(page).getByRole("button", { name: "11명 장결 지정" }).click();
+    const dialog = confirmDialog(page);
+    await expect(dialog).toHaveAccessibleName("11명을 장결로 지정할까요?");
+    await expect(dialog.getByRole("listitem")).toHaveCount(8);
+    await dialog.getByRole("button", { name: "외 3명 모두 보기" }).click();
+    await expect(dialog.getByRole("listitem")).toHaveCount(11);
+    await dialog.getByRole("button", { name: "접기" }).click();
+    await expect(dialog.getByRole("listitem")).toHaveCount(8);
+
+    await dialog.getByRole("button", { name: "11명 장결 지정" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(tab(page, "장결 후보 0명")).toBeVisible();
+    await expect(tab(page, "장결자 14명")).toBeVisible();
+    await expect(result(page)).toHaveText("11명을 장결자로 지정했습니다.");
+    await expect(result(page)).toBeFocused();
+    expect(state.saved).toEqual([{ ids: expect.arrayContaining(["c-1", "d-0", "d-9"]), absent: true }]);
+    expect((state.saved[0].ids as string[]).length).toBe(11);
+
+    await tab(page, "장결자 14명").click();
+    await expect(result(page)).toHaveCount(0);
+  });
+
+  test("반 없는 학생과 섞어 해제하면 그 학생만 빼고, 결과에 알린다", async ({ page }) => {
+    const state = await openAdmin(page, "/absentees");
+    await selectAll(page).check();
+    await selectionBar(page).getByRole("button", { name: "3명 장결 해제" }).click();
+    const dialog = confirmDialog(page);
+    await expect(dialog).toHaveAccessibleName("2명을 장결에서 해제할까요?");
+    await expect(dialog.getByRole("listitem")).toHaveText(["장예린", "장보라"]);
+    await expect(dialog).toContainText("장하늘");
+    await dialog.getByRole("button", { name: "2명 장결 해제" }).click();
+    await expect(tab(page, "장결자 1명")).toBeVisible();
+    await expect(result(page)).toContainText("2명을 장결에서 해제했습니다.");
+    await expect(result(page)).toContainText("장하늘");
+    expect(state.saved).toEqual([{ ids: ["a-1", "a-3"], absent: false }]);
+
+    await pick(page, "장하늘").check();
+    await expect(result(page)).toHaveCount(0);
+  });
+
+  test("반 없는 학생 한 명만 고르면 반 고르기 창이, 여럿만 고르면 안내만 나온다", async ({ page }) => {
+    const state = makeState();
+    state.students.push(person("a-4", "3", "", "장소망", "2026-10-18"));
+    await openAdmin(page, "/absentees", state);
+    await pick(page, "장하늘").check();
+    await selectionBar(page).getByRole("button", { name: "1명 장결 해제" }).click();
+    await expect(confirmDialog(page)).toHaveAccessibleName("장하늘 학생을 장결에서 해제할까요?");
+    await expect(confirmDialog(page).getByRole("combobox")).toBeVisible();
+    await confirmDialog(page).getByRole("button", { name: "취소" }).click();
+
+    await pick(page, "장소망").check();
+    await selectionBar(page).getByRole("button", { name: "2명 장결 해제" }).click();
+    const info = page.getByRole("dialog", { name: "한 번에 해제할 수 없어요" });
+    await expect(info).toContainText("장하늘, 장소망");
+    await expect(info.getByRole("button", { name: /장결 해제/ })).toHaveCount(0);
+    await info.getByRole("button", { name: "확인" }).click();
+    await expect(info).toHaveCount(0);
+    await expect(selectionBar(page)).toContainText("2명 선택됨");
+    expect(state.saved).toEqual([]);
+  });
+
+  test("거절되면 창 안에 이유가 나오고 목록과 선택이 그대로다", async ({ page }) => {
+    const state = makeState();
+    state.rejectWith = "시트에 장결지정일 머리글이 없습니다";
+    await openAdmin(page, "/absentees", state);
+    await pick(page, "장예린").check();
+    await pick(page, "장보라").check();
+    await selectionBar(page).getByRole("button", { name: "2명 장결 해제" }).click();
+    await confirmDialog(page).getByRole("button", { name: "2명 장결 해제" }).click();
+    await expect(confirmDialog(page).getByRole("alert")).toHaveText(state.rejectWith);
+    await confirmDialog(page).getByRole("button", { name: "취소" }).click();
+    await expect(tab(page, "장결자 3명")).toBeVisible();
+    await expect(selectionBar(page)).toContainText("2명 선택됨");
+  });
+
+  test("다섯 폭 모두 선택 막대가 떠도 가로로 넘치지 않고, 체크 칸은 44px 이상이다", async ({ page }) => {
+    await openAdmin(page, "/absentees");
+    await pick(page, "장예린").check();
+    for (const width of [360, 390, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(selectionBar(page)).toContainText("1명 선택됨");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width);
+      for (const box of await page.getByRole("checkbox").filter({ visible: true }).evaluateAll((els) =>
+        els.map((el) => el.closest("label")!.getBoundingClientRect()).map((r) => [r.width, r.height]),
+      )) {
+        expect(Math.min(...box), `${width}px 체크 칸`).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+
+  test("휴대폰에서도 확인 창은 가운데 창이다", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAdmin(page, "/absentees");
+    await pick(page, "장예린").check();
+    await selectionBar(page).getByRole("button", { name: "1명 장결 해제" }).click();
+    const box = (await confirmDialog(page).boundingBox())!;
+    expect(Math.abs(box.y + box.height / 2 - 844 / 2)).toBeLessThan(40);
   });
 });
 
