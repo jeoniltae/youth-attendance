@@ -17,13 +17,14 @@ description: 피처 개발이 끝난 뒤 기존 핵심 기능(출석 토글·인
 | `npx tsc --noEmit`, `npm run build` | 시트 접속 없음 |
 | `node scripts/verify-notes-lib.mjs` | 순수 함수 검사, 시트 접근 없음 |
 | `node scripts/verify-service-dates.mjs` | 예배일 날짜·집계 네 곳 검사. 통계 API는 시트·인증 모듈을 가짜로 바꿔 실행, 시트 접근 없음 |
+| `node scripts/verify-absence.mjs` | 장결 규칙·지정·해제·집계 검사. 실제 라우트를 실행하되 `googleapis`를 메모리 시트로 바꿔 시트 접근 없음 |
 | `node scripts/verify-local-only-routes.mjs` | `npm run build` 산출물(`.next`)만 읽음, 시트 접근 없음 |
 | 새로 쓰는 순수 함수 검사 (`node`로 `src/lib/*.ts` import) | `src/lib/sheets.ts`를 import하지 않는 한 안전 |
 
 | 금지 | 이유 |
 |---|---|
 | `npm run dev`(포트 3000)나 `.env.local`로 띄운 서버에 브라우저·`curl` 접속 | 출석 토글·삭제가 **운영 시트에 그대로 기록**된다 |
-| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`verify-name-search.mjs`·`verify-service-dates.mjs`·`student-notes-lib.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
+| `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`verify-name-search.mjs`·`verify-service-dates.mjs`·`verify-absence.mjs`·`student-notes-lib.mjs`를 뺀 나머지 전부 | `.env.local`로 실시트에 접속하거나 시트를 고친다 |
 | `src/lib/sheets.ts`를 import하는 검사 코드 | 실시트 클라이언트가 만들어진다 |
 
 - 실시트 확인이 꼭 필요하다고 판단되면 **실행하지 말고** 보고서의 "사람이 할 확인"에 적는다.
@@ -63,7 +64,7 @@ git status --short
 - 수단: E2E(`page.route`로 POST 실패를 흉내) + 코드 확인
 
 ### B. 인증 게이트 (session / registry / admin)
-- 대상 파일: `useAuthGate.ts`, `AuthGateModal.tsx`, `PublicGate.tsx`, `src/app/api/auth/**`, 게이트 화면(`/`, `/history`, `/birthday`, `/guide`, `/registry`, `/members`, `/teachers`, `/notes/summary`), 이 화면들이 쓰는 데이터 훅·queryKey
+- 대상 파일: `useAuthGate.ts`, `AuthGateModal.tsx`, `PublicGate.tsx`, `src/app/api/auth/**`, 게이트 화면(`/`, `/history`, `/birthday`, `/guide`, `/registry`, `/members`, `/teachers`, `/notes/summary`, `/absentees`), 이 화면들이 쓰는 데이터 훅·queryKey
 - 확인할 것
   - 세 게이트가 서로 독립 (admin 통과가 registry를 열지 않음)
   - **다른 화면에서 데이터를 받은 뒤 이동해도** 게이트 뒤에 실데이터가 그려지지 않는다 (`enabled`만이 아니라 렌더도 막는지)
@@ -74,17 +75,19 @@ git status --short
 - 대상 파일: `StudentForm.tsx`, `TeacherForm.tsx`, `useStudents.ts`, `useTeachers.ts`, `src/app/api/students/**`, `src/app/api/teachers/**`, `src/types/index.ts`, `src/lib/sheets.ts`
 - 확인할 것
   - 저장이 행 전체를 덮어쓰므로, 폼에 없는 컬럼과 목록 밖 값(세례 `(기존 값)` option 등)이 보존된다
+  - 학생 저장은 A~O 15칸만 써서 P열 `장결지정일`이 남는다 (`verify-absence.mjs`가 확인)
   - 학생 삭제는 SermonNotes 기록 해제(`retireRowsWhere`) → 학생 행 삭제 순서
   - 타입·컬럼 순서가 바뀌었으면 읽기·쓰기 매핑이 시트 헤더 순서(`docs/architecture.md` 표)와 맞다
 - 수단: 코드 확인 (서버 쓰기는 E2E로 검사되지 않는다 — 결과에 명시)
 
 ### D. 집계 숫자
-- 대상 파일: `src/lib/attendance-range.ts`, `src/lib/date.ts`, `src/app/api/stats/**`, `src/app/api/notes/summary/**`, `src/components/history/**`, `RegistryTable.tsx`
+- 대상 파일: `src/lib/absence.ts`, `src/lib/absence-overview.ts`, `src/lib/attendance-range.ts`, `src/lib/date.ts`, `src/app/api/stats/**`, `src/app/api/notes/summary/**`, `src/components/history/**`, `RegistryTable.tsx`
 - 확인할 것
   - 같은 날 중복 행이 있어도 하루 1회만 센다 (날짜 Set)
   - 분모: 1년 출석률 = 실제 예배일 수 / 반기·말씀노트 = 기간의 일요일 수(고정)
+  - 장결자가 없으면 모든 숫자가 장결 기능을 넣기 전과 같다. 같은 날 메인과 출석현황의 인원이 같다
   - 기간 모드: 개근 + 부분 출석 + 결석 = 명단 인원
-- 수단: 순수 함수는 `node`로 직접 import해 assert (`scripts/verify-notes-lib.mjs` 패턴, 결과 파일은 스크래치 폴더). Route Handler 안의 계산은 코드 확인 (`/api/stats`·`/api/stats/member`는 `scripts/verify-service-dates.mjs`가 실행해 본다)
+- 수단: 순수 함수는 `node`로 직접 import해 assert (`scripts/verify-notes-lib.mjs` 패턴, 결과 파일은 스크래치 폴더). Route Handler 안의 계산은 코드 확인 (`/api/stats`·`/api/stats/member`는 `scripts/verify-service-dates.mjs`가, 장결 계산은 `scripts/verify-absence.mjs`가 실행해 본다)
 
 ### E. 말씀노트 토큰 API
 - 대상 파일: `src/app/api/notes/class/**`, `src/lib/notes-token.ts`, `src/lib/notes-period.ts`, `ClassNotesScreen.tsx`, `useClassNotes.ts`, `src/lib/analytics.ts`

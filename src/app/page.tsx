@@ -27,6 +27,7 @@ import {
   countMembers,
   type TopGroup,
 } from "@/lib/group-members";
+import { isCounted } from "@/lib/absence";
 import { toSearchItems } from "@/lib/name-search";
 import type { MemberType, Session } from "@/types";
 
@@ -103,18 +104,30 @@ export default function Home() {
   // 수정은 학생 관리 화면에서
   const isCheckable = today === date;
 
+  // 장결자는 명단에서 빼고 이름 검색에만 남긴다 — 다시 나온 날 검색으로 체크한다
+  const absentees = useMemo(
+    () => (roster?.students ?? []).filter((s) => !isCounted(s.absentSince, date, false)),
+    [roster, date],
+  );
   const groups = useMemo(
-    () => groupStudentsAndTeachers(roster?.students ?? [], roster?.teachers ?? []),
-    [roster],
+    () =>
+      groupStudentsAndTeachers(
+        (roster?.students ?? []).filter((s) => isCounted(s.absentSince, date, false)),
+        roster?.teachers ?? [],
+      ),
+    [roster, date],
   );
   const visibleGroups = useMemo(
     () => applyFilter(groups, filter),
     [groups, filter],
   );
-  const searchItems = useMemo(() => toSearchItems(groups), [groups]);
+  const searchItems = useMemo(() => toSearchItems(groups, absentees), [groups, absentees]);
+  // 출석한 장결자는 그날만 전체 인원에 더한다 — 출석 인원만 늘면 출석률이 100%를 넘을 수 있다
   const total = useMemo(
-    () => groups.reduce((sum, g) => sum + countMembers(g), 0),
-    [groups],
+    () =>
+      groups.reduce((sum, g) => sum + countMembers(g), 0) +
+      absentees.filter((s) => attendedIds.has(s.id)).length,
+    [groups, absentees, attendedIds],
   );
   // 출석 인원 = 이 세션 명단 ∩ attendedIds. attendedIds는 세션 무관(날짜 전체 출석자)이라
   // 크기를 그대로 쓰면 반대 세션까지 세므로, 반드시 명단과 교집합해야 한다 (/history와 동일 방식)

@@ -23,7 +23,8 @@ import { useAttendance } from "@/hooks/useAttendance";
 import { useAttendanceRange } from "@/hooks/useAttendanceRange";
 import { useAuthGate } from "@/hooks/useAuthGate";
 import { groupStudentsAndTeachers, type MemberItem } from "@/lib/group-members";
-import { buildRangeStats, resolveRange, type RangePreset } from "@/lib/attendance-range";
+import { isCounted } from "@/lib/absence";
+import { averageTarget, buildRangeStats, resolveRange, type RangePreset } from "@/lib/attendance-range";
 import { serviceDatesThisYear, sundaysThisYear } from "@/lib/date";
 import type { Session } from "@/types";
 
@@ -64,9 +65,15 @@ export default function HistoryPage() {
     to === sundayOptions[0], // 진행 중인 주를 볼 때만 폴링
   );
 
-  const groups = useMemo(
-    () => groupStudentsAndTeachers(roster?.students ?? [], roster?.teachers ?? []),
-    [roster],
+  // 조회 마지막 날 장결인 학생(id → 지정일). 그 전 주의 숫자에는 들어가고, 기간 명단에는 나오지 않는다
+  const absentees = useMemo(
+    () =>
+      new Map(
+        (roster?.students ?? [])
+          .filter((s) => !isCounted(s.absentSince, to, false))
+          .map((s) => [s.id, s.absentSince!]),
+      ),
+    [roster, to],
   );
 
   // type을 실어 보내면 개근·결석 모달이 학생/선생님을 나눠 보여준다 (group-members.ts 참고)
@@ -91,8 +98,9 @@ export default function HistoryPage() {
       buildRangeStats(
         range.data?.dates ?? {},
         new Set(rosterMembers.map((m) => m.id).filter(Boolean)),
+        absentees,
       ),
-    [range.data, rosterMembers],
+    [range.data, rosterMembers, absentees],
   );
 
   // 1주 모드는 '출석자 = 1회'인 기간 통계와 같다 — 아래 컴포넌트들은 이 한 쌍만 본다
@@ -106,7 +114,33 @@ export default function HistoryPage() {
   // 분모는 달력상 주 수가 아니라 실제로 예배가 있던 주 수 (수련회·명절 주 제외)
   const weeks = isRange ? rangeStats.serviceDates.length : 1;
 
-  const total = (roster?.students.length ?? 0) + (roster?.teachers.length ?? 0);
+  // 장결자마다 인원에 넣을 주 수 — 하루 보기에서는 그날 출석했을 때만 1
+  const targetCounts = useMemo(
+    () =>
+      isRange
+        ? rangeStats.targetCounts
+        : new Map([...absentees.keys()].map((id) => [id, single.attendedIds.has(id) ? 1 : 0])),
+    [isRange, rangeStats.targetCounts, absentees, single.attendedIds],
+  );
+  // 한 번도 대상이 아닌 장결자는 차트에서 통째로 뺀다
+  const groups = useMemo(
+    () =>
+      groupStudentsAndTeachers(
+        (roster?.students ?? []).filter((s) => targetCounts.get(s.id) !== 0),
+        roster?.teachers ?? [],
+      ),
+    [roster, targetCounts],
+  );
+  // 하루 보기에서는 출석한 장결자도 그날 명단에 나온다
+  const listedMembers = useMemo(
+    () => (isRange ? rosterMembers.filter((m) => !absentees.has(m.id)) : rosterMembers),
+    [isRange, rosterMembers, absentees],
+  );
+
+  // weeks가 0이면 나눌 주가 없어 명단 인원을 그대로 쓴다
+  const total = Math.round(
+    averageTarget(weeks === 0 ? listedMembers : rosterMembers, targetCounts, weeks),
+  );
   const attendedSum = rosterMembers.reduce((s, m) => s + (attendCounts.get(m.id) ?? 0), 0);
   const attended = weeks > 0 ? Math.round(attendedSum / weeks) : 0;
 
@@ -244,7 +278,7 @@ export default function HistoryPage() {
       {isRange && !isLoading && !isError && weeks > 0 && (
         <>
           <AttendanceHighlights
-            members={rosterMembers}
+            members={listedMembers}
             attendCounts={attendCounts}
             weeks={weeks}
           />
@@ -283,6 +317,8 @@ export default function HistoryPage() {
               <GroupAttendanceChart
                 group={group}
                 attendCounts={attendCounts}
+                targetCounts={targetCounts}
+                hiddenIds={isRange ? absentees : undefined}
                 weeks={weeks}
               />
             </div>

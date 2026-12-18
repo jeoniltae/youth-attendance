@@ -1,5 +1,5 @@
 {
-  "_comment": "가이드 촬영용 더미 명단 — 실제 학생/교사와 무관한 가짜 데이터. birthdate의 {M0}은 촬영 시점의 이번 달, {M1}은 다음 달로 바뀐다. rate는 지난 출석 기록을 만들 때 쓰는 출석 확률(0~1). todayPresent는 촬영 일요일(오늘)에 이미 출석한 인원 — 장면을 예측 가능하게 고정한다.",
+  "_comment": "가이드 촬영용 더미 명단 — 실제 학생/교사와 무관한 가짜 데이터. birthdate의 {M0}은 촬영 시점의 이번 달, {M1}은 다음 달로 바뀐다. rate는 지난 출석 기록을 만들 때 쓰는 출석 확률(0~1). todayPresent는 촬영 일요일(오늘)에 이미 출석한 인원 — 장면을 예측 가능하게 고정한다. lastSeenWeeks는 마지막 출석이 몇 주 전인지(장결 후보용). absentees는 장결자 — absentWeeks는 몇 주 전에 지정했는지, cameWeeksAgo는 지정 뒤 다시 나온 주일.",
   "todayPresent": [
     "2026-1-1-002",
     "2026-1-1-003",
@@ -216,7 +216,8 @@
       "birthdate": "2008-03-17",
       "teacher": "최지훈",
       "baptism": "미세례",
-      "rate": 0.3
+      "rate": 0.3,
+      "lastSeenWeeks": 14
     },
     { "id": "2026-새친구-0-001",
       "session": "오전",
@@ -261,6 +262,47 @@
       "teacher": "홍길동",
       "baptism": "세례",
       "rate": 0.85
+    }
+  ],
+  "absentees": [
+    { "id": "2026-1-2-004",
+      "session": "오전",
+      "grade": "1",
+      "class": "2",
+      "name": "하소라",
+      "gender": "여",
+      "birthdate": "2010-05-17",
+      "teacher": "",
+      "baptism": "미세례",
+      "notes": "문자로 안부 전함",
+      "absentWeeks": 18,
+      "cameWeeksAgo": []
+    },
+    { "id": "2026-2-2-004",
+      "session": "오전",
+      "grade": "2",
+      "class": "2",
+      "name": "남가온",
+      "gender": "남",
+      "birthdate": "2009-09-02",
+      "teacher": "",
+      "baptism": "미세례",
+      "notes": "",
+      "absentWeeks": 20,
+      "cameWeeksAgo": [2, 1]
+    },
+    { "id": "2026-3-1-005",
+      "session": "오전",
+      "grade": "3",
+      "class": "1",
+      "name": "구슬기",
+      "gender": "여",
+      "birthdate": "2008-11-25",
+      "teacher": "",
+      "baptism": "미세례",
+      "notes": "",
+      "absentWeeks": 26,
+      "cameWeeksAgo": []
     }
   ],
   "teachers": [

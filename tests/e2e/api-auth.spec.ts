@@ -16,10 +16,13 @@ const DATA_APIS: { method: "get" | "post" | "put" | "delete"; url: string }[] = 
   { method: "post", url: "/api/students" },
   { method: "put", url: "/api/students/S-0000-000" },
   { method: "delete", url: "/api/students/S-0000-000" },
+  { method: "put", url: "/api/students/S-0000-000/absence" },
   { method: "get", url: "/api/teachers?session=오전" },
   { method: "post", url: "/api/teachers" },
   { method: "put", url: "/api/teachers/T-0000-000" },
   { method: "delete", url: "/api/teachers/T-0000-000" },
+  { method: "get", url: "/api/absences?session=오전" },
+  { method: "put", url: "/api/absences" },
   { method: "get", url: "/api/stats?session=오전" },
   { method: "get", url: "/api/stats/member?id=S-0000-000" },
   { method: "get", url: "/api/notes/summary?period=2026-1" },
@@ -51,6 +54,8 @@ test("교사용 쿠키로는 관리자·교역자 API가 401이다", async ({ re
   for (const url of ["/api/students?session=오전", "/api/notes/summary?period=2026-1", "/api/registry?session=오전"]) {
     expect((await request.get(url, { headers })).status(), url).toBe(401);
   }
+  const bulk = await request.put("/api/absences", { headers, data: { ids: ["S-0000-000"], absent: true } });
+  expect(bulk.status(), "일괄 장결 지정").toBe(401);
   // 출석 저장은 교사용·관리자 둘 다 허용
   expect((await request.post("/api/attendance", { headers, data: {} })).status()).toBe(400);
 });

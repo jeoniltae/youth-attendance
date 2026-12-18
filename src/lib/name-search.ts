@@ -1,6 +1,7 @@
 // 메인 이름 검색 — 초성·부분 일치 매칭, 정렬, 소속 라벨 (순수 함수, node 검사 스크립트에서도 실행)
 
 import type { TopGroup } from "@/lib/group-members";
+import type { RosterStudent } from "@/types";
 
 const CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const SYLLABLE_START = 0xac00;
@@ -86,8 +87,11 @@ function whereOf(group: TopGroup, subLabel?: string): string {
   return group.label;
 }
 
-/** 메인 그룹을 검색 대상 목록으로 펼친다 (메인과 같은 순서) */
-export function toSearchItems(groups: TopGroup[]): SearchItem[] {
+/**
+ * 메인 그룹을 검색 대상 목록으로 펼친다 (메인과 같은 순서).
+ * 명단에서 뺀 장결자는 맨 뒤에 붙인다 — 학생도 보는 화면이라 장결 표시 없이 학년·반만 보여 준다
+ */
+export function toSearchItems(groups: TopGroup[], absentees: RosterStudent[] = []): SearchItem[] {
   const items: SearchItem[] = [];
   for (const group of groups) {
     const parts = group.subGroups
@@ -98,6 +102,11 @@ export function toSearchItems(groups: TopGroup[]): SearchItem[] {
         items.push({ id: m.id, name: m.name, where: whereOf(group, part.label), variant: group.variant, order: items.length });
       }
     }
+  }
+  for (const s of absentees) {
+    const isGrade = s.grade !== "새친구";
+    const where = isGrade ? `${s.grade}학년${s.class ? ` ${s.class}반` : ""}` : s.grade;
+    items.push({ id: s.id, name: s.name, where, variant: isGrade ? "grade" : "newFamily", order: items.length });
   }
   return items;
 }

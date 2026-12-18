@@ -31,6 +31,12 @@ export function toInputDateValue(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/** 'YYYY-MM-DD' → "3월 14일" */
+export function monthDayLabel(value: string): string {
+  const [, m, d] = value.split('-').map(Number);
+  return `${m}월 ${d}일`;
+}
+
 export function parseInputDate(value: string): Date {
   const [y, m, d] = value.split('-').map(Number);
   return new Date(y, m - 1, d);

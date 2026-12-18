@@ -30,7 +30,7 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
   으로 저장되며, 문구가 교사용과 달라야 해서 `PublicGate`를 쓰지 않고 `/teachers`처럼
   `AuthGateModal`을 직접 띄웁니다(취소 버튼 → `/`).
 - **관리자용 게이트**(`admin` role): `/members`(학생·교사 데이터 수정)·`/teachers`(교사 명단
-  열람)·`/notes/summary`(말씀노트 시상 명단) 진입 시 별도 비밀번호(`ADMIN_PASSWORD`)를 요구합니다. `admin_token`으로 별도 저장되어
+  열람)·`/notes/summary`(말씀노트 시상 명단)·`/absentees`(장결자 관리) 진입 시 별도 비밀번호(`ADMIN_PASSWORD`)를 요구합니다. `admin_token`으로 별도 저장되어
   교사용 인증과 섞이지 않습니다.
 - **세 게이트는 서로 독립입니다.** 관리자라고 교적부가 자동으로 열리지 않고, 교사용을 통과해도
   교적부는 다시 물어봅니다(의도된 동작). 메인 화면의 교적부 버튼은 (개발 서버에서) 모두에게
@@ -61,7 +61,7 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
     (`src/lib/login-throttle.ts`, 서버 메모리 기준). 비밀번호 비교 전에 세어 동시 요청도 막고, 맞으면 그 role 기록만 지운다.
   - 같은 role로 다른 탭에서 로그인하면 쿠키가 덮여 먼저 연 탭은 다시 로그인해야 한다(수용한 한계).
   - API별 허용 role: 출석 조회·명단(`roster`)·기간 출석·생일자·요약은 session, 출석 저장은 session·admin,
-    학생·교사 CRUD·통계·개인 통계·말씀노트 집계는 admin, `/api/registry`는 registry,
+    학생·교사 CRUD·장결 지정·해제·장결자 집계·통계·개인 통계·말씀노트 집계는 admin, `/api/registry`는 registry,
     `/api/stats/rates`는 registry·admin. `/api/notes/class`만 토큰으로 예외.
 
 ## 스프레드시트 DB 구조
@@ -86,6 +86,9 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 | 출석률 | string | 출석률(%) — 실제 운영 시트 헤더가 한글, 컬럼명 그대로 표기 |
 | 세례 | string | `미세례` \| `유아세례` \| `입교` \| `학습` \| `세례` (빈 값 허용) — 실제 운영 시트 헤더가 한글, 컬럼명 그대로 표기. **검증 없는 자유 문자열이라 목록 밖 값(`모태신앙` 등)이 실제로 섞여 있다** — `StudentForm`이 `(기존 값)` option으로 보존하므로 화면에서 값이 사라지진 않는다 |
 | gender | string | `남` \| `여` — 실제 운영 시트 헤더가 영문 소문자, 컬럼명 그대로 표기 |
+| 장결지정일 | string | P열. `YYYY-MM-DD`면 그날부터 장결, 비어 있으면 아니다. 형식이 다르거나 없는 날짜면 장결로 보지 않는다. 머리글은 사람이 P1에 직접 입력한다 |
+
+- 학생 저장(`studentToRow`)은 A~O 15칸만 쓴다. `장결지정일`은 지정·해제 API만 쓰고, 칸은 1행 머리글로 찾는다(한 명은 `updateCells`, 여러 명은 `updateRowsCells`로 쓰기 요청 1번). 머리글이 없으면 장결자가 없는 것으로 동작하고 지정·해제는 409로 거절한다.
 
 ### Teachers 시트
 | 컬럼 | 타입 | 설명 |
@@ -137,6 +140,14 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 - 시트에 원자적 쓰기가 없어 동시 저장 시 중복 행이 생길 수 있다 → **집계는 날짜 Set으로 1회만 세고, 해제는 그 학생·그날 행을 모두 `해제` 처리한다**
 - 기간은 1기 1~4월 / 2기 5~8월 / 3기 9~12월, 분모는 그 기간 전체 일요일 수(고정), 시상 기준은 12회
 
+### 장결 규칙
+- **장결이 아니거나, 예배일이 지정일보다 앞이거나, 그날 출석했으면 대상이다**(`isCounted`, `src/lib/absence.ts`). 메인·출석현황·1년 통계·말씀노트 체크가 이 규칙으로 인원을 센다.
+- 생일자·`/members` 명단은 지정일과 관계없이 지금 장결이면 뺀다. 출석현황 기간 명단은 기간 마지막 날까지 지정된 장결자를 뺀다.
+- 말씀노트 시상은 기수가 끝나기 전에 지정된 학생을 빼되 12회 이상이면 남긴다.
+- 지정일은 서버가 가장 최근 예배일로 정하고, 이미 장결이면 바꾸지 않는다.
+- 후보는 올해 예배가 있던 주일 12번을 연속으로 결석한 학생이다. 오늘과 평일 성탄절은 세지 않고, 자동으로 지정하지 않는다.
+- 교적부·교적부 엑셀·교사 현황은 장결 지정과 관계없다. 출석등급의 `장결`은 출석률로 정하는 다른 값이다.
+
 ### 출석 상태 처리 규칙
 - Attendance 시트에 해당 날짜 + StudentID 레코드가 **존재하면** → 출석
 - 레코드가 **없으면** → 결석 (별도 저장 없음)
@@ -165,6 +176,7 @@ interface Student {
   attendanceRate: string;
   baptism: string;
   gender: string;
+  absentSince?: string; // 장결지정일. 빈 값이면 장결 아님
 }
 
 interface Teacher {
@@ -197,17 +209,18 @@ interface AttendanceRecord {
 }
 ```
 
-## 화면 구성 (9개 페이지)
+## 화면 구성 (10개 페이지)
 
 | 경로 | 파일 | 설명 |
 |------|------|------|
-| `/` | `app/page.tsx` | 출석체크 메인. 일요일과 12/25 당일에만 체크할 수 있고, 켜 둔 화면은 복귀할 때와 1분마다 날짜를 다시 확인한다 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩). **터치 기기 전용 이름 검색** — 요약바 아래 `이름 검색` 바(스크롤하면 오른쪽 아래 떠 있는 버튼)를 누르면 전체 화면 오버레이가 열린다. 초성·섞은 입력·공백 무시로 세션 전체(필터 무관)에서 찾고, 줄을 탭하면 출석 토글 → 검색어 비움·포커스 유지로 연속 체크, 방금 체크 목록·5초 실행 취소 알림, `미출석만` 토글. 기기 뒤로가기로 닫힘. PC(마우스)는 Ctrl+F를 쓰므로 표시하지 않는다 |
+| `/` | `app/page.tsx` | 출석체크 메인. 일요일과 12/25 당일에만 체크할 수 있고, 켜 둔 화면은 복귀할 때와 1분마다 날짜를 다시 확인한다 (카드 UI, 세션 필터, 요약 통계, 반 머리 담임·부담임 칩, 새친구 섹션 담당 칩). **터치 기기 전용 이름 검색** — 요약바 아래 `이름 검색` 바(스크롤하면 오른쪽 아래 떠 있는 버튼)를 누르면 전체 화면 오버레이가 열린다. 초성·섞은 입력·공백 무시로 세션 전체(필터 무관)에서 찾고(장결자는 명단에 없고 여기서만 나온다. 학생도 보는 화면이라 장결 표시는 하지 않는다), 줄을 탭하면 출석 토글 → 검색어 비움·포커스 유지로 연속 체크, 방금 체크 목록·5초 실행 취소 알림, `미출석만` 토글. 기기 뒤로가기로 닫힘. PC(마우스)는 Ctrl+F를 쓰므로 표시하지 않는다 |
 | `/history` | `app/history/page.tsx` | 출석 현황 (학년/반/팀별 그룹핑). **기준일 + 기간 길이**로 1주(기본) 또는 여러 주를 조회 — 기간 모드에서는 주당 평균 인원으로 집계하고 주차별 추이 차트·개근/부분 출석/결석 배지가 추가됨. 차트의 각 행과 배지를 누르면 해당 인원 명단 모달. 평일 성탄절(12/25)은 하루 조회만 되고(기간 1주로 잠김) 기간 집계에서는 빠진다 |
-| `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정). 반 머리 담임·부담임 칩·새친구 섹션 담당 칩은 메인과 같다 |
-| `/birthday` | `app/birthday/page.tsx` | 생일자 조회 |
+| `/members` | `app/members/page.tsx` | 교적 관리 — 관리자 전용 (학생/교사 정보 추가·수정·삭제 + 특정 날짜 출석 상태 수정 + 장결 지정·해제). 명단에 장결자는 없다. 장결자와 같은 이름을 등록하면 저장 전에 알린다. 반 머리 담임·부담임 칩·새친구 섹션 담당 칩은 메인과 같다 |
+| `/absentees` | `app/absentees/page.tsx` | 장결자 관리 — 관리자(admin) 게이트. `/members`의 `장결자` 버튼으로 진입. 맨 위에 다시 출석한 학생 알림(1명은 한 문장, 4명부터 접기), 아래에 `장결자 n명`·`장결 후보 n명` 탭(스크롤해도 위에 고정). `lg` 이상은 표(비고만 왼쪽, 나머지 가운데 정렬), 그보다 좁으면 목록. 지정·해제는 확인 창을 거치고, 반이 없는 1~3학년은 반을 골라야 해제된다. 체크 칸으로 여러 명을 골라 한 번에 지정·해제(선택 막대는 PC 탭 아래, 휴대폰·태블릿 화면 아래). 반이 없는 학생은 일괄 해제에서 빠진다. 이름을 누르면 `/members`와 같은 학생 수정 팝업 |
+| `/birthday` | `app/birthday/page.tsx` | 생일자 조회 (장결자 제외) |
 | `/registry` | `app/registry/page.local.tsx` | **개발 서버 전용(운영 404)**. 교적부 — 교역자용(registry) 게이트 뒤 열람 전용 학생 명단 데이터 그리드 (TanStack Table: 세션/학년 탭 필터·이름 검색·컬럼 정렬, sticky 헤더/좌측 열, 반별 담임·부담임 칩(교사 반 배정)·새친구 탭 `새친구반` 담당 칩, 출석률(1년기준) 뒤 `출석등급` 컬럼 — 상·중·하·장결, 새친구는 `새친구`) |
 | `/teachers` | `app/teachers/page.local.tsx` | **개발 서버 전용(운영 404)**. 교사 현황 — 관리자(admin) 전용 교사 명단 데이터 그리드 (교적부의 교사판: 세션/팀 탭 필터·이름 검색·정렬·sticky, 컬럼 번호·이름·팀·연락처·생년월일·주소·출석률(1년기준)·비고). `/members`에서 "교사 현황" 버튼(개발 서버에서만 보임)으로 진입 |
-| `/guide` | `app/guide/page.tsx` | 사용 안내 — 교사용(session) 게이트. 출석 체크(학생)·출석 확인(교사)·이름 검색(터치 기기 전용 안내)·출석현황·생일자·말씀노트 체크·학생 관리(등록·고치기·지난 출석·지우기·교사 현황(개발 서버에서만)·말씀노트 시상 명단)·자주 묻는 것을 휴대폰 캡처와 함께 안내 (교적부는 제외). 단계가 47개라 **절을 모두 접은 채 시작**하고, 맨 위 대상별 카드(학생용·교사용·총무팀용 — 이름 검색 절은 어느 카드에도 없음)·상단 고정 칩 줄(PC는 왼쪽 목차)·주소 앵커로 필요한 절만 펼친다. 절·작은 주제 머리의 공유 버튼으로 그 항목 링크(`/guide#id`)를 공유 시트(카톡 등)나 복사로 보내고, 이동하거나 펼치면 주소창 #도 바뀐다. 카톡 미리보기는 사용 안내 전용 제목·설명(항목별 카드는 불가 — #은 서버로 안 옴). 캡처는 받는 동안 스켈레톤. 메인 화면의 PC 헤더 `사용 안내` 버튼(768px 미만은 `?` 아이콘만)·모바일 메뉴 맨 아래 항목으로 진입. 캡처는 저장소 루트 `guide/`에서 가짜 데이터로 만들어 `public/guide/`에 복사한 완성본만 사용(이름 검색 캡처 25~29는 터치 기기로 촬영) |
+| `/guide` | `app/guide/page.tsx` | 사용 안내 — 교사용(session) 게이트. 출석 체크(학생)·출석 확인(교사)·이름 검색(터치 기기 전용 안내)·출석현황·생일자·말씀노트 체크·학생 관리(등록·고치기·지난 출석·지우기·장결자 관리·교사 현황(개발 서버에서만)·말씀노트 시상 명단)·자주 묻는 것을 휴대폰 캡처와 함께 안내 (교적부는 제외). 단계가 51개라 **절을 모두 접은 채 시작**하고, 맨 위 대상별 카드(학생용·교사용·총무팀용 — 이름 검색 절은 어느 카드에도 없음)·상단 고정 칩 줄(PC는 왼쪽 목차)·주소 앵커로 필요한 절만 펼친다. 절·작은 주제 머리의 공유 버튼으로 그 항목 링크(`/guide#id`)를 공유 시트(카톡 등)나 복사로 보내고, 이동하거나 펼치면 주소창 #도 바뀐다. 카톡 미리보기는 사용 안내 전용 제목·설명(항목별 카드는 불가 — #은 서버로 안 옴). 캡처는 받는 동안 스켈레톤. 메인 화면의 PC 헤더 `사용 안내` 버튼(768px 미만은 `?` 아이콘만)·모바일 메뉴 맨 아래 항목으로 진입. 캡처는 저장소 루트 `guide/`에서 가짜 데이터로 만들어 `public/guide/`에 복사한 완성본만 사용(이름 검색 캡처 25~29는 터치 기기로 촬영) |
 | `/notes/c/[token]` | `app/notes/c/[token]/page.tsx` | 말씀노트 체크 — 인증 없음(반별 비밀 토큰 링크, QR로 진입), `noindex`. 상단 고정 영역(반·진행 막대·날짜 칩) + 세로 명단. 기본 날짜는 최근 일요일이고 **지금 기수**의 지난 일요일을 가로 스크롤 칩으로 고른다(새 기수 시작 후 21일 동안은 지난 기수 날짜도 표시, 서버 검증과 같은 함수). 그날 결석한 학생은 흐리게 `결석` 표시(체크는 가능). 카드 토글은 Optimistic + 롤백, 30초 polling |
 | (없는 주소) | `app/not-found.tsx` | 404 — 게이트 없음. 길 잃은 양 그림 + `출석 화면`(`/`)·`사용 안내`(`/guide`) 버튼. 운영의 `/registry`·`/teachers`도 이 화면. 모바일 한 단, `lg`(1024px) 이상 그림·글 두 단 |
 | (오류) | `app/error.tsx` · `app/global-error.tsx` | 화면을 그리다 예외가 나면 잠든 양 그림 + `다시 시도`(`unstable_retry`)·`출석 화면` 버튼. 오류 메시지는 화면에 쓰지 않고(서버 오류의 추적용 digest만 작게, 메시지는 브라우저 콘솔에만), `출석 화면`은 `<a>` 전체 새로 고침. 레이아웃까지 깨지면 global-error(자체 `<html>`, 글꼴은 시스템 글꼴) |
@@ -254,7 +267,7 @@ interface AttendanceRecord {
 # 모든 데이터 API는 서버 인증(쿠키 + X-Auth-Tab)을 거친다 — 실패하면 401. role은 "인증 구조" 참고. /api/notes/class만 예외
 
 GET  /api/roster?session=오전                        → 세션별 학생·교사 명단 조회 (출석체크·출석현황 전용)
-                                                       학생 { id, session, grade, class, name }, 교사 { id, session, team, name, homeroomClass, homeroomRole }만 — 연락처·주소·생년월일 없음
+                                                       학생 { id, session, grade, class, name, absentSince }(장결자 포함 — 화면이 거른다), 교사 { id, session, team, name, homeroomClass, homeroomRole }만 — 연락처·주소·생년월일 없음
 GET  /api/registry?session=오전                      → 교적부 명단 — 학생 전체 필드 + 담임 표시용 교사 (개발 서버 전용, route.local.ts)
 
 GET  /api/attendance?date=YYYY-MM-DD&session=오전   → 출석 학생 ID 목록(studentIds) 조회
@@ -265,8 +278,11 @@ GET  /api/attendance/range?from=&to=                 → 기간 출석 조회 �
                                                         범위 전체를 반환하며 주별 N회 호출은 금지)
 
 GET  /api/students?session=오전                      → 학생 목록 조회
-POST /api/students                                   → 신규 학생 등록
-PUT  /api/students/[id]                              → 학생 정보 수정
+POST /api/students                                   → 신규 학생 등록. 두 세션에 같은 이름의 장결자가 있으면 409 + sameName[{ session, grade, class }], `allowSameName: true`면 등록
+PUT  /api/students/[id]                              → 학생 정보 수정 (장결지정일은 바꾸지 않는다)
+PUT  /api/students/[id]/absence { absent, class? }   → 장결 지정·해제 → { absentSince, class }. 반이 없는 1~3학년을 반 없이 해제하면 400, `장결지정일` 머리글이 없으면 409
+GET  /api/absences?session=오전                      → 장결자·후보 집계 { serviceWeeks, stats: { [id]: { lastDate, missedWeeks, attendedSince, recent } }, candidateIds } — 이름·연락처 없음
+PUT  /api/absences { ids, absent }                   → 여러 명 장결 지정·해제를 시트 쓰기 1번으로 → { updated, skipped, notFound }. 이미 장결이면 지정일 유지, 반이 없는 1~3학년 해제는 skipped. ids는 1~500개(아니면 400), `장결지정일` 머리글이 없으면 409
 DELETE /api/students/[id]                            → 학생 삭제
 
 GET  /api/teachers?session=오전                      → 교사 목록 조회
@@ -306,6 +322,7 @@ src/
 │   ├── guide/layout.tsx                ✅ /guide 링크 미리보기 metadata(페이지가 클라이언트라 여기서). openGraph는 얕게 합쳐져 루트 값을 통째로 덮으므로 이미지·사이트명도 다시 적음
 │   ├── history/page.tsx                ✅ 출석 현황 (1주 기본 / 기간 모드 — weeks=1이 곧 1주 모드라 렌더 경로는 하나)
 │   ├── members/page.tsx                ✅ 교적 관리 (관리자) — Google Sheets 실연동, 비밀번호 게이트. 교사 현황 버튼은 개발 서버에서만
+│   ├── absentees/page.tsx              ✅ 장결자 관리 — admin 게이트. 인증 전에는 AbsenteeBoard를 마운트하지 않는다
 │   ├── birthday/page.tsx               ✅ 생일자 조회
 │   ├── registry/page.local.tsx         ✅ **개발 서버 전용** 교적부 (열람 전용 학생 명단 그리드) — **registry 게이트**(교역자·부장집사 전용, 공개 3화면과 다른 비밀번호)
 │   ├── teachers/page.local.tsx         ✅ **개발 서버 전용** 교사 현황 (관리자 열람 전용 교사 명단 그리드) — admin 게이트
@@ -337,12 +354,19 @@ src/
 │       │   └── rates/route.local.ts    ✅ **개발 서버 전용** 전 인원 출석 집계 일괄 계산(GET) — 1년 출석률(id→%) + 올해 상/하반기 출석 횟수. 분자는 셋 다 같은 규칙(하루 1회, 날짜 Set)이지만 **분모가 다르다** — 1년은 실제 예배일 수, 반기는 countSundays()로 센 일요일 수(고정). 집계 함수는 `src/lib/attendance-count.ts`
 │       ├── students/
 │       │   ├── route.ts                ✅ 학생 목록 조회(GET) / 신규 등록(POST)
-│       │   └── [id]/route.ts           ✅ 학생 수정(PUT) / 삭제(DELETE)
+│       │   ├── [id]/route.ts           ✅ 학생 수정(PUT) / 삭제(DELETE)
+│       │   └── [id]/absence/route.ts   ✅ 장결 지정·해제(PUT)
+│       ├── absences/route.ts           ✅ 장결자·후보 집계(GET) / 여러 명 지정·해제(PUT)
 │       ├── teachers/
 │       │   ├── route.ts                ✅ 교사 목록 조회(GET) / 신규 등록(POST)
 │       │   └── [id]/route.ts           ✅ 교사 수정(PUT) / 삭제(DELETE)
 │       └── auth/route.ts               ✅ 비밀번호 검증·쿠키 발급(POST, 시도 제한) / 유지 확인(GET) / 로그아웃(DELETE)
 ├── components/
+│   ├── absentees/                      # 장결자 관리 전용(AbsenceDialog는 StudentForm도 사용)
+│   │   ├── AbsenteeBoard.tsx           ✅ 화면 본문 — 탭·표·목록·체크 칸과 선택 막대·학생 수정 팝업
+│   │   ├── BulkAbsenceDialog.tsx       ✅ 여러 명 지정·해제 확인 창 — 이름 8명까지(펼치기), 반 없는 학생은 빼고 해제
+│   │   ├── ReturnedNotice.tsx          ✅ 다시 출석한 학생 알림
+│   │   └── AbsenceDialog.tsx           ✅ 지정·해제 확인 창 — 실패 이유를 창 안에 보여 주고, 저장 중에는 닫지 않는다
 │   ├── layout/
 │   │   ├── Header.tsx                  ✅ 세션(오전/오후) 선택 + 날짜 표시 (mobileMenu prop 전달 시 모바일 2줄 배치). 버튼 영역은 lg에서 `shrink-0` — 날짜 영역과 함께 줄어 버튼이 넘치지 않게(/ · /members 공용)
 │   │   └── MobileNavMenu.tsx           ✅ 모바일 햄버거 내비 — 햄버거↔X 모핑 버튼 + 버튼에서 펼쳐지는 팝오버(portal)
@@ -376,7 +400,7 @@ src/
 │   ├── notes/                          # 말씀노트 전용
 │   │   ├── ClassNotesScreen.tsx        ✅ 체크 화면 본체 — 상단 고정 영역 + 명단. 잘못된 토큰·날짜 없음·조회 실패·날짜 거절 안내 포함. 날짜 칩은 탭 복귀와 1분 주기로 다시 계산(자정에 유예가 끝나도 반영)하고, 선택 날짜가 바뀌면 그 칩을 칩 줄 가운데로 스크롤(칩 줄만 움직이는 `scrollTo` — `centerChip`, 처음 열 때는 움직이지 않음). 날짜 전환 중 스켈레톤은 직전 명단 인원만큼 그려 세로 위치를 지킨다
 │   │   ├── NoteCheckCard.tsx           ✅ 세로 명단 한 줄 토글 카드 (56px, 결석 흐림)
-│   │   └── NotesSummaryList.tsx        ✅ 시상 목록 — 기간·점수판(롤링 숫자)·세션 탭·12회 구분선·기준선 아래 더 보기(PAGE_SIZE 20)·복사. AWARD_COUNT 상수
+│   │   └── NotesSummaryList.tsx        ✅ 시상 목록 — 기간·점수판(롤링 숫자)·세션 탭·12회 구분선·기준선 아래 더 보기(PAGE_SIZE 20)·복사
 │   ├── stats/
 │   │   └── YearlyStats.tsx             ✅ 1년 통계 플로팅 오버레이 (도넛 차트)
 │   ├── students/
@@ -413,7 +437,8 @@ src/
 │   ├── useNotesSummary.ts              ✅ 말씀노트 기간 집계 (polling 없음)
 │   ├── useRoster.ts                    ✅ 학생/교사 명단 + 30초 polling
 │   ├── useBirthdays.ts                 ✅ 생일자 데이터 (polling 없음)
-│   ├── useStudents.ts                  ✅ 학생 CRUD (useQuery + useMutation)
+│   ├── useStudents.ts                  ✅ 학생 CRUD·장결 지정·해제 (useQuery + useMutation). 저장 뒤 다른 화면의 명단 캐시를 지운다
+│   ├── useAbsences.ts                  ✅ 장결자·후보 집계 (polling 없음)
 │   ├── useTeachers.ts                  ✅ 교사 CRUD (useQuery + useMutation)
 │   └── useAuthGate.ts                  ✅ 게이트 상태 (role별 sessionStorage 통과 표시) — 로그인 시 탭 열쇠 전송, 401 이벤트로 게이트 복귀, 교적부·관리자 30분 미사용 로그아웃
 ├── api/                                # fetch 함수 모음 (클라이언트 → Route Handler) — 말씀노트 토큰 API 외에는 apiFetch로 부른다
@@ -424,9 +449,12 @@ src/
 │   ├── roster.ts                       ✅ getRoster — 세션별 학생·교사 명단
 │   ├── birthdays.ts                    ✅ getBirthdayRoster — 생일자 조회용 세션별 명단(월·일만)
 │   ├── stats.ts                        ✅ getStats(학년·교사 집계) / getMemberStats(개인) / getAttendanceRates(전 인원 %)
-│   ├── students.ts                     ✅ getStudents / createStudent / updateStudent / deleteStudent
+│   ├── students.ts                     ✅ getStudents / createStudent(같은 이름 장결자면 SameNameError) / updateStudent / deleteStudent / setStudentAbsence
+│   ├── absences.ts                     ✅ getAbsences — 장결자·후보 집계 / setAbsenceMany — 여러 명 지정·해제
 │   └── teachers.ts                     ✅ getTeachers / createTeacher / updateTeacher / deleteTeacher
 ├── lib/
+│   ├── absence.ts                      ✅ 장결 규칙 — absentSinceOf(시트 행 → 지정일) / isCounted / countTargets / needsClass. import 없는 순수 함수
+│   ├── absence-overview.ts             ✅ 장결자 화면 집계 — 마지막 출석일·연속 결석 주 수·후보(CANDIDATE_WEEKS 12)
 │   ├── auth.ts                         ✅ 서버 인증 — 쿠키 서명·검증(HMAC + timingSafeEqual), requireRole, 쿠키 발급·삭제, role별 만료
 │   ├── login-throttle.ts               ✅ 로그인 실패 IP별 횟수(서버 메모리) — 15분 10회 실패 시 15분 차단
 │   ├── member-rows.ts                  ✅ 시트 행 → 화면별 명단 객체(roster·생일자·교적부) — 화면이 쓰는 필드만 담는다
@@ -455,6 +483,7 @@ tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백�
 next.config.ts                          ✅ 보안 헤더(모든 경로 X-Frame-Options·Referrer-Policy·nosniff·X-Robots-Tag noindex, `/api/*` Cache-Control no-store). 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 더미 비밀번호·`AUTH_SECRET`(`tests/e2e/auth.ts`) + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 
+scripts/verify-absence.mjs              ✅ 장결 규칙·API·집계 검사 — 실제 라우트를 실행하고 googleapis만 메모리 시트로 바꾼다(실시트 미접속)
 scripts/export-registry.mjs             ✅ 교적부 엑셀 저장(`registry-export` 스킬) — 운영 시트 읽기 전용, 바탕화면에 xlsx. 요청할 때만 실행
 scripts/export-registry-lib.mjs         ✅ 위 스크립트의 순수 함수 — 화면 유틸 .ts(attendance-count·attendance-grade·date·phone)를 그대로 import. 세션·학년은 화면처럼 값 그대로 비교. 검사는 verify-export-registry.mjs(실시트 미접속)
 .claude/skills/registry-export/         ✅ 교적부 엑셀 저장 절차 — 요청 문장 → 인자(세션·--split·학년)
@@ -486,7 +515,7 @@ GOOGLE_SERVICE_ACCOUNT_EMAIL=
 GOOGLE_PRIVATE_KEY=
 GOOGLE_SPREADSHEET_ID=
 
-# 관리자 비밀번호 (/members · /notes/summary · /teachers 게이트)
+# 관리자 비밀번호 (/members · /absentees · /notes/summary · /teachers 게이트)
 ADMIN_PASSWORD=
 
 # 교사용 비밀번호 (공개 3화면: /, /history, /birthday + 사용 안내 /guide 게이트)

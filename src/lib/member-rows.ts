@@ -1,5 +1,6 @@
 // 시트 행 → 화면별 명단 객체 — 화면이 쓰는 필드만 담아 연락처·주소가 필요 없는 API로 새지 않게 한다
 
+import { absentSinceOf } from '@/lib/absence';
 import { homeroomFromRow } from '@/lib/homeroom';
 import type {
   BirthdayStudent,
@@ -10,7 +11,7 @@ import type {
   Student,
 } from '@/types';
 
-/** 출석체크·출석 현황용 학생 — 개인정보 없음 */
+/** 출석체크·출석 현황용 학생 — 개인정보 없음. 장결자도 내려주고 화면이 거른다(검색·지난 기간 계산에 필요) */
 export function toRosterStudent(row: Record<string, string>): RosterStudent {
   return {
     id: row.ID,
@@ -18,6 +19,7 @@ export function toRosterStudent(row: Record<string, string>): RosterStudent {
     grade: row.Grade,
     class: row.Class,
     name: row.Name,
+    absentSince: absentSinceOf(row),
   };
 }
 

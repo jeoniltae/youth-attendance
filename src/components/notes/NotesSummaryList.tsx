@@ -7,11 +7,10 @@ import { RollingNumber } from "@/components/common/RollingNumber";
 import { Skeleton } from "@/components/common/Skeleton";
 import { useNotesSummary } from "@/hooks/useNotesSummary";
 import { getTodayInSeoul, toInputDateValue } from "@/lib/date";
-import { periodOfDate, periodsOfYear } from "@/lib/notes-period";
+import { AWARD_COUNT, periodOfDate, periodsOfYear } from "@/lib/notes-period";
 import { formatPhoneDisplay, splitPhones } from "@/lib/phone";
 import type { NotesSummaryStudent } from "@/api/notes";
 
-const AWARD_COUNT = 12;
 // 기준선 아래는 이만큼씩 그린다 — 화면의 목적은 기준선 위(시상 대상) 확인·복사라 아래는 필요할 때만 펼친다
 const PAGE_SIZE = 20;
 const COPIED_MS = 2000;

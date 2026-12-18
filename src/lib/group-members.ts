@@ -1,5 +1,6 @@
 // 학생/교사 목록을 학년·반 또는 교사팀 단위로 묶는 유틸 (정렬: 학년→반→이름, 한국어 localeCompare)
 
+import { needsClass } from "@/lib/absence";
 import { homeroomOf, newFamilyTeachersOf } from "@/lib/homeroom";
 import type { MemberType, RosterStudent, RosterTeacher } from "@/types";
 
@@ -47,12 +48,13 @@ export const TEAM_ORDER = [
 // "확인 필요" 그룹으로 모아 보여준다 — 조용히 사라지면 그 사람 출석 자체가
 // 누락될 수 있어, 데이터를 고쳐야 함을 눈에 띄게 드러내는 쪽을 택함.
 // 새친구는 반 개념이 없는 게 정상이라 반 누락 판정에서 제외한다.
+// 장결자도 새해 시트에서 반을 비워 두므로 제외하고, 그 학년의 "반 미배정"으로 묶는다.
 function missingStudentFields(s: RosterStudent): string[] {
   const missing: string[] = [];
   if (!s.id) missing.push("ID 없음");
   if (!s.name) missing.push("이름 없음");
   if (!s.grade) missing.push("학년 없음");
-  if (s.grade && s.grade !== "새친구" && !s.class) missing.push("반 없음");
+  if (needsClass(s.grade, s.class) && !s.absentSince) missing.push("반 없음");
   return missing;
 }
 
@@ -105,7 +107,10 @@ export function groupStudentsAndTeachers(
     // numeric: true — 반 번호가 문자열이라 "10"이 "1"과 "2" 사이로 정렬되는 것 방지 (1,2,…,9,10 순)
     const classKeys = Array.from(
       new Set(gradeStudents.map((s) => s.class)),
-    ).sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+    ).sort(
+      // 빈 반(반 미배정 장결자)은 맨 뒤
+      (a, b) => Number(!a) - Number(!b) || a.localeCompare(b, "ko", { numeric: true }),
+    );
 
     groups.push({
       key: `grade-${grade}`,
@@ -113,7 +118,7 @@ export function groupStudentsAndTeachers(
       variant: "grade",
       subGroups: classKeys.map((cls) => ({
         key: `grade-${grade}-class-${cls}`,
-        label: `${grade}-${cls}반`,
+        label: cls ? `${grade}-${cls}반` : "반 미배정",
         members: gradeStudents
           .filter((s) => s.class === cls)
           .sort((a, b) => a.name.localeCompare(b.name, "ko"))
@@ -167,6 +172,20 @@ export function groupStudentsAndTeachers(
   }
 
   return groups;
+}
+
+/** 학년별로 지금 학생이 있는 반 번호(숫자 순) — 교사 담당 반·장결 해제 때 고를 반. 장결자만 있는 반도 넣는다 */
+export function classOptionsByGrade(students: RosterStudent[]): Record<string, string[]> {
+  const byGrade: Record<string, string[]> = {};
+  for (const s of students) {
+    if (!s.class || !GRADE_ORDER.includes(s.grade)) continue;
+    const list = (byGrade[s.grade] ??= []);
+    if (!list.includes(s.class)) list.push(s.class);
+  }
+  for (const list of Object.values(byGrade)) {
+    list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+  }
+  return byGrade;
 }
 
 export function allMembers(group: TopGroup): MemberItem[] {

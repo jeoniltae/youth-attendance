@@ -7,7 +7,9 @@
 // 명단(memberIds)은 '현재' roster다. 과거 기간을 봐도 분모는 오늘의 명단이며,
 // 이는 /api/stats와 동일한 의도적 근사다 — 분자·분모 기준을 통일해 세션 이동·학년 변경·
 // 탈퇴자 고아 기록이 통계를 깨뜨리지 않게 한다.
+// 다만 장결자는 사람마다 넣을 주 수가 다르다(지정일 전이거나 출석한 주만) — targetCounts.
 
+import { countTargets } from '@/lib/absence';
 import { isSundayDate } from '@/lib/attendance-count';
 
 /** 기간 길이 선택값 — 숫자는 주 수, 'year'는 올해 전체, 'custom'은 시작·종료일 직접 지정 */
@@ -65,11 +67,15 @@ export interface RangeStats {
   serviceDates: string[];
   /** 주차별 추이 차트용 — serviceDates와 같은 순서 */
   weeklyTotals: { date: string; attended: number }[];
+  /** 장결자 id → 인원에 넣을 주 수. 장결자가 아니면 키가 없고, 모든 주에 들어간다 */
+  targetCounts: Map<string, number>;
 }
 
 export function buildRangeStats(
   dates: Record<string, string[]>,
   memberIds: Set<string>,
+  /** 장결자 id → 지정일 */
+  absentSince: Map<string, string> = new Map(),
 ): RangeStats {
   const attendCounts = new Map<string, number>();
   const weeklyTotals: { date: string; attended: number }[] = [];
@@ -86,9 +92,23 @@ export function buildRangeStats(
     }
   }
 
-  return {
-    attendCounts,
-    serviceDates: weeklyTotals.map((w) => w.date),
-    weeklyTotals,
-  };
+  const serviceDates = weeklyTotals.map((w) => w.date);
+  const targetCounts = new Map(
+    [...absentSince].map(([id, since]) => [
+      id,
+      countTargets(since, serviceDates, (date) => dates[date].includes(id)),
+    ]),
+  );
+
+  return { attendCounts, serviceDates, weeklyTotals, targetCounts };
+}
+
+/** 주당 평균 대상 인원. 장결자가 없으면 인원수와 같고, 예배가 없던 기간(weeks 0)도 인원수를 쓴다 */
+export function averageTarget(
+  members: { id: string }[],
+  targetCounts: Map<string, number>,
+  weeks: number,
+): number {
+  if (weeks === 0) return members.length;
+  return members.reduce((sum, m) => sum + (targetCounts.get(m.id) ?? weeks), 0) / weeks;
 }

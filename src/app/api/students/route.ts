@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, SHEET } from '@/lib/sheets';
+import { absentSinceOf } from '@/lib/absence';
 import type { Session, Student } from '@/types';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -23,6 +24,7 @@ function toStudent(row: Record<string, string>): Student {
     attendanceRate: row['출석률'],
     baptism: row['세례'],
     gender: row.gender,
+    absentSince: absentSinceOf(row),
   };
 }
 
@@ -96,6 +98,8 @@ interface CreateStudentBody {
   attendanceRate: string;
   baptism: string;
   gender: string;
+  /** 같은 이름의 장결자가 있다는 안내를 보고도 등록할 때 true */
+  allowSameName: boolean;
 }
 
 export async function POST(request: NextRequest) {
@@ -119,6 +123,17 @@ export async function POST(request: NextRequest) {
 
   try {
     const allRows = await readSheet(SHEET.STUDENTS);
+    // 다시 나온 장결자를 새 학생으로 등록하는 실수를 막는다. 화면은 한 세션 명단만 있어 여기서 두 세션을 함께 본다
+    const sameName = allRows.filter((r) => absentSinceOf(r) && r.Name.trim() === name.trim());
+    if (sameName.length > 0 && body.allowSameName !== true) {
+      return NextResponse.json(
+        {
+          error: '같은 이름의 장결자가 있습니다',
+          sameName: sameName.map((r) => ({ session: r.Session, grade: r.Grade, class: r.Class })),
+        },
+        { status: 409 },
+      );
+    }
     const id = generateStudentId(grade, body.class ?? '', allRows);
     const student: Student = {
       id,

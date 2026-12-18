@@ -12,7 +12,7 @@
 guide/
 ├── README.md          이 문서
 ├── mock/
-│   ├── data.json      가짜 명단(학생·교사), 오늘 출석자(todayPresent)
+│   ├── data.json      가짜 명단(학생·장결자·교사), 오늘 출석자(todayPresent)
 │   └── intercept.js   촬영 브라우저의 fetch("/api/*")를 가로채 가짜 시트처럼 응답 + 시계를 최근 일요일 11:00으로 고정
 ├── capture/
 │   ├── capture.mjs    shots.json대로 화면을 찍어 raw/<id>.png + 빨간 네모 좌표(raw/<id>.json) 저장 (터치 장면은 Playwright)
@@ -122,6 +122,8 @@ node guide/pages/compose.mjs 12-check-card  # 일부만
 - `data.json`의 이름은 모두 지어낸 것, 연락처는 `010-0000-0000`, 주소·학교는 "예시"로 시작한다.
 - `birthdate`의 `{M0}`은 촬영하는 달, `{M1}`은 다음 달로 바뀐다 → 언제 찍어도 "이번 달 생일자"가 있다.
 - `todayPresent`는 촬영 일요일에 이미 출석한 사람. 장면이 매번 같게 나온다.
+- `absentees`는 장결자다. 지정일과 다시 나온 날은 촬영 일요일에서 몇 주 전인지로 적는다. `lastSeenWeeks`가 있는 학생은 장결 후보로 나온다.
+  올해 기록만 세므로 **1~3월에는 후보 장면(75·76)을 찍을 수 없다**(예배 주일 12번이 쌓여야 후보가 나온다).
 - 지난 주일 출석은 `rate`(출석 확률)로 매번 같은 결과가 나오게 만든다.
 - 장면마다 가짜 상태를 처음부터 다시 시작한다(앞 장면의 등록·삭제가 섞이지 않음).
 

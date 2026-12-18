@@ -45,7 +45,7 @@ const sheets = google.sheets({ version: 'v4', auth });
 const EXPECTED = {
   Students: [
     'ID', 'Session', 'Grade', 'Class', 'Name', 'Phone', 'ParentPhone',
-    'Address', 'Birthdate', 'School', 'Teacher', 'Notes', '출석률', '세례', 'gender',
+    'Address', 'Birthdate', 'School', 'Teacher', 'Notes', '출석률', '세례', 'gender', '장결지정일',
   ],
   Teachers: ['ID', 'Session', 'Team', 'Name', 'Phone', 'Address', 'Birthdate', 'Notes', 'Lunar'],
   Attendance: ['Date', 'Session', 'Grade', 'Class', 'StudentID', 'Name', 'Status', 'Timestamp', 'ect', 'Type'],
@@ -55,6 +55,7 @@ const EXPECTED = {
 // 컬럼이 없을 때 안내할 조치 방법 (전환 전 사전 점검에서 무엇을 해야 하는지 바로 보이도록)
 const REMEDY = {
   Type: 'Attendance J1에 Type 헤더 추가 (수동)',
+  장결지정일: 'Students P1에 장결지정일 입력 (수동)',
   Lunar: 'node scripts/add-teacher-lunar-header.mjs 실행',
 };
 

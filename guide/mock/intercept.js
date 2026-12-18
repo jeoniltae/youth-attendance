@@ -53,9 +53,15 @@
     const fill = (m, d) => {
       const out = { ...d, ...m, birthdate: m.birthdate.replace("{M0}", M0).replace("{M1}", M1) };
       delete out.rate;
+      delete out.lastSeenWeeks;
       return out;
     };
     const students = SEED.students.map((s) => fill(s, SEED.defaults.student));
+    // 장결자는 따로 둔다 — 다른 장면의 명단·인원이 바뀌지 않게
+    const absentees = SEED.absentees.map(({ absentWeeks, cameWeeksAgo, ...s }) => ({
+      ...fill(s, SEED.defaults.student),
+      absentSince: ymd(sunday11 - absentWeeks * 7 * DAY),
+    }));
     const teachers = SEED.teachers.map((t) => fill(t, SEED.defaults.teacher));
     const rateOf = Object.fromEntries(
       [...SEED.students, ...SEED.teachers].map((m) => [m.id, m.rate]),
@@ -69,6 +75,15 @@
           ? [...SEED.todayPresent]
           : Object.keys(rateOf).filter((id) => hash01(id + date) < rateOf[id]);
     }
+    for (const { id, lastSeenWeeks } of SEED.students.filter((s) => s.lastSeenWeeks)) {
+      for (let w = 0; w < lastSeenWeeks; w++) {
+        const date = ymd(sunday11 - w * 7 * DAY);
+        attendance[date] = attendance[date].filter((x) => x !== id);
+      }
+    }
+    for (const { id, cameWeeksAgo } of SEED.absentees) {
+      for (const w of cameWeeksAgo) attendance[ymd(sunday11 - w * 7 * DAY)].push(id);
+    }
     // 말씀노트도 지난 일요일마다 같은 방식으로 만든다. 오늘은 비워 둬서 체크 전/후 장면을 찍을 수 있게 한다
     const notes = {};
     for (let ms = sunday11 - 7 * DAY; ms > sunday11 - 400 * DAY; ms -= 7 * DAY) {
@@ -77,7 +92,7 @@
       notes[date] = SEED.students.filter((s) => hash01("note" + s.id + date) < s.rate * 0.75).map((s) => s.id);
     }
     notes[TODAY] = [];
-    return { students, teachers, attendance, notes };
+    return { students: [...students, ...absentees], teachers, attendance, notes };
   }
 
   let state;
@@ -98,6 +113,8 @@
   // ── 3. 집계 도우미 ─────────────────────────────────────────────────────────
   const allMembers = () => [...state.students, ...state.teachers];
   const bySession = (list, session) => (session ? list.filter((m) => m.session === session) : list);
+  // 장결자를 뺀 학생 — 통계·생일자·말씀노트용. 지정 전 주는 세지 않는 간단한 계산이다(장면 숫자만 맞으면 된다)
+  const activeStudents = () => state.students.filter((s) => !s.absentSince);
   const recordedDates = (from, to) =>
     Object.keys(state.attendance).filter((d) => d >= from && d <= to && state.attendance[d].length);
   const countFor = (id, dates) => dates.filter((d) => state.attendance[d].includes(id)).length;
@@ -139,7 +156,7 @@
     // 생일자 API는 생년 없이 월·일(birthMonthDay: MM-DD)만 내려준다 — 실제 API와 같은 모양으로 맞춘다
     if (method === "GET" && path === "/api/birthdays") {
       const withMonthDay = (m) => ({ ...m, birthMonthDay: (m.birthdate || "").split("-").slice(1).join("-") });
-      return [200, { students: bySession(state.students, session).map(withMonthDay), teachers: bySession(state.teachers, session).map(withMonthDay) }];
+      return [200, { students: bySession(activeStudents(), session).map(withMonthDay), teachers: bySession(state.teachers, session).map(withMonthDay) }];
     }
     if (method === "GET" && path === "/api/attendance") {
       const ids = new Set(bySession(allMembers(), session).map((m) => m.id));
@@ -161,7 +178,7 @@
     }
     if (method === "GET" && path === "/api/stats") {
       const dates = recordedDates(yearAgo, TODAY);
-      const ss = bySession(state.students, session);
+      const ss = bySession(activeStudents(), session);
       const ids = (g) => ss.filter((s) => s.grade === g).map((s) => s.id);
       const all = groupStats([...ss.map((s) => s.id), ...bySession(state.teachers, session).map((t) => t.id)], dates);
       return [200, {
@@ -206,7 +223,7 @@
     // 말씀노트 — QR 화면은 토큰과 상관없이 오전 1학년 1반을 보여 준다
     if (method === "GET" && path === "/api/notes/class") {
       const date = q.get("date");
-      const students = state.students
+      const students = activeStudents()
         .filter((s) => s.session === "오전" && s.grade === "1" && s.class === "1")
         .map((s) => ({
           id: s.id,
@@ -229,7 +246,7 @@
       const [periodYear, index] = q.get("period").split("-");
       const [from, to] = [["01-01", "04-30"], ["05-01", "08-31"], ["09-01", "12-31"]][index - 1].map((d) => `${periodYear}-${d}`);
       const dates = Object.keys(state.notes).filter((d) => d >= from && d <= to);
-      const students = state.students
+      const students = activeStudents()
         .filter((s) => s.class && s.grade !== "새친구")
         .map((s) => ({
           id: s.id,
@@ -242,6 +259,46 @@
         }))
         .sort((a, b) => b.count - a.count || a.grade - b.grade || a.class - b.class || a.name.localeCompare(b.name, "ko"));
       return [200, { sundays: sundaysBetween(from, to).length, students }];
+    }
+
+    // 장결자 — 집계 규칙은 src/lib/absence-overview.ts와 같다(올해 주일만, 결석은 오늘 제외)
+    if (method === "GET" && path === "/api/absences") {
+      const days = recordedDates(`${year}-01-01`, TODAY).sort();
+      const past = days.filter((d) => d < TODAY);
+      const stats = {};
+      const candidateIds = [];
+      for (const s of bySession(state.students, session)) {
+        const came = days.filter((d) => state.attendance[d].includes(s.id));
+        const lastDate = came.at(-1) ?? "";
+        const missedWeeks = past.filter((d) => d > lastDate).length;
+        const attendedSince = s.absentSince ? came.filter((d) => d >= s.absentSince).length : 0;
+        if (!s.absentSince && missedWeeks < 12) continue;
+        if (!s.absentSince) candidateIds.push(s.id);
+        stats[s.id] = { lastDate, missedWeeks, attendedSince, recent: attendedSince > 0 && lastDate >= (past.slice(-4)[0] ?? "") };
+      }
+      return [200, { serviceWeeks: past.length, stats, candidateIds }];
+    }
+    if (method === "PUT" && /^\/api\/students\/[^/]+\/absence$/.test(path)) {
+      const s = state.students.find((m) => m.id === decodeURIComponent(path.split("/")[3]));
+      s.absentSince = body.absent ? TODAY : "";
+      if (body.class) s.class = body.class;
+      save();
+      return [200, { absentSince: s.absentSince, class: s.class }];
+    }
+    // 여러 명 지정·해제 — 반 없는 1~3학년 해제는 skipped (src/app/api/absences/route.ts와 같다)
+    if (method === "PUT" && path === "/api/absences") {
+      const result = { updated: [], skipped: [], notFound: [] };
+      for (const id of new Set(body.ids)) {
+        const s = state.students.find((m) => m.id === id);
+        if (!s) result.notFound.push(id);
+        else if (!body.absent && s.absentSince && s.grade !== "새친구" && !s.class) result.skipped.push(id);
+        else {
+          s.absentSince = body.absent ? s.absentSince || TODAY : "";
+          result.updated.push(id);
+        }
+      }
+      save();
+      return [200, result];
     }
 
     // 학생·교사 CRUD

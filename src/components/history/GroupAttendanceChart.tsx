@@ -7,17 +7,17 @@ import { memo, useMemo, useState } from "react";
 import { Bar, BarChart, LabelList, Rectangle, XAxis, YAxis, type BarShapeProps } from "recharts";
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
 import { AttendanceListModal } from "./AttendanceListModal";
-import {
-  allMembers,
-  countMembers,
-  type MemberItem,
-  type TopGroup,
-} from "@/lib/group-members";
+import { averageTarget } from "@/lib/attendance-range";
+import { allMembers, type MemberItem, type TopGroup } from "@/lib/group-members";
 
 interface GroupAttendanceChartProps {
   group: TopGroup;
   /** id → 기간 내 출석 횟수. 1주 모드에서는 출석자만 1이 들어온다 */
   attendCounts: Map<string, number>;
+  /** 장결자 id → 인원에 넣을 주 수. 없는 id는 모든 주에 들어간다 */
+  targetCounts: Map<string, number>;
+  /** 숫자에는 들어가지만 명단 모달에는 넣지 않을 사람(기간 모드의 장결자) */
+  hiddenIds?: { has: (id: string) => boolean };
   /** 분모가 되는 예배 주 수. 1주 모드면 1이라 계산 결과가 단일 날짜 집계와 같아진다 */
   weeks: number;
 }
@@ -33,12 +33,17 @@ function formatCount(value: number, weeks: number) {
   return weeks === 1 ? String(value) : value.toFixed(1);
 }
 
+// 인원은 보통 정수지만, 기간 중간에 장결이 된 학생이 있으면 주당 평균이라 소수가 된다(3.5)
+function formatTotal(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
 function renderCountLabel(
   x: unknown,
   y: unknown,
   width: unknown,
   height: unknown,
-  row: { 출석: number; 결석: number },
+  row: { 출석: number; 전체: number },
   weeks: number,
 ) {
   return (
@@ -49,7 +54,7 @@ function renderCountLabel(
       fontSize={11}
       className="fill-ink/50 font-medium tabular-nums"
     >
-      {formatCount(row.출석, weeks)}/{Math.round(row.출석 + row.결석)}
+      {formatCount(row.출석, weeks)}/{formatTotal(row.전체)}
     </text>
   );
 }
@@ -78,6 +83,7 @@ interface ChartDatum {
   label: string;
   출석: number;
   결석: number;
+  전체: number;
 }
 
 // 차트 본체만 별도 memo 컴포넌트로 분리 — 부모의 모달 state(selectedKey)가 바뀌어도 여기는
@@ -101,8 +107,13 @@ const AttendanceBars = memo(function AttendanceBars({
       <BarChart
         data={chartData}
         layout="vertical"
-        // 기간 모드는 라벨이 소수점만큼 길어지므로(16.8/22) 오른쪽 여백을 더 준다
-        margin={{ left: 0, right: weeks === 1 ? 46 : 58, top: 4, bottom: 4 }}
+        // 기간 모드는 라벨이 소수점만큼 길어지므로(16.8/22, 16.8/22.5) 오른쪽 여백을 더 준다
+        margin={{
+          left: 0,
+          right: weeks === 1 ? 46 : chartData.every((r) => Number.isInteger(r.전체)) ? 58 : 68,
+          top: 4,
+          bottom: 4,
+        }}
         barCategoryGap={10}
       >
         <YAxis
@@ -169,6 +180,8 @@ const AttendanceBars = memo(function AttendanceBars({
 export function GroupAttendanceChart({
   group,
   attendCounts,
+  targetCounts,
+  hiddenIds,
   weeks,
 }: GroupAttendanceChartProps) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -190,17 +203,19 @@ export function GroupAttendanceChart({
       rows.map((row) => {
         const sum = row.members.reduce((s, m) => s + (attendCounts.get(m.id) ?? 0), 0);
         const attended = weeks > 0 ? sum / weeks : 0;
+        const target = averageTarget(row.members, targetCounts, weeks);
         return {
           key: row.key,
           label: row.label,
           출석: attended,
-          결석: row.members.length - attended,
+          결석: target - attended,
+          전체: target,
         };
       }),
-    [rows, attendCounts, weeks],
+    [rows, attendCounts, targetCounts, weeks],
   );
 
-  const total = countMembers(group);
+  const total = averageTarget(allMembers(group), targetCounts, weeks);
   const attendedSum = allMembers(group).reduce((s, m) => s + (attendCounts.get(m.id) ?? 0), 0);
   const attendedTotal = weeks > 0 ? attendedSum / weeks : 0;
   const ratio = total === 0 ? 0 : Math.round((attendedTotal / total) * 100);
@@ -213,7 +228,7 @@ export function GroupAttendanceChart({
           {group.label}
         </h2>
         <span className="font-display text-sm tabular-nums text-ink/40">
-          {formatCount(attendedTotal, weeks)} / {total}
+          {formatCount(attendedTotal, weeks)} / {formatTotal(total)}
         </span>
       </div>
       <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-ink/8">
@@ -263,7 +278,7 @@ export function GroupAttendanceChart({
             if (!o) setSelectedKey(null);
           }}
           title={selectedRow.label}
-          members={selectedRow.members}
+          members={selectedRow.members.filter((m) => !hiddenIds?.has(m.id))}
           attendCounts={attendCounts}
           weeks={weeks}
         />
