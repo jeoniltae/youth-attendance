@@ -359,7 +359,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 장기결석자(장결자) 관리 — 2026-12-17 REVIEW 완료, 2026-12-18 5단계(정렬·일괄 선택) REVIEW 완료, SHIP 전 (spec·plan·verify는 `docs/plans/2026-12-16-long-absentees/`)
+- [x] 장기결석자(장결자) 관리 — 2026-12-18 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-16-long-absentees/`)
   - [x] 장결 규칙 `src/lib/absence.ts`, 지정·해제 API, 메인 명단·전체 인원에서 제외(이름 검색으로 체크)
   - [x] 출석현황·1년 통계·생일자·말씀노트 체크·시상에 같은 규칙 적용
   - [x] `/absentees` — 장결자·후보 탭, 다시 출석한 학생 알림, 지정·해제. `/members` 명단에서 제외, 학생 팝업에서도 지정·해제, 같은 이름 장결자 알림
@@ -368,6 +368,8 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] VERIFY(2026-12-17, `045ca15` + 검증 중 수정): E2E 154개·tsc·build·verify-local-only-routes·순수 검사 5종 통과, regression-check A~F, 운영 빌드에서 지정→해제 흐름과 다섯 폭 확인 — verify.md
   - [x] REVIEW(2026-12-17): 발견 5건 중 4건 수정(명단 재조회 실패 시 팝업 유지, 반 없는 장결자의 말씀노트 안내, `그래도 등록` 필수 칸 검사, 오류 문구 대비), 1건 수용(동시 삭제 때 행 밀림) — E2E 155개·tsc·build·순수 검사 재통과. 상세는 plan.md "리뷰 결과"
   - [x] 5단계(2026-12-18): PC 표 가운데 정렬(비고만 왼쪽), 체크 칸·전체 선택·선택 막대로 여러 명 지정·해제(`PUT /api/absences`, 시트 쓰기 1번), 반 없는 학생은 일괄 해제에서 제외, 사용 안내 5번 단계와 캡처 1장 추가·3장 다시 촬영 — VERIFY(2026-12-18, `25b3da0`): E2E 167개·tsc·build·verify-local-only-routes·순수 검사 5종 통과, 운영 빌드에서 일괄 지정→해제 흐름·게이트·다섯 폭 확인 — verify.md
+  - [x] 5단계 REVIEW(2026-12-18): code-review 발견 없음, 보안 직접 점검 통과, UI 1건 수정(휴대폰 선택 막대 그림자 색을 기존 화면과 맞춤) — E2E 167개·tsc·build·verify-local-only-routes 재통과. 상세는 plan.md "리뷰 결과 — 5단계"
+  - [x] SHIP 판정(`2439b3b` GO): 배포 델타 dev 32커밋(main 쪽은 머지 커밋뿐), tsc·build 통과, E2E 167개·verify-local-only-routes 통과, 클라이언트 번들 34개에 비밀값(이름·값) 0건, 운영 의존성 취약점 31건은 모두 기존(package 변경 없음)
   - [ ] 배포 전후(사람): 운영 시트 P1에 `장결지정일` 입력, 예배 시간을 피해 배포하고 한 명을 지정·해제해 보기, 전체 인원과 출석률이 달라지는 이유를 교사들에게 미리 알리기
   - [ ] 새해(사람): 장결자를 `docs/yearly-sheet-operation.md`의 "장결자 옮기기" 순서로 옮기기
   - 결정 근거는 `docs/context-notes.md`의 "장기결석자(장결자) 관리" 섹션 참조
