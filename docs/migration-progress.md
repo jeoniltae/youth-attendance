@@ -359,7 +359,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
-- [ ] 장기결석자(장결자) 관리 — 2026-12-17 REVIEW 완료, 2026-12-18 5단계(정렬·일괄 선택) VERIFY 완료, REVIEW 전 (spec·plan·verify는 `docs/plans/2026-12-16-long-absentees/`)
+- [ ] 장기결석자(장결자) 관리 — 2026-12-17 REVIEW 완료, 2026-12-18 5단계(정렬·일괄 선택) REVIEW 완료, SHIP 전 (spec·plan·verify는 `docs/plans/2026-12-16-long-absentees/`)
   - [x] 장결 규칙 `src/lib/absence.ts`, 지정·해제 API, 메인 명단·전체 인원에서 제외(이름 검색으로 체크)
   - [x] 출석현황·1년 통계·생일자·말씀노트 체크·시상에 같은 규칙 적용
   - [x] `/absentees` — 장결자·후보 탭, 다시 출석한 학생 알림, 지정·해제. `/members` 명단에서 제외, 학생 팝업에서도 지정·해제, 같은 이름 장결자 알림
