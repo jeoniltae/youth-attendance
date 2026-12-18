@@ -285,6 +285,21 @@
       save();
       return [200, { absentSince: s.absentSince, class: s.class }];
     }
+    // 여러 명 지정·해제 — 반 없는 1~3학년 해제는 skipped (src/app/api/absences/route.ts와 같다)
+    if (method === "PUT" && path === "/api/absences") {
+      const result = { updated: [], skipped: [], notFound: [] };
+      for (const id of new Set(body.ids)) {
+        const s = state.students.find((m) => m.id === id);
+        if (!s) result.notFound.push(id);
+        else if (!body.absent && s.absentSince && s.grade !== "새친구" && !s.class) result.skipped.push(id);
+        else {
+          s.absentSince = body.absent ? s.absentSince || TODAY : "";
+          result.updated.push(id);
+        }
+      }
+      save();
+      return [200, result];
+    }
 
     // 학생·교사 CRUD
     for (const [kind, key] of [["students", "student"], ["teachers", "teacher"]]) {

@@ -173,11 +173,11 @@ test.describe("주소창 갱신", () => {
   });
 });
 
-test("장결자 관리 주소로 들어오면 학생 관리와 함께 펼쳐지고 캡처 4장이 보인다", async ({ page }) => {
+test("장결자 관리 주소로 들어오면 학생 관리와 함께 펼쳐지고 캡처 5장이 보인다", async ({ page }) => {
   await page.goto("/guide#members-absentees");
   await expect(page.locator("#members-absentees").getByRole("button", { name: "장결자 관리", exact: true })).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#members-absentees-panel img")).toHaveCount(4);
-  for (const n of ["74-absent-entry", "75-absent-candidate", "76-absent-confirm", "77-absent-returned"]) {
+  await expect(page.locator("#members-absentees-panel img")).toHaveCount(5);
+  for (const n of ["74-absent-entry", "75-absent-candidate", "76-absent-confirm", "77-absent-returned", "78-absent-bulk"]) {
     const img = page.locator(`#members-absentees-panel img[src*="${n}"]`);
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
