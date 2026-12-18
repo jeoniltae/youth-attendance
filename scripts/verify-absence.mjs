@@ -29,6 +29,7 @@ registerHooks({
 // ── 메모리 시트 — grids[시트][행][열], writes는 쓴 범위와 값 ──
 let grids = {};
 let writes = [];
+let batchCalls = 0;
 function put({ range, values }) {
   const [, sheet, column, row] = range.match(/^(\w+)!([A-Z])(\d+)$/);
   writes.push({ range, values });
@@ -44,7 +45,10 @@ globalThis.fakeClient = {
       get: async ({ range }) => ({ data: { values: readRange(range) } }),
       batchGet: async ({ ranges }) => ({ data: { valueRanges: ranges.map((r) => ({ values: readRange(r) })) } }),
       update: async ({ range, requestBody }) => put({ range, values: requestBody.values }),
-      batchUpdate: async ({ requestBody }) => requestBody.data.forEach(put),
+      batchUpdate: async ({ requestBody }) => {
+        batchCalls++;
+        requestBody.data.forEach(put);
+      },
       append: async ({ range, requestBody }) => put({ range: `${range}!A${grids[range].length + 1}`, values: requestBody.values }),
     },
   },
@@ -76,7 +80,7 @@ const { GET: getStats } = await import('../src/app/api/stats/route.ts');
 const { GET: getBirthdays } = await import('../src/app/api/birthdays/route.ts');
 const { GET: getNotesClass } = await import('../src/app/api/notes/class/route.ts');
 const { GET: getNotesSummary } = await import('../src/app/api/notes/summary/route.ts');
-const { GET: getAbsences } = await import('../src/app/api/absences/route.ts');
+const { GET: getAbsences, PUT: putAbsences } = await import('../src/app/api/absences/route.ts');
 const { buildAbsenceOverview } = await import('../src/lib/absence-overview.ts');
 const { makeClassToken } = await import('../src/lib/notes-token.ts');
 const { addDays } = await import('../src/lib/date.ts');
@@ -159,6 +163,54 @@ for (const header of [STUDENT_HEADER, [...STUDENT_HEADER, '장결지정일 ']]) 
   }
   assert.deepEqual(writes, []);
 }
+
+// ── 일괄 지정·해제 (PUT /api/absences) — 바꿀 칸을 모아 쓰기 요청 한 번으로 쓴다 ──
+const bulk = (body) => call(putAbsences, '/api/absences', { body });
+const bulkWrite = async (body) => {
+  writes = [];
+  batchCalls = 0;
+  return bulk(body);
+};
+setToday('2026-12-16');
+setStudents(BASE);
+res = await bulkWrite({ ids: ['A', 'B', 'B'], absent: true });
+assert.deepEqual(res, { status: 200, json: { updated: ['A', 'B'], skipped: [], notFound: [] } }, '같은 id는 한 번만');
+assert.deepEqual(writes, [
+  { range: 'Students!P2', values: [['2026-12-13']] },
+  { range: 'Students!P3', values: [['2026-12-13']] },
+]);
+assert.equal(batchCalls, 1);
+
+// 이미 장결인 학생은 날짜를 지킨다
+setStudents([studentRow('A', '1', '1', '2026-11-01'), studentRow('B', '2', '3', '')]);
+res = await bulkWrite({ ids: ['A', 'B'], absent: true });
+assert.deepEqual(res.json, { updated: ['A', 'B'], skipped: [], notFound: [] });
+assert.deepEqual(writes, [{ range: 'Students!P3', values: [['2026-12-13']] }]);
+
+// 해제 — 반 없는 1~3학년은 빼고, 새친구는 해제하고, 없는 학생은 알려 준다
+setStudents([studentRow('A', '1', '1', '2026-12-13'), ...BASE.slice(1)]);
+res = await bulkWrite({ ids: ['A', 'C', 'N', 'X'], absent: false });
+assert.deepEqual(res, { status: 200, json: { updated: ['A', 'N'], skipped: ['C'], notFound: ['X'] } });
+assert.deepEqual(writes, [{ range: 'Students!P2', values: [['']] }, { range: 'Students!P5', values: [['']] }]);
+assert.equal(batchCalls, 1);
+
+// 쓸 칸이 없으면 쓰기 요청을 보내지 않는다
+res = await bulkWrite({ ids: ['C', 'X'], absent: false });
+assert.deepEqual(res.json, { updated: [], skipped: ['C'], notFound: ['X'] });
+assert.equal(batchCalls, 0);
+
+// 거절 — 아무 칸도 쓰지 않는다
+const tooMany = Array.from({ length: 501 }, (_, i) => `S${i}`);
+for (const body of [{}, { ids: [], absent: true }, { ids: 'A', absent: true }, { ids: ['A', 1], absent: true }, { ids: [''], absent: true }, { ids: ['A'] }, { ids: tooMany, absent: true }]) {
+  assert.equal((await bulkWrite(body)).status, 400, JSON.stringify(body).slice(0, 40));
+  assert.equal(batchCalls, 0);
+}
+assert.equal((await bulkWrite({ ids: Array.from({ length: 500 }, (_, i) => `S${i}`), absent: true })).status, 200, '500명까지 받는다');
+setStudents(BASE, STUDENT_HEADER);
+res = await bulkWrite({ ids: ['A'], absent: true });
+assert.equal(res.status, 409);
+assert.match(res.json.error, /장결지정일/);
+assert.deepEqual(writes, []);
 
 // ── 학생 정보 저장은 A~O 15칸만 써서 지정일이 남는다 ──
 setStudents(BASE);

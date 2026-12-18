@@ -128,21 +128,32 @@ export async function updateRow(sheetName: string, rowNumber: number, values: st
 }
 
 // 한 행에서 머리글로 고른 칸만 요청 1번으로 쓴다 — 나머지 칸은 건드리지 않는다 (header는 readHeaderRow 결과)
-// ponytail: 열 이름을 한 글자로 만들어 Z열까지만 된다(넘으면 API 오류). 26열을 넘기면 두 글자 열을 지원할 것
 export async function updateCells(
   sheetName: string,
   rowNumber: number,
   header: string[],
   values: Record<string, string>,
 ): Promise<void> {
-  const data = Object.entries(values).map(([name, value]) => {
-    const column = header.indexOf(name);
-    if (column === -1) throw new Error(`머리글을 찾을 수 없습니다: ${sheetName} ${name}`);
-    return {
-      range: `${sheetName}!${String.fromCharCode(65 + column)}${rowNumber}`,
-      values: [[value]],
-    };
-  });
+  await updateRowsCells(sheetName, header, [{ rowNumber, values }]);
+}
+
+// 여러 행의 고른 칸을 요청 1번으로 쓴다 — 전부 쓰이거나 하나도 쓰이지 않는다
+// ponytail: 열 이름을 한 글자로 만들어 Z열까지만 된다(넘으면 API 오류). 26열을 넘기면 두 글자 열을 지원할 것
+export async function updateRowsCells(
+  sheetName: string,
+  header: string[],
+  rows: { rowNumber: number; values: Record<string, string> }[],
+): Promise<void> {
+  const data = rows.flatMap(({ rowNumber, values }) =>
+    Object.entries(values).map(([name, value]) => {
+      const column = header.indexOf(name);
+      if (column === -1) throw new Error(`머리글을 찾을 수 없습니다: ${sheetName} ${name}`);
+      return {
+        range: `${sheetName}!${String.fromCharCode(65 + column)}${rowNumber}`,
+        values: [[value]],
+      };
+    }),
+  );
   await getSheetsClient().spreadsheets.values.batchUpdate({
     spreadsheetId: SPREADSHEET_ID,
     requestBody: { valueInputOption: 'RAW', data },
