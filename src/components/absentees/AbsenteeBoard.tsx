@@ -113,7 +113,7 @@ function SelectionBar({ count, absent, variant, onClear, onAct }: SelectionBarPr
   const shape =
     variant === "pc"
       ? "w-full rounded-full px-4 py-1.5"
-      : "fixed inset-x-0 bottom-0 z-20 rounded-t-2xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_20px_rgba(25,50,91,0.18)] lg:hidden";
+      : "fixed inset-x-0 bottom-0 z-20 rounded-t-2xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_20px_rgba(30,34,51,0.18)] lg:hidden";
   return (
     <div role="region" aria-label="선택한 학생" className={`flex items-center gap-2 bg-ink text-paper ${shape}`}>
       <span className="font-semibold whitespace-nowrap">{count}명 선택됨</span>
