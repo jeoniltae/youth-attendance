@@ -94,3 +94,25 @@
 - E2E 서버 기록의 hydration 오류 1줄은 `/notes/c/[token]`(말씀노트 QR 화면)에서 나왔다. 5단계는 이 화면을 고치지 않았고 이전 기능 verify.md에도 같은 기록이 있다 — 기존 현상
 
 **사람이 할 확인** — `manual-check.md` 3-1절(여러 명 지정·해제 뒤 운영 시트 P열이 그 행에만 쓰이고 지워지는지). 예배 시간을 피해서 한다
+
+### 영향도 검사 (regression-check, 5단계)
+
+- 범위: `aa4c8c2..HEAD`(5단계, 파일 27개). `main...HEAD`는 dev가 main에 합쳐지기 전이라 이전 기능까지 334개가 걸려, 보안 대조(F)만 그 범위로도 돌렸다
+- 기본선: `cbfa5c8`은 문서만 바꿔 코드가 `25b3da0`과 같다 — 위 표의 tsc·E2E 167개·verify-notes-lib·build 결과를 그대로 쓴다
+
+| 영역 | 해당 | 결과 | 확인 수단 |
+|---|---|---|---|
+| A 출석 토글 | 무관 | 통과 | 관련 파일 변경 없음, `attendance.spec`·`christmas.spec` 통과(E2E 167개 안) |
+| B 인증 게이트 | 해당(`/absentees` 본문) | 통과 | 운영 빌드에서 주소창 직접·메인 경유 두 경로 모두 "관리자 인증" 창만, 이름·체크 칸 0개. `gates.spec` 통과. 게이트 코드(`app/absentees/page.tsx`)는 그대로 |
+| C 학생 수정·데이터 보존 | 해당(`sheets.ts`·`useStudents.ts`) | 통과 | `updateCells`는 `updateRowsCells`에 한 행을 넘기는 형태로 바뀌었고, `verify-absence`의 한 명 지정·해제 칸 주소 검사와 "학생 저장은 A~O 15칸" 검사가 그대로 통과. 새 `PUT /api/absences`는 `장결지정일` 칸만 쓰는 것을 같은 스크립트로 확인 |
+| D 집계 숫자 | 무관 | 통과 | 집계 파일(`absence-overview`·`attendance-range`·`stats`) 변경 없음, `verify-service-dates` 통과 |
+| E 말씀노트 토큰 API | 무관 | 통과 | 관련 파일 변경 없음, `notes.spec`·`verify-notes-lib` 통과 |
+| F 보안 기본선 | 항상 | 통과 | 아래 |
+
+F 보안 기본선
+- `.env*`(예시 파일 제외)·`docs/legacy-gas.json`: `main...HEAD` 전체에 없음
+- 비밀키·서비스 계정 주소·시트 주소 모양: `main...HEAD` 추가 줄 0건. 5단계 추가 줄에는 전화번호·이메일 모양도 없음(`010-0000-0000` 제외)
+- 새로 쓴 사람 이름: `장소망`(기존 테스트 더미)과 `더미00`식 이름뿐. 캡처 4장은 가이드 더미 명단(`guide/mock/data.json`)의 이름만 찍힘(촬영 직후 확인)
+- 새 API `PUT /api/absences` 첫 줄 `requireRole(request, ['admin'])`, 화면 호출은 `apiFetch`
+
+발견한 문제: 없음
