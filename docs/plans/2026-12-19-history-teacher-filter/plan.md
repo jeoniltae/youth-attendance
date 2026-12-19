@@ -1,7 +1,7 @@
 # 구현 계획: 출석 현황 선생님 포함 여부 체크박스
 
 - spec: ./spec.md
-- 상태: 리뷰 완료
+- 상태: 완료
 
 ## 개요 (Context)
 
@@ -152,6 +152,10 @@
 - 보안: API·인증 변경 없음, `.env*`·`legacy-gas.json` 없음, 실명 외 개인정보·키·시트 주소 없음. `security-review` 스킬은 `origin/HEAD`가 없어 실행되지 않아 직접 점검했다
 - UI: 반응형·상태·접근성·일관성 통과, 문구 #2, 조작 안전 해당 없음(시트에 쓰지 않는 조회용)
 - 수정 후 다시 실행: `npm run test:e2e` 172 passed, `npx tsc --noEmit` 통과, `npm run build` exit 0, `verify-local-only-routes` 통과, 추적 파일 실명 0건
+
+## SHIP (2026-12-19)
+- deploy-gate GO (`e02a1ab`): 배포 델타 dev 8커밋, `main` 내용은 `7e427df`와 같음(차이는 머지 커밋뿐), package 변경 없음. E2E 172개·tsc·build·verify-local-only-routes는 같은 트리에서 REVIEW 수정 후 통과, 클라이언트 번들 34개 비밀값 0건, 운영 의존성 취약점 31건은 모두 기존
+- REVIEW #1 후속: 실명이 든 커밋(`d8be233`)과 수정 커밋을 push 전 `e02a1ab` 하나로 합쳐 기록에서 지웠다(사용자 요청)
 
 ## 열린 질문
 - 없음
