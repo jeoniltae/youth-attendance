@@ -32,7 +32,8 @@
 ### 2단계: 사용 안내와 문서
 - [x] 작업 3: 사용 안내 문구와 캡처
   - 31~35 다섯 장을 다시 찍었다(32~35도 조회 카드가 보이거나 창 뒤에 깔림). 촬영 기준일이 가짜 시계의 최근 일요일(12-13)로 바뀌어 숫자도 달라졌다
-- [ ] 작업 4: 문서 갱신
+- [x] 작업 4: 문서 갱신
+  - architecture.md는 화면 표 `/history` 행과 함께 `tests/e2e/` 목록에도 새 spec을 적었다
 
 ### 체크포인트: 완료
 - [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
@@ -109,8 +110,8 @@
 **설명:** `docs/architecture.md` 화면 표 `/history` 행(217행)에 선생님 포함 체크박스(기본 포함, 기억 안 함, 해제 시 교사 제외·학생 기준 분모)를 적는다. `docs/migration-progress.md`·`docs/context-notes.md`는 SHIP 의무에서 쓰되, 결정 1~3의 판단 근거를 context-notes 초안으로 이 작업에서 준비한다.
 
 **완료 기준:**
-- [ ] architecture.md `/history` 설명이 새 동작과 맞다
-- [ ] context-notes에 결정 2(그룹 함수에 빈 교사 배열을 넘기는 이유)·결정 3(선생님만 기록된 주) 근거가 있다
+- [x] architecture.md `/history` 설명이 새 동작과 맞다
+- [x] context-notes에 결정 2(그룹 함수에 빈 교사 배열을 넘기는 이유)·결정 3(선생님만 기록된 주) 근거가 있다
 
 **검증:**
 - [ ] 수동 확인: 문서 diff 읽기, 실제 이름·시트 ID 없음
