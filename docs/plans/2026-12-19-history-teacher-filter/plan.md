@@ -1,7 +1,7 @@
 # 구현 계획: 출석 현황 선생님 포함 여부 체크박스
 
 - spec: ./spec.md
-- 상태: 진행 중
+- 상태: 리뷰 완료
 
 ## 개요 (Context)
 
@@ -26,8 +26,8 @@
 - [x] 작업 2: 기간 조회 검증
 
 ### 체크포인트: 화면 기능
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` 통과
-- [ ] 360·390px에서 예배 줄 한 줄·가로 넘침 없음을 숫자로 보고하고 사용자 확인
+- [x] `npm run test:e2e` → `npx tsc --noEmit` 통과
+- [x] 360·390px에서 예배 줄 한 줄·가로 넘침 없음을 숫자로 보고하고 사용자 확인
 
 ### 2단계: 사용 안내와 문서
 - [x] 작업 3: 사용 안내 문구와 캡처
@@ -36,9 +36,9 @@
   - architecture.md는 화면 표 `/history` 행과 함께 `tests/e2e/` 목록에도 새 spec을 적었다
 
 ### 체크포인트: 완료
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과
-- [ ] spec 성공 기준 모두 충족
-- [ ] REVIEW 준비됨
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` 통과 (verify.md)
+- [x] spec 성공 기준 모두 충족
+- [x] REVIEW 준비됨
 
 ## 작업 상세
 
@@ -52,8 +52,9 @@
 - [x] 해제 상태가 오전↔오후·날짜 변경 뒤에도 유지된다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/history-teachers.spec.ts` 후 `npm run test:e2e`
-- [ ] 수동 확인: 무효값 구글 환경변수로 띄운 `next dev` + `page.route` 가짜 응답으로 360·390·768·1024·1280px에서 조회 카드 캡처(저장소 밖 임시 폴더), `scrollWidth > innerWidth` 거짓, 체크박스 label 높이·너비 44px 이상
+- [x] `npx playwright test tests/e2e/history-teachers.spec.ts` 후 `npm run test:e2e`
+- [x] 수동 확인: 무효값 구글 환경변수로 띄운 `next dev` + `page.route` 가짜 응답으로 360·390·768·1024·1280px에서 조회 카드 캡처(저장소 밖 임시 폴더), `scrollWidth > innerWidth` 거짓, 체크박스 label 높이·너비 44px 이상
+  - 별도 `next dev` 대신 e2e 서버(무효값 환경변수, 포트 3200)에 임시 Playwright spec으로 쟀다. 결과는 verify.md
 
 **의존:** 없음
 
@@ -73,8 +74,8 @@
 - [x] 추이 차트 "명단 N명 기준"의 N이 학생 수다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/history-teachers.spec.ts` 후 `npm run test:e2e`, `npx tsc --noEmit`
-- [ ] 수동 확인: 해당 없음(e2e로 대체)
+- [x] `npx playwright test tests/e2e/history-teachers.spec.ts` 후 `npm run test:e2e`, `npx tsc --noEmit`
+- [x] 수동 확인: 해당 없음(e2e로 대체)
 
 **의존:** 작업 1
 
@@ -93,8 +94,8 @@
 - [x] 다시 찍은 캡처의 이름이 모두 `guide/mock/data.json`의 가짜 이름이다
 
 **검증:**
-- [ ] `npx playwright test tests/e2e/guide.spec.ts`
-- [ ] 수동 확인: 완성본 PNG를 열어 표시 위치·가짜 데이터 확인, 촬영 서버 로그에 사전 점검 외 `/api` 요청이 없음
+- [x] `npx playwright test tests/e2e/guide.spec.ts`
+- [x] 수동 확인: 완성본 PNG를 열어 표시 위치·가짜 데이터 확인, 촬영 서버 로그에 사전 점검 외 `/api` 요청이 없음
 
 **의존:** 작업 1
 
@@ -114,7 +115,7 @@
 - [x] context-notes에 결정 2(그룹 함수에 빈 교사 배열을 넘기는 이유)·결정 3(선생님만 기록된 주) 근거가 있다
 
 **검증:**
-- [ ] 수동 확인: 문서 diff 읽기, 실제 이름·시트 ID 없음
+- [x] 수동 확인: 문서 diff 읽기, 실제 이름·시트 ID 없음
 
 **의존:** 작업 1~3
 
@@ -137,6 +138,20 @@
 - 반론: "그룹 결과에서 키로 빼기"는 group-members 내부 키에 묶인다 → BUILD에서 `/history`에 담임 칩이 없음을 확인하고 빈 교사 배열을 넘기는 방식으로 바꿨다(결정 2). 맞바꾸는 것: 해제 시 분모 주 수가 포함 때와 달라질 수 있음(spec에서 학생 기준으로 확정).
 - 고친 것: 체크박스를 버튼 묶음 div 밖에 두는 조건을 넣었다(캡처 ③ 표시가 `up: 1`로 그 div를 잡음). 문서 작업을 SHIP 의무와 나눠 architecture.md만 BUILD에서 고치도록 했다.
 - 남긴 것: 없음
+
+## 리뷰 결과 (2026-12-19)
+
+범위: `7e427df..d8be233`. `code-review`(medium)·보안 점검·UI 리뷰·`docs/security-checklist.md` 매 커밋 전 확인 4항목.
+
+| # | 심각도 | 내용 | 결정 |
+|---|---|---|---|
+| 1 | 상 | verify.md 스크린샷 경로에 Windows 계정 이름(실명)이 들어갔다 — 공개 저장소 실명 금지 위반 | 고침: 경로를 `(세션 임시 폴더)/…`로. 기록에서 지우려면 push 전 `d8be233`에 amend(사용자) |
+| 2 | 하 | 선생님 포함을 풀어도 💡 안내가 "해당 반·교사 명단"이라고 한다 | 고침: 풀면 "해당 반 명단". `history-teachers.spec.ts`에 검사 추가(먼저 실패 확인) |
+| 3 | 하(기존) | 조회 카드의 화살표 32px·날짜/기간 select 37px·오전/오후 높이 34px가 44px 미만 | 수용 — 기능 전부터 있던 크기. 후속 과제로 |
+
+- 보안: API·인증 변경 없음, `.env*`·`legacy-gas.json` 없음, 실명 외 개인정보·키·시트 주소 없음. `security-review` 스킬은 `origin/HEAD`가 없어 실행되지 않아 직접 점검했다
+- UI: 반응형·상태·접근성·일관성 통과, 문구 #2, 조작 안전 해당 없음(시트에 쓰지 않는 조회용)
+- 수정 후 다시 실행: `npm run test:e2e` 172 passed, `npx tsc --noEmit` 통과, `npm run build` exit 0, `verify-local-only-routes` 통과, 추적 파일 실명 0건
 
 ## 열린 질문
 - 없음

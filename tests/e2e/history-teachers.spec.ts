@@ -56,10 +56,14 @@ test.describe("1주 조회", () => {
   test("체크를 풀면 학생만 세고 선생님 카드가 사라진다", async ({ page }) => {
     await openHistory(page);
     await expect(chart(page, "선생님")).toBeVisible();
+    await expect(page.getByText("해당 반·교사 명단 확인이 가능합니다")).toBeVisible();
     await checkbox(page).uncheck();
     await expect(chart(page, "선생님")).toHaveCount(0);
     await expect(chart(page, "1학년")).toBeVisible();
     await expect.poll(totalAndAttended(page)).toEqual(["3", "1"]);
+    // 선생님 카드가 없으니 안내에서도 교사 명단을 말하지 않는다
+    await expect(page.getByText("해당 반 명단 확인이 가능합니다")).toBeVisible();
+    await expect(page.getByText("반·교사 명단")).toHaveCount(0);
   });
 
   test("해제 상태는 예배·날짜를 바꿔도 유지되고, 다시 들어오면 포함으로 돌아온다", async ({ page }) => {
