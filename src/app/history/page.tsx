@@ -40,6 +40,8 @@ export default function HistoryPage() {
   const [preset, setPreset] = useState<RangePreset>(1);
   const [customFrom, setCustomFrom] = useState(() => sundayOptions[0] ?? "");
   const [session, setSession] = useState<Session>("오전");
+  // 풀면 학생만 집계한다. 기억하지 않아 화면에 다시 들어오면 포함으로 돌아온다
+  const [includeTeachers, setIncludeTeachers] = useState(true);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   const { from, to, weeks: spanWeeks } = resolveRange(sundayOptions, date, preset, customFrom);
@@ -76,6 +78,13 @@ export default function HistoryPage() {
     [roster, to],
   );
 
+  // 선생님을 빼면 인원·차트·명단과 예배 주 수(학생 기록이 없는 주는 빠짐)가 모두 학생 기준이 된다.
+  // 아래 집계가 전부 rosterMembers와 groups에서 나오므로 거르는 곳은 이 둘뿐이다
+  const teachers = useMemo(
+    () => (includeTeachers ? roster?.teachers ?? [] : []),
+    [includeTeachers, roster],
+  );
+
   // type을 실어 보내면 개근·결석 모달이 학생/선생님을 나눠 보여준다 (group-members.ts 참고)
   const rosterMembers: MemberItem[] = useMemo(
     () => [
@@ -84,13 +93,13 @@ export default function HistoryPage() {
         name: s.name,
         type: "student" as const,
       })),
-      ...(roster?.teachers ?? []).map((t) => ({
+      ...teachers.map((t) => ({
         id: t.id,
         name: t.name,
         type: "teacher" as const,
       })),
     ],
-    [roster],
+    [roster, teachers],
   );
 
   const rangeStats = useMemo(
@@ -127,9 +136,9 @@ export default function HistoryPage() {
     () =>
       groupStudentsAndTeachers(
         (roster?.students ?? []).filter((s) => targetCounts.get(s.id) !== 0),
-        roster?.teachers ?? [],
+        teachers,
       ),
-    [roster, targetCounts],
+    [roster, teachers, targetCounts],
   );
   // 하루 보기에서는 출석한 장결자도 그날 명단에 나온다
   const listedMembers = useMemo(
@@ -215,7 +224,8 @@ export default function HistoryPage() {
         <div className="h-px w-full shrink-0 bg-[repeating-linear-gradient(to_right,var(--ink)_0,var(--ink)_4px,transparent_4px,transparent_9px)] opacity-20 sm:h-auto sm:w-px sm:self-stretch sm:bg-[repeating-linear-gradient(to_bottom,var(--ink)_0,var(--ink)_4px,transparent_4px,transparent_9px)]" />
         <div className="flex flex-1 items-center justify-center gap-3 px-4 py-3">
           <span className="font-display text-[0.65rem] tracking-[0.2em] text-ink/50">예배</span>
-          <div className="flex flex-1 max-w-72 gap-1.5">
+          {/* 버튼이 남는 폭을 다 채우면 모바일에서 체크박스 자리가 없다 — 글자 폭만 쓴다 */}
+          <div className="flex gap-1.5">
             {SESSIONS.map((s) => (
               <button
                 key={s}
@@ -223,14 +233,25 @@ export default function HistoryPage() {
                 onClick={() => setSession(s)}
                 className={
                   s === session
-                    ? "flex-1 rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-paper"
-                    : "flex-1 rounded-full border border-ink/25 px-4 py-1.5 text-sm font-medium text-ink/60 hover:border-ink/50 hover:text-ink"
+                    ? "rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-paper"
+                    : "rounded-full border border-ink/25 px-4 py-1.5 text-sm font-medium text-ink/60 hover:border-ink/50 hover:text-ink"
                 }
               >
                 {s}
               </button>
             ))}
           </div>
+          {/* 버튼 묶음 밖에 둔다 — 사용 안내 캡처가 '오전'의 부모(버튼 묶음)에 ③ 표시를 단다.
+              누르는 자리는 44px로 잡되 음수 여백으로 줄 높이는 그대로 둔다 */}
+          <label className="-my-1.5 flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={includeTeachers}
+              onChange={(e) => setIncludeTeachers(e.target.checked)}
+              className="size-4 cursor-pointer accent-ink"
+            />
+            선생님 포함
+          </label>
         </div>
       </div>
 
