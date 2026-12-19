@@ -359,6 +359,17 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
+- [x] 출석현황 선생님 포함 체크박스 — 2026-12-19 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-19-history-teacher-filter/`)
+  - [x] `/history` 예배 줄에 `선생님 포함` 체크박스(기본 체크, 기억 안 함). 풀면 요약·추이 차트·개근/결석 배지와 명단·선생님 카드에서 교사 제외, 선생님만 기록된 주는 예배 주 수에서도 빠짐. 서버·API 변경 없음
+  - [x] 오전·오후 버튼을 글자 폭으로 줄여 모바일 한 줄 배치, 체크박스 누르는 자리 44px(`label`)
+  - [x] 사용 안내 출석현황 2단계에 ④ 문구, 캡처 31~35 다시 촬영(가짜 데이터, 촬영 서버 `/api` 요청은 사전 점검 401뿐)
+  - [x] E2E `tests/e2e/history-teachers.spec.ts`(5개, 실시트 미접속)
+  - [x] VERIFY(2026-12-19, `f5c8fed`): E2E 172개·tsc·build·verify-local-only-routes·순수 검사 3종 통과, regression-check B·D·F 통과, 다섯 폭 가로 넘침 없음·콘솔 오류 0 — verify.md
+  - [x] REVIEW(2026-12-19): 3건 중 2건 수정(verify.md 스크린샷 경로의 실명 — push 전 커밋을 합쳐 기록에서도 제거, 교사 제외 시 💡 안내 문구), 1건 수용(조회 카드 기존 컨트롤 44px 미만 — 후속 과제). E2E 172개·tsc·build·verify-local-only-routes 재통과. 상세는 plan.md "리뷰 결과"
+  - [x] SHIP 판정(`e02a1ab` GO): 배포 델타 dev 8커밋(main 쪽은 머지 커밋뿐으로 내용 차이 0, package 변경 없음), 클라이언트 번들 34개에 비밀값(이름·값) 0건, 운영 의존성 취약점 31건은 모두 기존
+  - [ ] 배포 후(사람): 휴대폰에서 `/history` 체크박스를 눌러 숫자·선생님 카드가 바뀌는지 확인(조회 전용이라 시트에 쓰지 않음)
+  - [ ] 후속 과제: 조회 카드 화살표·날짜/기간 선택·오전/오후 버튼 터치 크기 44px
+  - 결정 근거는 `docs/context-notes.md`의 "출석현황 선생님 포함 체크박스" 섹션 참조
 - [x] 장기결석자(장결자) 관리 — 2026-12-18 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-16-long-absentees/`)
   - [x] 장결 규칙 `src/lib/absence.ts`, 지정·해제 API, 메인 명단·전체 인원에서 제외(이름 검색으로 체크)
   - [x] 출석현황·1년 통계·생일자·말씀노트 체크·시상에 같은 규칙 적용

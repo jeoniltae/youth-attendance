@@ -366,6 +366,11 @@
           "text": "오전",
           "up": 1,
           "label": "③"
+        },
+        {
+          "contains": "선생님 포함",
+          "tag": "label",
+          "label": "④"
         }
       ]
     },
