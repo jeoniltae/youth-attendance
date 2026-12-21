@@ -17,7 +17,7 @@
    - 버린 안: `sheetDb(year)`/`writableDb()` 객체를 17개 라우트에 주입 — 같은 보장인데 변경 파일이 17개로 늘고 BUILD 시간을 잡아먹는다.
    - 대가: 읽기 연도를 빠뜨려도 컴파일이 막지 않는다 → 작업 4에서 날짜를 받는 라우트를 목록으로 못 박고 grep으로 확인.
 2. **연도 해석은 순수 함수 `src/lib/sheet-year.ts`** (import 없음 — `notes-period.ts`처럼 Node 스크립트가 바로 불러온다, `scripts/verify-notes-lib.mjs:7` 패턴). "지금"을 인자로 받아 날짜 주입 테스트가 가능하다. KST 연도는 `Intl` 없이 UTC+9 산술로 계산한다.
-3. **매핑 규칙**: `GOOGLE_SPREADSHEET_IDS`(JSON) 없음 → `GOOGLE_SPREADSHEET_ID`를 올해 시트로(지금과 동일). JSON이 깨졌으면 `console.error` 후 `GOOGLE_SPREADSHEET_ID`로(배포 ②의 오타가 운영 중단이 되지 않게). 쓰기 시트 = 매핑의 KST 올해, 없으면 가장 최근 연도 + `console.warn`. 지정 연도 읽기가 매핑에 없으면 `SheetYearNotFoundError` → 라우트 404.
+3. **매핑 규칙**: `GOOGLE_SPREADSHEET_IDS`(JSON) 없음 → `GOOGLE_SPREADSHEET_ID`를 올해 시트로(지금과 동일). JSON이 깨졌으면 `console.error` 후 `GOOGLE_SPREADSHEET_ID`로(배포 ②의 오타가 운영 중단이 되지 않게). 쓰기 시트 = 매핑의 KST 올해, 없으면 가장 최근 연도 + `console.warn`. 지정 연도 읽기가 매핑에 없으면 `SheetYearNotFoundError` → 라우트 404. 단 **매핑이 없거나 깨졌으면 지정 연도와 상관없이 `GOOGLE_SPREADSHEET_ID` 한 시트를 읽는다**(`readSheetId`, 12/21 BUILD 보완) — 배포 ② 없이 1/1이 와도 메인의 12/27 조회가 404가 되지 않게.
 4. **날짜가 든 쓰기의 가드**: 출석 토글(`POST /api/attendance`, `/members` 지난 출석 수정 포함)·말씀노트 저장(`POST /api/notes/class`)은 날짜 연도 ≠ KST 올해면 403(시트 호출 전). 403은 인증 만료(401) 처리와 겹치지 않는다(`src/api/http.ts`). 날짜가 없는 쓰기(학생·교사 CRUD, 장결 지정·해제 — 지정일은 최근 예배일)는 쓰기 시트로만 가므로 가드가 필요 없다.
 5. **날짜가 든 읽기**는 그 날짜의 연도 시트: `GET /api/attendance`(`date`), `GET /api/attendance/range`(`to`의 연도 — 화면이 올해 안으로 제한, `src/lib/attendance-range.ts`), `GET /api/notes/class`(`date`), `GET /api/notes/summary`(`period`). `?year=`는 `GET /api/students`·`GET /api/teachers`만.
 6. **ID 생성**은 `src/lib/member-id.ts`(연도 인자, 순수 함수)로 옮기고 라우트는 KST 올해를 넘긴다(`src/app/api/students/route.ts:48`·`teachers/route.ts:50`의 UTC 버그 수정). `--fill-ids`가 같은 함수를 쓴다.
@@ -47,11 +47,11 @@
 - [ ] (사람) 빈 2027 시트로 dry-run → `--apply` → `--import-classes`(dry-run → `--apply`) → `--fill-ids` → `--check` 실행 가능 — 사용자 확인 후 다음으로
 
 ### 3단계: 날짜 경로·미리보기
-- [ ] 작업 6: 날짜가 든 읽기·쓰기 라우트의 연도 처리와 쓰기 가드
-- [ ] 작업 7: `/members?year=` 읽기 전용 미리보기
+- [x] 작업 6: 날짜가 든 읽기·쓰기 라우트의 연도 처리와 쓰기 가드 — 검사: `scripts/verify-yearly-routes.mjs`(실제 라우트 + 시트 ID별 메모리 시트), E2E 저장 실패 테스트를 500·403으로
+- [x] 작업 7: `/members?year=` 읽기 전용 미리보기 — 매핑이 없으면 올해만(`hasSheetForYear`), 미리보기 4xx는 재시도 없이 안내, Suspense로 감싸 정적 빌드 유지
 
 ### 체크포인트: 날짜 경로·미리보기
-- [ ] 전체 검증 순서 통과, 미리보기 E2E(직접 진입·다른 화면 거쳐 진입)
+- [x] 전체 검증 순서 통과, 미리보기 E2E(직접 진입·다른 화면 거쳐 진입) — E2E 180개 전부 통과(미리보기 7개 포함), tsc·build·local-only·순수 검사 6개 통과. 2026-12-21
 - [ ] (사람) 로컬 개발 서버에서 `/members?year=2027` 확인
 
 ### 4단계: 스크립트·문서
@@ -204,7 +204,7 @@
 **규모:** S
 
 #### 작업 10: 환경변수·규칙 문서 갱신
-**설명:** `docs/architecture.md` 환경변수 표(`GOOGLE_SPREADSHEET_IDS`), `.env.local.example`, `docs/security-checklist.md`(Vercel 등록 목록), `AGENTS.md` 순수 함수 스크립트 목록(`verify-sheet-year.mjs`·`verify-prepare-next-year.mjs`·`prepare-next-year-lib.mjs`·`sheet-schema.mjs`), 장결자 spec "범위 밖"에 이 기능 링크. (API·화면·폴더 구조·`context-notes`·`migration-progress`는 1월 — spec 결정)
+**설명:** `docs/architecture.md` 환경변수 표(`GOOGLE_SPREADSHEET_IDS`), `.env.local.example`, `docs/security-checklist.md`(Vercel 등록 목록), `AGENTS.md` 순수 함수 스크립트 목록(`verify-sheet-year.mjs`·`verify-prepare-next-year.mjs`·`prepare-next-year-lib.mjs`·`sheet-schema.mjs`·`verify-yearly-routes.mjs`), 장결자 spec "범위 밖"에 이 기능 링크. (API·화면·폴더 구조·`context-notes`·`migration-progress`는 1월 — spec 결정)
 **완료 기준:**
 - [ ] 다섯 문서에 새 환경변수·스크립트가 반영
 - [ ] 실제 시트 ID 등 비밀값이 없다
