@@ -8,6 +8,7 @@ description: 교적부(/registry)와 같은 컬럼의 학생 명단 엑셀(xlsx)
 <!-- public 저장소다. 이 파일에 실제 학생 이름·연락처·시트 ID를 적지 않는다. 예시는 더미만. -->
 
 스크립트는 `scripts/export-registry.mjs`이고, `.env.local`로 **운영 시트에 바로 접속**해 Students·Attendance 탭을 읽는다. 시트에는 쓰지 않는다.
+기본은 한국 시간 올해 시트다(출력 첫 줄 `[2027년 시트]`). 지난해 명단을 원하면 `--year 2026`.
 컬럼은 교적부 화면과 같다: 번호 · 이름 · 학년 · 반 · 성별 · 학교 · 생년월일 · 연락처 · 부모님 연락처 · 주소 · 세례 · 상반기 · 하반기 · 출석률(1년기준) · 출석등급 · 비고.
 출석률·반기·출석등급은 화면과 같은 기준이다(실행한 날 한국 시간 기준 최근 1년, 올해 상·하반기).
 
@@ -39,7 +40,7 @@ description: 교적부(/registry)와 같은 컬럼의 학생 명단 엑셀(xlsx)
 ## 2. 실행
 
 ```bash
-node scripts/export-registry.mjs [--session 오전|오후] [--split] [--grade 1,2,3,새친구]
+node scripts/export-registry.mjs [--session 오전|오후] [--split] [--grade 1,2,3,새친구] [--year 2026]
 ```
 
 - 성공하면 `오전 N명 · 오후 N명 → 바탕화면 <파일 이름>`이 나온다. 이 줄을 그대로 사용자에게 전한다.

@@ -13,6 +13,8 @@
 //   [{ "name": "홍길동", "grade": "1", "class": "3", "session": "오전",
 //      "append": "추가할 내용", "replace": [{ "from": "기존 문구", "to": "새 문구" }] }]
 //   name만 필수. grade·class·session은 동명이인을 거를 때 쓴다. append·replace 중 하나 이상 필요.
+//
+// 시트: 한국 시간 올해 시트(GOOGLE_SPREADSHEET_IDS). 지난해 시트를 고치려면 --year 2026 (미리보기·적용 모두 같은 값으로)
 
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { resolve, relative, isAbsolute, sep } from 'node:path';
@@ -20,6 +22,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { google } from 'googleapis';
 import { findStudent, applyNoteEdit, describe, columnLetter } from './student-notes-lib.mjs';
+import { sheetForScript, withoutYearArg } from '../src/lib/sheet-year.ts';
 
 const SHEET = 'Students';
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -51,7 +54,7 @@ function loadEnvLocal() {
 }
 
 // ── 인자 ──
-const args = process.argv.slice(2);
+const args = withoutYearArg(process.argv.slice(2));
 const apply = args.includes('--apply');
 const inputArg = args.find((a) => !a.startsWith('--'));
 if (!inputArg) fail('입력 파일 경로가 필요합니다. 사용법은 파일 머리말 참고');
@@ -70,7 +73,17 @@ const inputHash = () => createHash('sha256').update(readFileSync(inputPath)).dig
 
 // ── 시트 ──
 const env = loadEnvLocal();
-const SPREADSHEET_ID = env.GOOGLE_SPREADSHEET_ID;
+// 연도별 시트 — GOOGLE_SPREADSHEET_IDS 매핑에서 한국 시간 올해, --year 2026이면 그 해. 매핑이 없으면 GOOGLE_SPREADSHEET_ID
+// (src/lib/sheet-year.ts — 앱이 쓰는 시트와 같은 규칙)
+let sheet;
+try {
+  sheet = sheetForScript(env, process.argv.slice(2), new Date());
+} catch (err) {
+  fail(err.message);
+}
+for (const warning of sheet.warnings) console.warn(`⚠️ ${warning}`);
+console.log(`[${sheet.year}년 시트]`);
+const SPREADSHEET_ID = sheet.spreadsheetId;
 const auth = new google.auth.GoogleAuth({
   credentials: {
     client_email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
@@ -165,15 +178,17 @@ async function preview() {
   }
 
   for (const p of plan) printChange(p.label, p.before, p.after);
-  writeFileSync(planPath, JSON.stringify({ createdAt: new Date().toISOString(), inputHash: inputHash(), items: plan }, null, 2));
+  writeFileSync(planPath, JSON.stringify({ createdAt: new Date().toISOString(), inputHash: inputHash(), year: sheet.year, items: plan }, null, 2));
   console.log(`\n미리보기 ${plan.length}명. 시트에는 아직 쓰지 않았습니다.`);
   console.log(`확인 후 적용: node scripts/update-student-notes.mjs "${inputArg}" --apply`);
 }
 
 async function applyPlan() {
   if (!existsSync(planPath)) fail('미리보기 결과(plan.json)가 없습니다. 먼저 --apply 없이 실행하세요');
-  const { items, inputHash: planHash } = JSON.parse(readFileSync(planPath, 'utf8'));
+  const { items, inputHash: planHash, year: planYear } = JSON.parse(readFileSync(planPath, 'utf8'));
   if (planHash !== inputHash()) fail('미리보기 뒤에 입력 파일이 바뀌었습니다. 아무것도 쓰지 않았습니다. 미리보기부터 다시 하세요');
+  // 이월 학생은 해가 바뀌어도 ID·비고가 같아 아래 확인을 통과할 수 있다 — 미리보기와 다른 해 시트에는 쓰지 않는다
+  if (planYear !== sheet.year) fail(`미리보기는 ${planYear ?? '(연도 없음)'}년 시트, 지금은 ${sheet.year}년 시트입니다. 아무것도 쓰지 않았습니다. 같은 --year로 미리보기부터 다시 하세요`);
 
   // 쓰기 직전에 다시 읽어, 미리보기 뒤에 행이 밀렸거나(학생 삭제) 비고가 바뀌었으면 전부 멈춘다
   const { rows, notesColumn } = await readStudents();

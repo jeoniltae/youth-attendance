@@ -7,6 +7,7 @@
 //   node scripts/export-registry.mjs --session 오후            오후만
 //   node scripts/export-registry.mjs --grade 2 --split         2학년만, 오전·오후 파일 따로
 //   node scripts/export-registry.mjs --session 오후 --grade 1,2
+//   node scripts/export-registry.mjs --year 2026               지난해 시트 (기본은 한국 시간 올해 시트)
 //
 // 출력은 세션별 인원과 파일 이름뿐이다. 학생 정보는 화면에 찍지 않는다.
 // 같은 이름 파일이 하나라도 있으면 아무 파일도 쓰지 않고 멈춘다.
@@ -17,6 +18,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ExcelJS from 'exceljs';
 import { google } from 'googleapis';
+import { sheetForScript, withoutYearArg } from '../src/lib/sheet-year.ts';
 import {
   ATTENDANCE_HEADERS, STUDENT_HEADERS, addSheet, buildExport, isOutsideRepo, parseArgs, planPaths,
 } from './export-registry-lib.mjs';
@@ -52,16 +54,26 @@ function loadEnvLocal() {
 }
 
 // ── 인자·저장 위치 (시트를 읽기 전에 본다) ──
-const opts = parseArgs(process.argv.slice(2));
+const opts = parseArgs(withoutYearArg(process.argv.slice(2)));
 if (opts.error) fail(opts.error);
 if (!existsSync(DESKTOP)) fail('바탕화면 폴더를 찾지 못했습니다');
 if (!isOutsideRepo(DESKTOP, REPO_ROOT)) fail('저장 위치가 저장소 안입니다');
 
 // ── 시트 읽기 (batchGet 1회) ──
 const env = loadEnvLocal();
-for (const key of ['GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_PRIVATE_KEY', 'GOOGLE_SPREADSHEET_ID']) {
+for (const key of ['GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_PRIVATE_KEY']) {
   if (!env[key]) fail(`.env.local에 ${key}가 없습니다`);
 }
+// 연도별 시트 — GOOGLE_SPREADSHEET_IDS 매핑에서 한국 시간 올해, --year 2026이면 그 해. 매핑이 없으면 GOOGLE_SPREADSHEET_ID
+// (src/lib/sheet-year.ts — 앱이 쓰는 시트와 같은 규칙)
+let sheet;
+try {
+  sheet = sheetForScript(env, process.argv.slice(2), new Date());
+} catch (err) {
+  fail(err.message);
+}
+for (const warning of sheet.warnings) console.warn(`⚠️ ${warning}`);
+console.log(`[${sheet.year}년 시트]`);
 const auth = new google.auth.GoogleAuth({
   credentials: {
     client_email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
@@ -84,7 +96,7 @@ let students;
 let attendance;
 try {
   const res = await sheets.spreadsheets.values.batchGet({
-    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    spreadsheetId: sheet.spreadsheetId,
     ranges: ['Students', 'Attendance'],
     valueRenderOption: 'FORMATTED_VALUE',
   });

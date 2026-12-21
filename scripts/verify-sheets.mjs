@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { google } from 'googleapis';
+import { sheetForScript } from '../src/lib/sheet-year.ts';
 import { SHEET_HEADERS, compareHeaders as diffHeaders } from './sheet-schema.mjs';
 
 // .env.local 파싱 (dotenv 없이 — KEY=VALUE, 따옴표 제거, 주석 무시)
@@ -31,7 +32,12 @@ function loadEnvLocal() {
 }
 
 const env = loadEnvLocal();
-const SPREADSHEET_ID = env.GOOGLE_SPREADSHEET_ID;
+// 연도별 시트 — GOOGLE_SPREADSHEET_IDS 매핑에서 한국 시간 올해, --year 2026이면 그 해. 매핑이 없으면 GOOGLE_SPREADSHEET_ID
+// (src/lib/sheet-year.ts — 앱이 쓰는 시트와 같은 규칙)
+const sheet = sheetForScript(env, process.argv.slice(2), new Date());
+for (const warning of sheet.warnings) console.warn(`⚠️ ${warning}`);
+console.log(`[${sheet.year}년 시트]`);
+const SPREADSHEET_ID = sheet.spreadsheetId;
 
 const auth = new google.auth.GoogleAuth({
   credentials: {
