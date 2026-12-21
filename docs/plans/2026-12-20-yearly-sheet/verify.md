@@ -66,3 +66,27 @@
 - [ ] 배포 ① 뒤 12/27 주일 출석이 평소대로 2026 시트에 기록된다
 - [ ] 배포 ② 뒤 운영 `/members?year=2027`에 반 편성이 보인다
 - [ ] 1/1~1/2 읽기 확인, 1/3 예배 전 첫 쓰기 확인
+
+## 리뷰 수정 뒤 재검증 (2026-12-21)
+
+REVIEW(`code-review` 4건 + 직접 보안·UI 점검)에서 나온 항목을 사용자가 고른 대로 고쳤다.
+
+| 항목 | 처리 |
+|---|---|
+| 매핑에 올해·지난해 시트가 하나도 없으면(예: 12월에 내년만 넣음) 앱 전체 500 | `parseSheetMap`이 올해 자리를 `GOOGLE_SPREADSHEET_ID`로 채우고 오류를 표시한다. 내년 미리보기는 매핑대로. `verify-sheet-year` 케이스 추가, 운영 문서 표 2곳 |
+| 반 편성 반영에서 새친구의 학년 배정·세션 이동이 "새 행 후보"가 되어 `--add-new`로 같은 사람이 두 줄 | `planClassImport`가 세션·학년이 달라도 같은 이름이 시트에 있으면 `moved`로 보고하고 쓰지 않는다(학생·교사). 반 미배정·연임 안 함 후보에 중복 보고하지 않음. `verify-prepare-next-year` 케이스 추가, 운영 문서·human-tasks 3단계 |
+| 해를 넘겨 열어 둔 `/members`에서 저장하면 지난해 학년·반으로 새해 행을 덮음 | 코드는 그대로, 운영 문서 "자정 전후 수정 금지"에 "해가 바뀐 뒤 처음 고칠 때는 새로고침" 안내 |
+| 자정 순간의 학생·교사 등록이 ID를 겹치게 만들 수 있음 | 자정 전후 금지 안내에 "등록"을 넣음 |
+| "올해 명단으로" 링크 20~23px | `inline-flex min-h-11 items-center px-1`로 44px |
+
+- `security-review` 스킬은 저장소에 `origin/HEAD`가 없어 실행되지 않아 직접 점검했다: 바뀐 데이터 API 6개 모두 첫 줄 `requireRole`(예외는 말씀노트 토큰 API), 새 404·403 응답에는 연도·고정 문구만 있고 시트 ID·개인정보 없음, 스크립트는 시트 제목만 출력, `.env.local.example`은 자리표시자뿐. 발견 없음
+- UI: 배지 색 조합(`bg-gold/15 text-gold`)은 생일자 화면에서 이미 쓰는 조합, 새 hex 색·`outline-none` 없음
+
+| 명령 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | 통과 |
+| `npm run test:e2e` | 181개 통과 |
+| `npm run build` | 통과 (`/members` 정적 ○) |
+| `node scripts/verify-local-only-routes.mjs` | 통과 |
+| 순수 검사 8종 + `node --check scripts/prepare-next-year.mjs` | 통과 |
+| `/members?year=2027` 360·390·768·1280px | 가로 넘침 없음, 링크 86~97×44px, 배지와 같은 줄 |
