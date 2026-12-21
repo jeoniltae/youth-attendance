@@ -280,6 +280,7 @@ async function importClasses(path, apply, addNew) {
   printList('새 행 후보 — 교사 (엑셀에만 있음, 이름 오타가 아닌지 확인)', plan.newTeachers.map((r) => r.who));
   printList('⚠️ 반영 안 함: 시트에 이미 다른 값 (손으로 고친 값 보호 — 시트에서 직접 확인)', plan.conflicts);
   printList('⚠️ 반영 안 함: 동명이인 (시트에서 직접 반을 채움)', plan.ambiguous);
+  printList('⚠️ 반영 안 함: 세션·학년이 다른 같은 이름 (새친구 학년 배정·세션 이동인지 확인 — 같은 사람이면 시트 행의 세션·학년·반을 직접 고치고, 다른 사람이면 시트에 직접 추가)', plan.moved);
   printList('⚠️ 반영 안 함: 엑셀 안에 같은 사람이 두 줄', plan.excelDuplicates);
   printList('⚠️ 반영 안 함: 장결자', plan.absentInExcel);
   printList('반 미배정: 시트에만 있는 학생 (장결자 제외)', plan.unassignedStudents);

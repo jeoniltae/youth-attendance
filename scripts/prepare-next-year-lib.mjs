@@ -287,7 +287,7 @@ const entryWho = (e) => `엑셀 ${e.line}행 ${e.session} ${e.grade ? (e.grade =
 export function planClassImport({ entries, students, teachers }) {
   const plan = {
     updates: [], newStudents: [], newTeachers: [], unchanged: 0,
-    ambiguous: [], conflicts: [], absentInExcel: [], excelDuplicates: [],
+    ambiguous: [], moved: [], conflicts: [], absentInExcel: [], excelDuplicates: [],
     unassignedStudents: [], teachersNotInExcel: [],
   };
   const studentKey = (session, grade, name) => `${norm(session)}|${stripUnit(grade)}|${norm(name)}`;
@@ -312,7 +312,13 @@ export function planClassImport({ entries, students, teachers }) {
     if (e.kind === '학생') {
       const rows = students.filter((r) => norm(r.Name) && studentKey(r.Session, r.Grade, r.Name) === studentKey(e.session, e.grade, e.name));
       rows.forEach((r) => matchedStudents.add(r));
-      if (rows.length === 0) {
+      // 세션·학년이 달라도 같은 이름이 시트에 있으면 새 사람이 아니라 이동(새친구의 학년 배정, 세션 변경)일 수 있다 —
+      // 새 행으로 넣으면 같은 사람이 두 줄이 되므로 반영하지 않고 보고한다
+      const sameName = rows.length === 0 ? students.filter((r) => norm(r.Name) === norm(e.name)) : [];
+      if (sameName.length > 0) {
+        sameName.forEach((r) => matchedStudents.add(r));
+        plan.moved.push(`${entryWho(e)} — 시트: ${sameName.map(describe).join(' / ')}`);
+      } else if (rows.length === 0) {
         plan.newStudents.push({ ID: '', Session: e.session, Grade: e.grade, Class: e.cls, Name: e.name, who: entryWho(e) });
       } else if (rows.length > 1) {
         plan.ambiguous.push(`${entryWho(e)} — 시트에 ${rows.length}명: ${rows.map(describe).join(' / ')}`);
@@ -336,7 +342,11 @@ export function planClassImport({ entries, students, teachers }) {
 
     const rows = teachers.filter((r) => norm(r.Name) && teacherKey(r.Session, r.Name) === teacherKey(e.session, e.name));
     rows.forEach((r) => matchedTeachers.add(r));
-    if (rows.length === 0) {
+    const sameNameTeachers = rows.length === 0 ? teachers.filter((r) => norm(r.Name) === norm(e.name)) : [];
+    if (sameNameTeachers.length > 0) {
+      sameNameTeachers.forEach((r) => matchedTeachers.add(r));
+      plan.moved.push(`${entryWho(e)} — 시트: ${sameNameTeachers.map(describe).join(' / ')}`);
+    } else if (rows.length === 0) {
       plan.newTeachers.push({ ID: '', Session: e.session, Team: teamOf(e, ''), Name: e.name, Class: e.cls, Role: e.role, who: entryWho(e) });
     } else if (rows.length > 1) {
       plan.ambiguous.push(`${entryWho(e)} — 시트에 ${rows.length}명: ${rows.map(describe).join(' / ')}`);

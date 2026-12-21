@@ -230,4 +230,30 @@ const HEAD = ['세션', '학년', '반', '이름', '구분', '역할'];
   assert.equal(objectsToRows('Teachers', plan.newTeachers)[0].length, T.length);
 }
 
+// ── 반 편성: 새친구의 학년 배정·세션 이동은 새 행이 아니라 "이동 확인"으로 보고(같은 사람이 두 줄이 되지 않게)
+{
+  const entry = (o) => ({ session: '오전', grade: '1', cls: '1', name: '', kind: '학생', role: '', ...o });
+  const students = [
+    student({ ID: '2026-새친구-0-003', Grade: '새친구', Name: '홍길동' }),
+    student({ ID: '2026-1-1-004', Session: '오전', Grade: '2', Name: '김철수' }),
+  ];
+  const teachers = [teacher({ ID: 'T-2026-001', Session: '오전', Name: '홍선생' })];
+  const plan = planClassImport({
+    entries: [
+      entry({ grade: '1', cls: '2', name: '홍길동' }),
+      entry({ session: '오후', grade: '2', cls: '1', name: '김철수' }),
+      entry({ session: '오후', grade: '1', cls: '1', name: '홍선생', kind: '교사', role: '담임' }),
+    ],
+    students,
+    teachers,
+  });
+  assert.equal(plan.newStudents.length, 0, '같은 이름이 시트에 있으면 새 학생 후보가 아니다');
+  assert.equal(plan.newTeachers.length, 0, '세션을 옮긴 교사도 새 교사 후보가 아니다');
+  assert.equal(plan.updates.length, 0, '이동은 쓰지 않는다');
+  assert.equal(plan.moved.length, 3);
+  assert.ok(plan.moved[0].includes('새친구') && plan.moved[0].includes('2026-새친구-0-003'), '시트의 새친구 행을 함께 보여 준다');
+  assert.deepEqual(plan.unassignedStudents, [], '이동으로 보고한 학생을 반 미배정에 또 넣지 않는다');
+  assert.deepEqual(plan.teachersNotInExcel, [], '이동으로 보고한 교사를 연임 안 함 후보에 또 넣지 않는다');
+}
+
 console.log('verify-prepare-next-year: 모든 검사 통과');
