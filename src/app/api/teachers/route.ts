@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, readHeaderRow, appendRow, SHEET } from '@/lib/sheets';
 import { homeroomFromRow, normalizeHomeroom } from '@/lib/homeroom';
+import { generateTeacherId } from '@/lib/member-id';
+import { kstYear } from '@/lib/sheet-year';
 import type { Session, Teacher } from '@/types';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -48,16 +50,6 @@ export async function homeroomColumnsReady(): Promise<boolean> {
 export const HOMEROOM_HEADER_MISSING =
   '시트에 Class·Role 헤더가 없어 반 배정을 저장할 수 없습니다 (scripts/add-teacher-class-headers.mjs 실행 필요)';
 
-function generateTeacherId(allRows: Record<string, string>[]): string {
-  const year = new Date().getFullYear();
-  const prefix = `T-${year}-`;
-  const existing = allRows
-    .filter((r) => r.ID?.startsWith(prefix))
-    .map((r) => parseInt(r.ID.slice(prefix.length), 10))
-    .filter((n) => !isNaN(n));
-  const nextSeq = existing.length === 0 ? 1 : Math.max(...existing) + 1;
-  return `${prefix}${String(nextSeq).padStart(3, '0')}`;
-}
 
 export async function GET(request: NextRequest) {
   const denied = await requireRole(request, ['admin']);
@@ -126,7 +118,7 @@ export async function POST(request: NextRequest) {
     if (!homeroomReady && homeroom.homeroomClass) {
       return NextResponse.json({ error: HOMEROOM_HEADER_MISSING }, { status: 409 });
     }
-    const id = generateTeacherId(allRows);
+    const id = generateTeacherId(kstYear(new Date()), allRows);
     const teacher: Teacher = {
       id,
       session,

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, appendRow, SHEET } from '@/lib/sheets';
 import { absentSinceOf } from '@/lib/absence';
+import { generateStudentId } from '@/lib/member-id';
+import { kstYear } from '@/lib/sheet-year';
 import type { Session, Student } from '@/types';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -48,17 +50,6 @@ export function studentToRow(student: Student): string[] {
   ];
 }
 
-function generateStudentId(grade: string, cls: string, allRows: Record<string, string>[]): string {
-  const year = new Date().getFullYear();
-  const classForId = cls || '0';
-  const prefix = `${year}-${grade}-${classForId}-`;
-  const existing = allRows
-    .filter((r) => r.ID?.startsWith(prefix))
-    .map((r) => parseInt(r.ID.slice(prefix.length), 10))
-    .filter((n) => !isNaN(n));
-  const nextSeq = existing.length === 0 ? 1 : Math.max(...existing) + 1;
-  return `${prefix}${String(nextSeq).padStart(3, '0')}`;
-}
 
 export async function GET(request: NextRequest) {
   const denied = await requireRole(request, ['admin']);
@@ -134,7 +125,7 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    const id = generateStudentId(grade, body.class ?? '', allRows);
+    const id = generateStudentId(kstYear(new Date()), grade, body.class ?? '', allRows);
     const student: Student = {
       id,
       session,
