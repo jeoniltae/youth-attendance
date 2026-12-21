@@ -1,7 +1,7 @@
 # 구현 계획: 연도별 시트 운영 1단계 — 1/1 자동 전환과 새해 시트 준비
 
 - spec: ./spec.md (`docs/plans/2026-12-20-yearly-sheet/spec.md`, 2026-12-21 승인)
-- 상태: 진행 중
+- 상태: BUILD 완료 (2026-12-21) — VERIFY 대기
 - 사람이 할 일: ./human-tasks.md (2027 시트 준비·배포·전환 확인 체크리스트)
 - 브랜치: `feature/yearly-sheet` (`dev`에서). 배포 ① 12/26(토), 배포 ② 12/28~30
 
@@ -55,14 +55,14 @@
 - [ ] (사람) 로컬 개발 서버에서 `/members?year=2027` 확인
 
 ### 4단계: 스크립트·문서
-- [ ] 작업 8: 현역 스크립트 8개의 시트 고르기(매핑·`--year`)
-- [ ] 작업 9: `docs/yearly-sheet-operation.md` 전면 개정
-- [ ] 작업 10: 환경변수·규칙 문서 갱신
+- [x] 작업 8: 현역 스크립트 8개의 시트 고르기(매핑·`--year`) — 고른 연도를 첫 줄에 출력, update-student-notes는 미리보기·적용 연도가 다르면 거절, 스킬 문서 2개에 `--year` 안내
+- [x] 작업 9: `docs/yearly-sheet-operation.md` 전면 개정 — 6개 절 + 다음 단계, 1월 `GOOGLE_SPREADSHEET_ID` 교체 단계 추가(human-tasks 10에도), migration-progress의 옛 절 참조 1줄 수정
+- [x] 작업 10: 환경변수·규칙 문서 갱신
 
 ### 체크포인트: 완료
-- [ ] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` + 순수 검사 스크립트 통과
-- [ ] spec 성공 기준 중 자동 항목 전부 충족
-- [ ] REVIEW 준비됨 (`regression-check`는 VERIFY에서)
+- [x] `npm run test:e2e` → `npx tsc --noEmit` → `npm run build` → `node scripts/verify-local-only-routes.mjs` + 순수 검사 스크립트 통과 — E2E 180개 + 미리보기 1개 추가(다른 화면의 `?year=` 무시), 순수 검사 8개. 2026-12-21
+- [x] spec 성공 기준 중 자동 항목 전부 충족 — 단 CLI 안의 가드(새해 시트에 데이터 있으면 중단·1월 인자 없이 중단·dry-run은 쓰지 않음)는 코드 경로로만 확인, 실시트 실행은 사람 몫(human-tasks 2~4)
+- [x] REVIEW 준비됨 (`regression-check`는 VERIFY에서)
 
 ## 작업 상세
 
