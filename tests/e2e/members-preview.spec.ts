@@ -130,6 +130,20 @@ test.describe("관리자 인증 뒤", () => {
   });
 });
 
+test("다른 화면은 ?year=를 붙여도 올해 명단을 보여 준다", async ({ page }) => {
+  await mockGateApis(page);
+  const rosterUrls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/roster")) rosterUrls.push(request.url());
+  });
+  await page.addInitScript(() => sessionStorage.setItem("session_token", "e2e"));
+  await page.goto("/?year=2027");
+  await expect(page.getByRole("button", { name: FIRST_STUDENT })).toBeVisible();
+  await expect(page.getByText(/미리보기/)).toHaveCount(0);
+  expect(rosterUrls.length).toBeGreaterThan(0);
+  expect(rosterUrls.every((url) => !url.includes("year="))).toBe(true);
+});
+
 test.describe("관리자 인증 전", () => {
   test("주소창으로 들어오면 게이트만 보이고 명단을 요청하지 않는다", async ({ page }) => {
     const requests = await mockMembers(page);
