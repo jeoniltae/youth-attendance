@@ -1,4 +1,4 @@
-import { apiFetch } from "@/api/http";
+import { apiFetch, throwIfPreviewYearMissing } from "@/api/http";
 import type { Session, Teacher } from "@/types";
 
 export type TeacherPayload = Omit<Teacher, "id">;
@@ -9,8 +9,12 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
   return typeof data?.error === "string" ? data.error : fallback;
 }
 
-export async function getTeachers(session: Session): Promise<{ teachers: Teacher[] }> {
-  const res = await apiFetch(`/api/teachers?session=${encodeURIComponent(session)}`);
+// year: /members?year= 미리보기(읽기 전용) — 없으면 올해
+export async function getTeachers(session: Session, year?: number): Promise<{ teachers: Teacher[] }> {
+  const res = await apiFetch(
+    `/api/teachers?session=${encodeURIComponent(session)}${year === undefined ? "" : `&year=${year}`}`,
+  );
+  throwIfPreviewYearMissing(res, year);
   if (!res.ok) throw new Error("교사 명단을 불러오지 못했습니다");
   return res.json();
 }

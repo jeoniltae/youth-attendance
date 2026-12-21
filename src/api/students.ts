@@ -1,4 +1,4 @@
-import { apiFetch } from "@/api/http";
+import { apiFetch, throwIfPreviewYearMissing } from "@/api/http";
 import type { Session, Student } from "@/types";
 
 export type StudentPayload = Omit<Student, "id">;
@@ -22,8 +22,12 @@ export class SameNameError extends Error {
   }
 }
 
-export async function getStudents(session: Session): Promise<{ students: Student[] }> {
-  const res = await apiFetch(`/api/students?session=${encodeURIComponent(session)}`);
+// year: /members?year= 미리보기(읽기 전용) — 없으면 올해
+export async function getStudents(session: Session, year?: number): Promise<{ students: Student[] }> {
+  const res = await apiFetch(
+    `/api/students?session=${encodeURIComponent(session)}${year === undefined ? "" : `&year=${year}`}`,
+  );
+  throwIfPreviewYearMissing(res, year);
   if (!res.ok) throw new Error("학생 명단을 불러오지 못했습니다");
   return res.json();
 }
