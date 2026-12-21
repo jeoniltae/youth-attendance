@@ -8,6 +8,7 @@
 // - JSON이 깨졌으면 오류를 알리고 GOOGLE_SPREADSHEET_ID로 계속한다 — 환경변수 오타가 주일 출석 중단이 되지 않게
 // - 쓰기 시트는 한국 시간 올해. 매핑에 올해가 없으면 올해보다 앞선 가장 최근 연도로 계속한다(경고)
 // - 올해가 아닌 연도는 읽기만 한다. 매핑에 없는 연도를 읽으려 하면 SheetYearNotFoundError
+// - 매핑이 없거나 깨졌으면 어느 연도를 읽든 GOOGLE_SPREADSHEET_ID 한 시트 — 지금 동작 그대로(1/1~1/2 메인의 12/27 조회 등)
 
 export type SheetMap = Record<number, string>;
 
@@ -31,6 +32,8 @@ export interface ParsedSheetMap {
   map: SheetMap;
   /** JSON이 깨져 fallback으로 바꿨을 때의 이유. 정상이면 null */
   error: string | null;
+  /** GOOGLE_SPREADSHEET_IDS가 올바르게 설정되어 연도별로 시트를 고르는지 — false면 한 시트로 운영 */
+  configured: boolean;
 }
 
 function fallbackMap(fallbackId: string | undefined, now: Date): SheetMap {
@@ -42,16 +45,16 @@ export function parseSheetMap(
   fallbackId: string | undefined,
   now: Date,
 ): ParsedSheetMap {
-  if (!json || !json.trim()) return { map: fallbackMap(fallbackId, now), error: null };
+  if (!json || !json.trim()) return { map: fallbackMap(fallbackId, now), error: null, configured: false };
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
   } catch {
-    return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS가 올바른 JSON이 아닙니다' };
+    return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS가 올바른 JSON이 아닙니다', configured: false };
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS는 {"연도":"시트 ID"} 형태여야 합니다' };
+    return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS는 {"연도":"시트 ID"} 형태여야 합니다', configured: false };
   }
 
   const map: SheetMap = {};
@@ -60,14 +63,15 @@ export function parseSheetMap(
       return {
         map: fallbackMap(fallbackId, now),
         error: `GOOGLE_SPREADSHEET_IDS의 "${key}" 항목이 올바르지 않습니다(연도 4자리 → 시트 ID 문자열)`,
+        configured: false,
       };
     }
     map[Number(key)] = value.trim();
   }
   if (Object.keys(map).length === 0) {
-    return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS가 비어 있습니다' };
+    return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS가 비어 있습니다', configured: false };
   }
-  return { map, error: null };
+  return { map, error: null, configured: true };
 }
 
 // 쓰기 시트의 연도 — 올해, 없으면 올해보다 앞선 가장 최근 연도. 둘 다 없으면 올해(곧 SheetYearNotFoundError)
@@ -100,6 +104,17 @@ export function sheetIdForWrite(map: SheetMap, now: Date): string {
 export function sheetIdForRead(map: SheetMap, year: number | undefined, now: Date): string {
   if (year === undefined || year === kstYear(now)) return sheetIdForWrite(map, now);
   return idOf(map, year);
+}
+
+// 앱이 읽을 시트 — 매핑이 설정돼 있으면 sheetIdForRead, 없거나 깨졌으면 연도와 상관없이 쓰기 시트(한 시트 운영)
+export function readSheetId(parsed: ParsedSheetMap, year: number | undefined, now: Date): string {
+  return parsed.configured ? sheetIdForRead(parsed.map, year, now) : sheetIdForWrite(parsed.map, now);
+}
+
+// 이 연도의 시트가 따로 설정돼 있는지 — /members?year= 미리보기용. 올해는 언제나 있고, 다른 해는 매핑에 있을 때만.
+// readSheetId와 달리 매핑이 없을 때 한 시트로 대신하지 않는다(올해 명단을 내년으로 보여 주지 않게)
+export function hasSheetForYear(parsed: ParsedSheetMap, year: number, now: Date): boolean {
+  return year === kstYear(now) || (parsed.configured && Boolean(parsed.map[year]));
 }
 
 // 'YYYY-MM-DD' → 연도

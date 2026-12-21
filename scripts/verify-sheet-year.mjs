@@ -8,7 +8,9 @@ import {
   isWritableDate,
   kstYear,
   parseSheetMap,
+  hasSheetForYear,
   parseYearParam,
+  readSheetId,
   sheetForScript,
   sheetIdForRead,
   sheetIdForWrite,
@@ -31,10 +33,10 @@ assert.equal(kstYear(JAN1_0000_KST), 2027, '1/1 00:00 KST는 2027 (UTC로는 아
 assert.equal(kstYear(at('2027-01-01T08:59:00Z')), 2027);
 
 // ── 매핑 파싱 ──
-assert.deepEqual(parseSheetMap(undefined, 'old', DEC31_2359_KST), { map: { 2026: 'old' }, error: null }, '매핑 없음 → 기존 ID가 올해');
+assert.deepEqual(parseSheetMap(undefined, 'old', DEC31_2359_KST), { map: { 2026: 'old' }, error: null, configured: false }, '매핑 없음 → 기존 ID가 올해');
 assert.deepEqual(parseSheetMap('', 'old', JAN1_0000_KST).map, { 2027: 'old' }, '매핑 없으면 해가 바뀌어도 같은 시트(지금 동작)');
 assert.deepEqual(parseSheetMap(undefined, undefined, DEC31_2359_KST).map, {});
-assert.deepEqual(parseSheetMap(BOTH, 'old', DEC31_2359_KST), { map: MAP, error: null });
+assert.deepEqual(parseSheetMap(BOTH, 'old', DEC31_2359_KST), { map: MAP, error: null, configured: true });
 for (const broken of ['{2026:"x"}', '[]', '"x"', '{"26":"x"}', '{"2026":""}', '{"2026":1}', '{}']) {
   const parsed = parseSheetMap(broken, 'old', DEC31_2359_KST);
   assert.deepEqual(parsed.map, { 2026: 'old' }, `깨진 매핑 ${broken} → 기존 ID로 계속`);
@@ -91,6 +93,31 @@ assert.deepEqual(sheetForScript(ENV, ['--year', '2026'], JAN1_0000_KST).spreadsh
 assert.equal(sheetForScript({ GOOGLE_SPREADSHEET_IDS: '{"2026":"a"}' }, [], JAN1_0000_KST).warnings.length, 1);
 assert.equal(sheetForScript({ GOOGLE_SPREADSHEET_ID: 'old', GOOGLE_SPREADSHEET_IDS: 'oops' }, [], DEC31_2359_KST).spreadsheetId, 'old');
 assert.throws(() => sheetForScript(ENV, ['--year', '2030'], DEC31_2359_KST), SheetYearNotFoundError);
+
+// ── 앱의 읽기 시트: 매핑이 없으면 날짜 연도와 상관없이 한 시트(1/1~1/2 메인이 12/27을 읽어도 지금처럼)
+{
+  const legacy = parseSheetMap(undefined, 'old', JAN1_0000_KST);
+  assert.equal(readSheetId(legacy, 2026, JAN1_0000_KST), 'old', '매핑 없음 + 지난해 날짜 → 기존 시트');
+  assert.equal(readSheetId(legacy, 2030, JAN1_0000_KST), 'old');
+  const broken = parseSheetMap('oops', 'old', JAN1_0000_KST);
+  assert.equal(readSheetId(broken, 2026, JAN1_0000_KST), 'old', '깨진 매핑도 한 시트');
+  const both = parseSheetMap(BOTH, 'old', JAN1_0000_KST);
+  assert.equal(readSheetId(both, 2026, JAN1_0000_KST), 'sheet-2026', '1/1에 12/27 조회 → 2026 시트');
+  assert.equal(readSheetId(both, undefined, JAN1_0000_KST), 'sheet-2027');
+  assert.equal(readSheetId(parseSheetMap(BOTH, 'old', DEC31_2359_KST), 2027, DEC31_2359_KST), 'sheet-2027', '미리보기는 내년 시트');
+  assert.throws(() => readSheetId(both, 2025, JAN1_0000_KST), SheetYearNotFoundError, '매핑이 있으면 없는 연도는 오류');
+}
+
+// ── 미리보기 연도: 매핑이 없으면 올해만, 매핑이 있으면 매핑에 있는 해
+{
+  const legacy = parseSheetMap(undefined, 'old', DEC31_2359_KST);
+  assert.equal(hasSheetForYear(legacy, 2026, DEC31_2359_KST), true);
+  assert.equal(hasSheetForYear(legacy, 2027, DEC31_2359_KST), false, '매핑 없이 내년 미리보기 안 됨');
+  const both = parseSheetMap(BOTH, 'old', DEC31_2359_KST);
+  assert.equal(hasSheetForYear(both, 2027, DEC31_2359_KST), true);
+  assert.equal(hasSheetForYear(both, 2030, DEC31_2359_KST), false);
+  assert.equal(hasSheetForYear(parseSheetMap('oops', 'old', DEC31_2359_KST), 2027, DEC31_2359_KST), false, '깨진 매핑');
+}
 
 // ── ID 생성: 1/1 00:30 KST(UTC로는 12/31)에 새해 연도로 만든다
 const JAN1_0030_KST = at('2026-12-31T15:30:00Z');

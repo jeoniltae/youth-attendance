@@ -4,7 +4,14 @@
 // 지난해 시트에 쓰는 코드는 만들 수 없다. 읽기 함수만 선택 인자 { year }로 다른 해 시트를 읽는다.
 
 import { google } from 'googleapis';
-import { fallbackWarning, parseSheetMap, sheetIdForRead, sheetIdForWrite, type SheetMap } from '@/lib/sheet-year';
+import {
+  fallbackWarning,
+  hasSheetForYear,
+  parseSheetMap,
+  readSheetId,
+  sheetIdForWrite,
+  type ParsedSheetMap,
+} from '@/lib/sheet-year';
 
 function getAuth() {
   return new google.auth.GoogleAuth({
@@ -30,32 +37,34 @@ function logOnce(message: string, level: 'error' | 'warn') {
 }
 
 // 매핑은 요청마다 환경변수에서 읽는다 — 1/1 자정을 넘긴 서버도 다음 요청부터 새 시트를 고른다
-function sheetMap(now: Date): SheetMap {
-  const { map, error } = parseSheetMap(
-    process.env.GOOGLE_SPREADSHEET_IDS,
-    process.env.GOOGLE_SPREADSHEET_ID,
-    now,
-  );
-  if (error) logOnce(`${error} — GOOGLE_SPREADSHEET_ID로 계속합니다`, 'error');
-  return map;
+function sheetMap(now: Date): ParsedSheetMap {
+  const parsed = parseSheetMap(process.env.GOOGLE_SPREADSHEET_IDS, process.env.GOOGLE_SPREADSHEET_ID, now);
+  if (parsed.error) logOnce(`${parsed.error} — GOOGLE_SPREADSHEET_ID로 계속합니다`, 'error');
+  return parsed;
 }
 
 function writeSpreadsheetId(): string {
   const now = new Date();
-  const map = sheetMap(now);
+  const { map } = sheetMap(now);
   const warning = fallbackWarning(map, now);
   if (warning) logOnce(warning, 'warn');
   return sheetIdForWrite(map, now);
 }
 
 export interface ReadOptions {
-  /** 읽을 연도. 생략하거나 올해면 쓰기 시트와 같은 곳 */
+  /** 읽을 연도. 생략하거나 올해면 쓰기 시트와 같은 곳. 매핑이 없으면 연도와 상관없이 한 시트 */
   year?: number;
 }
 
 function readSpreadsheetId(options?: ReadOptions): string {
   const now = new Date();
-  return options?.year === undefined ? writeSpreadsheetId() : sheetIdForRead(sheetMap(now), options.year, now);
+  return options?.year === undefined ? writeSpreadsheetId() : readSheetId(sheetMap(now), options.year, now);
+}
+
+/** 그 연도의 시트가 설정돼 있는지 — 매핑이 없으면 올해만 (`?year=` 미리보기 404 판단) */
+export function sheetYearAvailable(year: number): boolean {
+  const now = new Date();
+  return hasSheetForYear(sheetMap(now), year, now);
 }
 
 export const SHEET = {

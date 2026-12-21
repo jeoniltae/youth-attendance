@@ -9,6 +9,7 @@ import { AWARD_COUNT, periodFromKey } from '@/lib/notes-period';
 import { isNoteTarget } from '@/lib/notes-token';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
+import { SheetYearNotFoundError, yearOfDate } from '@/lib/sheet-year';
 
 export async function GET(request: NextRequest) {
   const denied = await requireRole(request, ['admin']);
@@ -20,7 +21,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [students, notes] = await readSheets([SHEET.STUDENTS, SHEET.SERMON_NOTES]);
+    // 기수가 속한 연도 시트 — 1월에 지난해 3기 시상 명단을 볼 때 지난해 시트를 읽는다
+    const [students, notes] = await readSheets([SHEET.STUDENTS, SHEET.SERMON_NOTES], { year: yearOfDate(period.from) });
 
     // 날짜 Set으로 세어 같은 날 중복 행이 있어도 1회만 인정한다
     const datesById = new Map<string, Set<string>>();
@@ -57,6 +59,9 @@ export async function GET(request: NextRequest) {
         ),
     });
   } catch (error) {
+    if (error instanceof SheetYearNotFoundError) {
+      return NextResponse.json({ error: `${error.year}년 시트가 없습니다` }, { status: 404 });
+    }
     logApiError('[api/notes/summary][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
