@@ -1,7 +1,7 @@
 # 구현 계획: 연도별 시트 운영 1단계 — 1/1 자동 전환과 새해 시트 준비
 
 - spec: ./spec.md (`docs/plans/2026-12-20-yearly-sheet/spec.md`, 2026-12-21 승인)
-- 상태: BUILD 완료 (2026-12-21) — VERIFY 대기
+- 상태: VERIFY 완료 (2026-12-21, [verify.md](./verify.md)) — REVIEW 대기
 - 사람이 할 일: ./human-tasks.md (2027 시트 준비·배포·전환 확인 체크리스트)
 - 브랜치: `feature/yearly-sheet` (`dev`에서). 배포 ① 12/26(토), 배포 ② 12/28~30
 
