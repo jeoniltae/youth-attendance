@@ -316,7 +316,7 @@ function MembersContent() {
               <span className="rounded-full bg-gold/15 px-3 py-1 font-semibold text-gold">
                 {previewYear ?? "?"} · 미리보기(읽기 전용)
               </span>
-              <Link href="/members" className="text-ink/55 underline underline-offset-2 hover:text-ink">
+              <Link href="/members" className="inline-flex min-h-11 items-center px-1 text-ink/55 underline underline-offset-2 hover:text-ink">
                 올해 명단으로
               </Link>
             </p>
