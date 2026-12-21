@@ -382,7 +382,7 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [x] 5단계 REVIEW(2026-12-18): code-review 발견 없음, 보안 직접 점검 통과, UI 1건 수정(휴대폰 선택 막대 그림자 색을 기존 화면과 맞춤) — E2E 167개·tsc·build·verify-local-only-routes 재통과. 상세는 plan.md "리뷰 결과 — 5단계"
   - [x] SHIP 판정(`2439b3b` GO): 배포 델타 dev 32커밋(main 쪽은 머지 커밋뿐), tsc·build 통과, E2E 167개·verify-local-only-routes 통과, 클라이언트 번들 34개에 비밀값(이름·값) 0건, 운영 의존성 취약점 31건은 모두 기존(package 변경 없음)
   - [ ] 배포 전후(사람): 운영 시트 P1에 `장결지정일` 입력, 예배 시간을 피해 배포하고 한 명을 지정·해제해 보기, 전체 인원과 출석률이 달라지는 이유를 교사들에게 미리 알리기
-  - [ ] 새해(사람): 장결자를 `docs/yearly-sheet-operation.md`의 "장결자 옮기기" 순서로 옮기기
+  - [ ] 새해(사람): 장결자 이월 — `prepare-next-year`가 한다(`docs/yearly-sheet-operation.md` 4절 "이월 규칙", 2026-12-21 연도별 시트 기능)
   - 결정 근거는 `docs/context-notes.md`의 "장기결석자(장결자) 관리" 섹션 참조
 - [x] 성탄절 출석체크 — 2026-12-15 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-15-christmas-attendance/`)
   - [x] `date.ts` 예배일 함수(`mostRecentServiceDate`·`serviceDatesThisYear`) — 일요일 + 매년 12/25. 2026~2040년 매일 검사
