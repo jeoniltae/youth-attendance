@@ -42,6 +42,18 @@ for (const broken of ['{2026:"x"}', '[]', '"x"', '{"26":"x"}', '{"2026":""}', '{
   assert.deepEqual(parsed.map, { 2026: 'old' }, `깨진 매핑 ${broken} → 기존 ID로 계속`);
   assert.ok(parsed.error, `깨진 매핑 ${broken} → 오류 표시`);
 }
+// 매핑에 올해·지난해가 하나도 없으면(12월에 내년만 넣는 실수) 올해 자리를 기존 ID로 — 주일 출석이 멈추지 않게
+{
+  const onlyNext = parseSheetMap(JSON.stringify({ 2027: "sheet-2027" }), "old", DEC31_2359_KST);
+  assert.deepEqual(onlyNext.map, { 2026: "old", 2027: "sheet-2027" }, "내년만 있으면 올해는 기존 ID");
+  assert.ok(onlyNext.error?.includes("2026년이나 그 이전 시트가 없습니다"), "오류 표시");
+  assert.equal(onlyNext.configured, true, "내년 미리보기는 매핑대로");
+  assert.equal(sheetIdForWrite(onlyNext.map, DEC31_2359_KST), "old", "올해 쓰기는 기존 ID");
+  assert.equal(readSheetId(onlyNext, 2027, DEC31_2359_KST), "sheet-2027");
+  assert.deepEqual(parseSheetMap(JSON.stringify({ 2027: "sheet-2027" }), undefined, DEC31_2359_KST).map, { 2027: "sheet-2027" }, "기존 ID도 없으면 그대로");
+  assert.equal(parseSheetMap(JSON.stringify({ 2025: "a" }), "old", DEC31_2359_KST).error, null, "지난해가 있으면 그 시트로(경고는 fallbackWarning)");
+  assert.deepEqual(sheetForScript({ GOOGLE_SPREADSHEET_ID: "old", GOOGLE_SPREADSHEET_IDS: JSON.stringify({ 2027: "sheet-2027" }) }, [], DEC31_2359_KST).spreadsheetId, "old", "스크립트도 같음");
+}
 
 // ── 쓰기 시트: 1/1 00:00 KST에 바뀐다 ──
 assert.equal(sheetIdForWrite(MAP, DEC31_2359_KST), 'sheet-2026');

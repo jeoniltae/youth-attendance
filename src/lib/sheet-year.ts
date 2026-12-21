@@ -30,7 +30,7 @@ export function kstYear(now: Date): number {
 
 export interface ParsedSheetMap {
   map: SheetMap;
-  /** JSON이 깨져 fallback으로 바꿨을 때의 이유. 정상이면 null */
+  /** GOOGLE_SPREADSHEET_ID로 대신한 이유(깨진 JSON, 올해·지난해 시트 없음). 정상이면 null */
   error: string | null;
   /** GOOGLE_SPREADSHEET_IDS가 올바르게 설정되어 연도별로 시트를 고르는지 — false면 한 시트로 운영 */
   configured: boolean;
@@ -71,10 +71,17 @@ export function parseSheetMap(
   if (Object.keys(map).length === 0) {
     return { map: fallbackMap(fallbackId, now), error: 'GOOGLE_SPREADSHEET_IDS가 비어 있습니다', configured: false };
   }
+  // 올해·지난해 시트가 하나도 없으면(예: 12월에 내년 시트만 넣음) 올해 자리를 GOOGLE_SPREADSHEET_ID로 채운다 —
+  // 매핑 실수로 주일 출석이 멈추지 않게. 내년 미리보기는 매핑대로 그대로 읽는다
+  const current = kstYear(now);
+  if (fallbackId && !Object.keys(map).some((y) => Number(y) <= current)) {
+    map[current] = fallbackId;
+    return { map, error: `GOOGLE_SPREADSHEET_IDS에 ${current}년이나 그 이전 시트가 없습니다`, configured: true };
+  }
   return { map, error: null, configured: true };
 }
 
-// 쓰기 시트의 연도 — 올해, 없으면 올해보다 앞선 가장 최근 연도. 둘 다 없으면 올해(곧 SheetYearNotFoundError)
+// 쓰기 시트의 연도 — 올해, 없으면 올해보다 앞선 가장 최근 연도. 둘 다 없으면 올해(parseSheetMap이 GOOGLE_SPREADSHEET_ID로 채운다. 그것도 없으면 SheetYearNotFoundError)
 // 올해보다 뒤의 연도(12월에 미리 넣은 내년)로는 절대 넘어가지 않는다 — 올해 기록이 내년 시트에 섞이지 않게
 export function writableYear(map: SheetMap, now: Date): number {
   const current = kstYear(now);
