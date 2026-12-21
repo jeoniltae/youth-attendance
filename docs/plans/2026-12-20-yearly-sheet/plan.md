@@ -2,6 +2,7 @@
 
 - spec: ./spec.md (`docs/plans/2026-12-20-yearly-sheet/spec.md`, 2026-12-21 승인)
 - 상태: 진행 중
+- 사람이 할 일: ./human-tasks.md (2027 시트 준비·배포·전환 확인 체크리스트)
 - 브랜치: `feature/yearly-sheet` (`dev`에서). 배포 ① 12/26(토), 배포 ② 12/28~30
 
 ## Context
@@ -36,12 +37,12 @@
 - [x] 매핑 없는 상태에서 기존 E2E 전부 통과(= 배포 ① 무변화의 근거) — 172개 중 171 통과, `guide.spec.ts` 캡처 스켈레톤 1건은 단독 3회 반복 통과(타이밍 불안정, 이번 변경과 무관). 2026-12-21
 
 ### 2단계: 새해 시트 준비 (사람이 로컬에서 먼저 쓸 수 있게 앞당김)
-- [ ] 작업 4: 공용 스키마와 `prepare-next-year` 순수 로직
-- [ ] 작업 5: `prepare-next-year.mjs` CLI(준비·`--fill-ids`·`--check`)
-- [ ] 작업 5b: `--import-classes` — 표준 반 편성 엑셀을 2027 시트에 반영 (12/21 추가)
+- [x] 작업 4: 공용 스키마와 `prepare-next-year` 순수 로직
+- [x] 작업 5: `prepare-next-year.mjs` CLI(준비·`--fill-ids`·`--check`)
+- [x] 작업 5b: `--import-classes` — 표준 반 편성 엑셀을 2027 시트에 반영 (12/21 추가) — 표준 형식에 선택 열 `팀` 추가(총무팀·예배지원팀 등 학년 없는 교사용, 비면 학년으로 정함)
 
 ### 체크포인트: 새해 시트 준비
-- [ ] `node scripts/verify-prepare-next-year.mjs` 통과
+- [x] `node scripts/verify-prepare-next-year.mjs` 통과
 - [ ] (사람+Claude) 반 편성 엑셀(오전·오후, 형식 다름)을 받으면 저장소 밖에서 표준 형식 엑셀로 변환 — 아래 "반 편성 엑셀 변환" 참고
 - [ ] (사람) 빈 2027 시트로 dry-run → `--apply` → `--import-classes`(dry-run → `--apply`) → `--fill-ids` → `--check` 실행 가능 — 사용자 확인 후 다음으로
 
@@ -103,7 +104,7 @@
 **규모:** S
 
 #### 작업 4: 공용 스키마와 `prepare-next-year` 순수 로직
-**설명:** `scripts/sheet-schema.mjs`(Students 16·Teachers 11·Attendance·SermonNotes 헤더)를 만들고 `verify-sheets.mjs`가 쓰게 한다. `prepare-next-year-lib.mjs`에 `promoteStudents`(1→2, 2→3, 3학년 제외, 새친구 유지, 반·출석률 비움, ID·장결지정일 유지), `resetTeachers`(`Class`·`Role` 비움), `fillIds`(빈 ID만, 반 빈 학생 건너뜀, 중복 의심 경고), `checkSheet`(헤더, 반별 요약, 장결자 반 없음=정상/반 미배정=경고, ID 빈 행=실패·중복, 장결지정일 형식·새해 날짜, 올해 시트에만 있는 학생)를 둔다.
+**설명:** `scripts/sheet-schema.mjs`(Students 16·Teachers 11·Attendance·SermonNotes 헤더)를 만들고 `verify-sheets.mjs`가 쓰게 한다. `prepare-next-year-lib.mjs`에 `promoteStudents`(1→2, 2→3, 3학년 제외, 새친구 유지, 반·담임 이름(`Teacher`)·출석률 비움(12/21 사용자 결정), ID·장결지정일 유지), `resetTeachers`(`Class`·`Role` 비움), `fillIds`(빈 ID만, 반 빈 학생 건너뜀, 중복 의심 경고), `checkSheet`(헤더, 반별 요약, 장결자 반 없음=정상/반 미배정=경고, ID 빈 행=실패·중복, 장결지정일 형식·새해 날짜, 올해 시트에만 있는 학생)를 둔다.
 **완료 기준:**
 - [ ] 더미 명단(홍길동 등)으로 진급·제외·유지 규칙이 기대값과 같다
 - [ ] `fillIds`가 기존 ID를 바꾸지 않고 `member-id.ts`와 같은 ID를 만든다
