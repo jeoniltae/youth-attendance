@@ -38,17 +38,22 @@ function normalizeGrade(value) {
 }
 
 /**
- * 명령줄 인자 해석. 성공하면 { session, split, grades }, 실패하면 { error }.
+ * 명령줄 인자 해석. 성공하면 { session, split, grades, byGrade }, 실패하면 { error }.
  * session: null이면 오전·오후 둘 다. grades: 빈 배열이면 전체(순서는 1→2→3→새친구로 맞춘다).
+ * byGrade: 파일 안 시트를 학년별(1학년·2학년·3학년·새친구)로 나눈다. 파일마다 세션이 하나여야 해서
+ * --split 또는 --session과 함께 쓴다.
  */
 export function parseArgs(argv) {
   let session = null;
   let split = false;
   let grades = [];
+  let byGrade = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--split') {
       split = true;
+    } else if (arg === '--by-grade') {
+      byGrade = true;
     } else if (arg === '--session') {
       const v = norm(argv[++i]).replace(/반$/, '');
       if (!SESSIONS.includes(v)) return { error: '--session은 오전 또는 오후입니다' };
@@ -64,8 +69,9 @@ export function parseArgs(argv) {
     }
   }
   if (split && session) return { error: '--split은 오전·오후를 모두 뽑을 때만 씁니다 (--session과 함께 쓸 수 없음)' };
+  if (byGrade && !split && !session) return { error: '--by-grade는 --split 또는 --session과 함께 씁니다 (파일마다 세션 하나)' };
   grades = GRADES.filter((g) => grades.includes(g));
-  return { session, split, grades };
+  return { session, split, grades, byGrade };
 }
 
 // ── 집계 (/api/stats/rates와 같은 함수) ──
@@ -196,11 +202,12 @@ export function planPaths(dir, files, exists) {
   return { paths };
 }
 
-/** 교적부[_세션][_학년]_YYYY-MM-DD.xlsx */
-export function fileNameFor({ session, grades, today }) {
+/** 교적부[_세션][_학년][_학년별]_YYYY-MM-DD.xlsx */
+export function fileNameFor({ session, grades, today, byGrade = false }) {
   const parts = ['교적부'];
   if (session) parts.push(session);
   if (grades.length) parts.push(gradeLabel(grades));
+  if (byGrade) parts.push('학년별');
   parts.push(today);
   return `${parts.join('_')}.xlsx`;
 }
@@ -211,8 +218,10 @@ export function fileNameFor({ session, grades, today }) {
  * - 범위 전체가 0명이면 실패
  * - 한 파일 방식: 0명인 세션도 머리글만 있는 시트로 둔다
  * - 따로 방식(split): 0명인 세션은 파일을 만들지 않는다
+ * - 학년별(byGrade): 파일마다 세션 하나, 시트는 학년마다(0명 학년도 머리글만 두고, 번호는 시트마다 1부터).
+ *   학년 범위를 고르지 않았는데 학년 값이 1·2·3·새친구가 아닌 학생이 있으면 '기타' 시트에 넣는다(빠지지 않게)
  */
-export function buildExport({ students, attendance, today, session, grades, split }) {
+export function buildExport({ students, attendance, today, session, grades, split, byGrade = false }) {
   const stats = computeStats(attendance, today);
   const sessions = session ? [session] : SESSIONS;
 
@@ -220,9 +229,22 @@ export function buildExport({ students, attendance, today, session, grades, spli
     const picked = students.filter(
       (r) => r.Session === s && (grades.length === 0 || grades.includes(r.Grade)),
     );
-    const rows = sortStudents(picked).map((r, i) => toExportRow(r, stats, i + 1));
-    return { session: s, rows };
+    const sorted = sortStudents(picked);
+    const rows = sorted.map((r, i) => toExportRow(r, stats, i + 1));
+    return { session: s, rows, sorted };
   });
+
+  // 학년별 시트 — 정렬된 명단을 학년마다 나눠 번호를 다시 1부터 매긴다
+  const gradeSheets = (sorted) => {
+    const toRows = (list) => list.map((r, i) => toExportRow(r, stats, i + 1));
+    const sheets = (grades.length ? grades : GRADES).map((g) => ({
+      name: g === '새친구' ? '새친구' : `${g}학년`,
+      rows: toRows(sorted.filter((r) => r.Grade === g)),
+    }));
+    const others = sorted.filter((r) => !GRADES.includes(r.Grade));
+    if (others.length) sheets.push({ name: '기타', rows: toRows(others) });
+    return sheets;
+  };
 
   const counts = perSession.map(({ session: s, rows }) => ({ session: s, count: rows.length }));
   if (counts.every((c) => c.count === 0)) return { error: '범위에 맞는 학생이 없습니다' };
@@ -230,14 +252,16 @@ export function buildExport({ students, attendance, today, session, grades, spli
   const files = split
     ? perSession
         .filter(({ rows }) => rows.length > 0)
-        .map(({ session: s, rows }) => ({
-          fileName: fileNameFor({ session: s, grades, today }),
-          sheets: [{ name: s, rows }],
+        .map(({ session: s, rows, sorted }) => ({
+          fileName: fileNameFor({ session: s, grades, today, byGrade }),
+          sheets: byGrade ? gradeSheets(sorted) : [{ name: s, rows }],
         }))
     : [
         {
-          fileName: fileNameFor({ session, grades, today }),
-          sheets: perSession.map(({ session: s, rows }) => ({ name: s, rows })),
+          fileName: fileNameFor({ session, grades, today, byGrade }),
+          sheets: byGrade
+            ? gradeSheets(perSession[0].sorted)
+            : perSession.map(({ session: s, rows }) => ({ name: s, rows })),
         },
       ];
 
