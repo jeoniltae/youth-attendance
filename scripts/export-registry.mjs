@@ -7,6 +7,7 @@
 //   node scripts/export-registry.mjs --session 오후            오후만
 //   node scripts/export-registry.mjs --grade 2 --split         2학년만, 오전·오후 파일 따로
 //   node scripts/export-registry.mjs --session 오후 --grade 1,2
+//   node scripts/export-registry.mjs --split --by-grade         오전·오후 파일 따로, 각 파일 시트는 학년별
 //
 // 출력은 세션별 인원과 파일 이름뿐이다. 학생 정보는 화면에 찍지 않는다.
 // 같은 이름 파일이 하나라도 있으면 아무 파일도 쓰지 않고 멈춘다.

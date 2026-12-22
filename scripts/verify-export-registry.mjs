@@ -147,19 +147,20 @@ check('정렬: 학년 1→2→3→새친구, 반은 숫자 순, 이름 가나다
 
 // ── 인자 ──
 check('인자: 기본은 오전·오후 둘 다, 한 파일, 전체 학년', () => {
-  assert.deepEqual(parseArgs([]), { session: null, split: false, grades: [] });
+  assert.deepEqual(parseArgs([]), { session: null, split: false, grades: [], byGrade: false });
 });
 check('인자: 세션·따로·학년 여럿(표기 섞임, 중복, 순서)', () => {
-  assert.deepEqual(parseArgs(['--session', '오후']), { session: '오후', split: false, grades: [] });
-  assert.deepEqual(parseArgs(['--session', '오후반']), { session: '오후', split: false, grades: [] });
-  assert.deepEqual(parseArgs(['--split', '--grade', '2학년']), { session: null, split: true, grades: ['2'] });
-  assert.deepEqual(parseArgs(['--grade', '새친구,2,1학년,2']), { session: null, split: false, grades: ['1', '2', '새친구'] });
-  assert.deepEqual(parseArgs(['--grade', '1', '--grade', '3']), { session: null, split: false, grades: ['1', '3'] });
+  assert.deepEqual(parseArgs(['--session', '오후']), { session: '오후', split: false, grades: [], byGrade: false });
+  assert.deepEqual(parseArgs(['--session', '오후반']), { session: '오후', split: false, grades: [], byGrade: false });
+  assert.deepEqual(parseArgs(['--split', '--grade', '2학년']), { session: null, split: true, grades: ['2'], byGrade: false });
+  assert.deepEqual(parseArgs(['--grade', '새친구,2,1학년,2']), { session: null, split: false, grades: ['1', '2', '새친구'], byGrade: false });
+  assert.deepEqual(parseArgs(['--grade', '1', '--grade', '3']), { session: null, split: false, grades: ['1', '3'], byGrade: false });
 });
 check('인자: 잘못된 값·조합은 거절', () => {
   for (const argv of [
     ['--grade', '4'], ['--grade', ''], ['--grade'], ['--session', '저녁'], ['--session'],
     ['--split', '--session', '오전'], ['--session', '오전', '--session', '오후'], ['--all'], ['2학년'],
+    ['--by-grade'], ['--by-grade', '--grade', '1'],
   ]) {
     assert.ok(parseArgs(argv).error, argv.join(' '));
   }
@@ -219,6 +220,33 @@ check('범위는 행만 거른다 — 출석률은 범위와 상관없이 같다
   const only = build({ session: '오후', grades: ['2'] }).files[0].sheets[0].rows[0];
   assert.equal(only[col('출석률(1년기준)')], all[col('출석률(1년기준)')]);
   assert.equal(only[col('출석률(1년기준)')], 14);
+});
+
+// ── 학년별 시트 (2026-12-22) ──
+check('인자: --by-grade는 --split 또는 --session과 함께', () => {
+  assert.deepEqual(parseArgs(['--split', '--by-grade']), { session: null, split: true, grades: [], byGrade: true });
+  assert.deepEqual(parseArgs(['--session', '오후', '--by-grade']), { session: '오후', split: false, grades: [], byGrade: true });
+});
+check('학년별 + 따로: 세션별 파일, 시트는 1학년·2학년·3학년·새친구(0명도 머리글만), 번호는 시트마다 1부터', () => {
+  const extra = [...roster, student({ ID: 'D', Session: '오후', Grade: '1', Name: '최영수' })];
+  const r = buildExport({ students: extra, attendance, today: TODAY, session: null, grades: [], split: true, byGrade: true });
+  assert.deepEqual(r.files.map((f) => f.fileName), ['교적부_오전_학년별_2026-12-11.xlsx', '교적부_오후_학년별_2026-12-11.xlsx']);
+  for (const f of r.files) assert.deepEqual(f.sheets.map((s) => s.name), ['1학년', '2학년', '3학년', '새친구']);
+  const pm = r.files[1].sheets;
+  assert.deepEqual(pm.map((s) => s.rows.map((x) => x[col('이름')])), [['이영희', '최영수'], ['김철수'], [], ['박민수']]);
+  assert.deepEqual(pm[0].rows.map((x) => x[0]), [1, 2]);
+  assert.deepEqual(pm[1].rows.map((x) => x[0]), [1]);
+  assert.deepEqual(r.counts, [{ session: '오전', count: 1 }, { session: '오후', count: 4 }]);
+});
+check('학년별: 학년 범위를 고르면 그 학년 시트만, 학년 값이 목록 밖이면 기타 시트(빠지는 학생 없음)', () => {
+  const r = build({ session: '오후', grades: ['1', '2'], byGrade: true });
+  assert.equal(r.files[0].fileName, '교적부_오후_1·2학년_학년별_2026-12-11.xlsx');
+  assert.deepEqual(r.files[0].sheets.map((s) => s.name), ['1학년', '2학년']);
+  const odd = [...roster, student({ ID: 'E', Session: '오후', Grade: '', Name: '학년없음' })];
+  const o = buildExport({ students: odd, attendance, today: TODAY, session: '오후', grades: [], split: false, byGrade: true });
+  assert.deepEqual(o.files[0].sheets.map((s) => s.name), ['1학년', '2학년', '3학년', '새친구', '기타']);
+  assert.deepEqual(o.files[0].sheets[4].rows.map((x) => x[col('이름')]), ['학년없음']);
+  assert.equal(o.files[0].sheets.reduce((n, s) => n + s.rows.length, 0), o.counts[0].count);
 });
 
 // ── 리뷰 수정 (2026-12-11) ──
