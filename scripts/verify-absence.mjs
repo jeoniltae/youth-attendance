@@ -26,6 +26,10 @@ registerHooks({
   },
 });
 
+// sheets.ts가 연도별 시트를 고를 수 있도록 가짜 ID만 둔다(src/lib/sheet-year.ts) — 실제 요청은 아래 메모리 시트가 받는다
+process.env.GOOGLE_SPREADSHEET_ID = 'test-sheet';
+process.env.GOOGLE_SPREADSHEET_IDS = '';
+
 // ── 메모리 시트 — grids[시트][행][열], writes는 쓴 범위와 값 ──
 let grids = {};
 let writes = [];

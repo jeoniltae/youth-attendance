@@ -7,10 +7,16 @@ import { google } from 'googleapis';
 import { makeClassToken } from '../src/lib/notes-token.ts';
 import { checkableSundays, periodOfDate } from '../src/lib/notes-period.ts';
 import { addDays, countSundays, getTodayInSeoul, toInputDateValue } from '../src/lib/date.ts';
+import { sheetForScript, withoutYearArg } from '../src/lib/sheet-year.ts';
 
 process.loadEnvFile(new URL('../.env.local', import.meta.url));
 
-const BASE = process.argv[2] ?? 'http://localhost:3000';
+const BASE = withoutYearArg(process.argv.slice(2))[0] ?? 'http://localhost:3000';
+// 연도별 시트 — GOOGLE_SPREADSHEET_IDS 매핑에서 한국 시간 올해, --year 2026이면 그 해. 매핑이 없으면 GOOGLE_SPREADSHEET_ID
+// (src/lib/sheet-year.ts — 앱이 쓰는 시트와 같은 규칙)
+const sheet = sheetForScript(process.env, process.argv.slice(2), new Date());
+for (const warning of sheet.warnings) console.warn(`⚠️ ${warning}`);
+console.log(`[${sheet.year}년 시트]`);
 // 지금 체크할 수 있는 일요일 중 최근 2개로 검사한다 (지난 기수·유예 밖 날짜는 400이어야 한다)
 const WINDOW = checkableSundays(toInputDateValue(getTodayInSeoul()));
 if (WINDOW.length < 2) throw new Error('체크 가능한 일요일이 2개 이상일 때 실행하세요');
@@ -30,7 +36,7 @@ const sheets = google.sheets({ version: 'v4', auth });
 
 async function sheetRows(tab) {
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID,
+    spreadsheetId: sheet.spreadsheetId,
     range: tab,
   });
   const [header, ...rows] = res.data.values ?? [];
@@ -102,7 +108,7 @@ async function main() {
   // 동시 저장 중복 — 행을 직접 만들어 재현
   const [row] = await noteRows(idA);
   await sheets.spreadsheets.values.append({
-    spreadsheetId: process.env.GOOGLE_SPREADSHEET_ID,
+    spreadsheetId: sheet.spreadsheetId,
     range: 'SermonNotes',
     valueInputOption: 'RAW',
     insertDataOption: 'INSERT_ROWS',

@@ -1,9 +1,10 @@
 "use client";
 // 교적 관리 메인 페이지 — 관리자 전용, 학생/교사 정보 추가·수정·삭제
+// ?year=2027처럼 올해가 아닌 연도를 주면 그 해 시트의 명단을 읽기 전용으로 미리 본다(새해 반 편성 확인용)
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, BookOpen, PieChart, Plus, UserPlus, UserX, Users } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { FilterChips, type FilterState } from "@/components/attendance/FilterChips";
@@ -23,6 +24,8 @@ import { mostRecentServiceDate, toInputDateValue } from "@/lib/date";
 import { useStudents } from "@/hooks/useStudents";
 import { useTeachers } from "@/hooks/useTeachers";
 import { useAuthGate } from "@/hooks/useAuthGate";
+import { PreviewYearError } from "@/api/http";
+import { kstYear, parseYearParam } from "@/lib/sheet-year";
 import type { Session, Student, Teacher } from "@/types";
 
 function applyFilter(groups: TopGroup[], filter: FilterState): TopGroup[] {
@@ -67,8 +70,20 @@ function RosterCard({
   name: string;
   secondary?: string;
   variant: "default" | "teacher" | "newFamily";
-  onClick: () => void;
+  /** 없으면 누를 수 없는 카드(미리보기) */
+  onClick?: () => void;
 }) {
+  if (!onClick) {
+    // 누를 수 없으니 hover 효과는 빼고 테두리·글자색만 쓴다
+    return (
+      <div
+        className={`ticket-notch flex min-h-11 flex-col items-start justify-center gap-0 rounded-lg border-[1.5px] bg-paper px-4 py-2 text-left ${CARD_STYLE[variant].split(" hover:")[0]}`}
+      >
+        <span className="text-sm font-medium">{name}</span>
+        {secondary && <span className="text-[0.7rem] text-ink/35">{secondary}</span>}
+      </div>
+    );
+  }
   return (
     <button
       type="button"
@@ -86,7 +101,8 @@ function RosterSection({
   onSelect,
 }: {
   group: TopGroup;
-  onSelect: (id: string) => void;
+  /** 없으면 카드를 누를 수 없다(미리보기) */
+  onSelect?: (id: string) => void;
 }) {
   const cardVariant = CARD_VARIANT[group.variant];
 
@@ -124,7 +140,7 @@ function RosterSection({
                     name={m.name}
                     secondary={m.secondary}
                     variant={cardVariant}
-                    onClick={() => onSelect(m.id)}
+                    onClick={onSelect && (() => onSelect(m.id))}
                   />
                 ))}
               </div>
@@ -141,7 +157,7 @@ function RosterSection({
               name={m.name}
               secondary={m.secondary}
               variant={cardVariant}
-              onClick={() => onSelect(m.id)}
+              onClick={onSelect && (() => onSelect(m.id))}
             />
           ))}
         </div>
@@ -161,7 +177,23 @@ interface TeacherModalState {
   teacher: Teacher | null;
 }
 
+// useSearchParams를 쓰는 화면은 Suspense 안에 있어야 운영 빌드가 된다(Next 16). 게이트 확인 전에도 null을 그리므로 보이는 차이는 없다
 export default function MembersPage() {
+  return (
+    <Suspense fallback={null}>
+      <MembersContent />
+    </Suspense>
+  );
+}
+
+function MembersContent() {
+  // ?year= — 올해가 아니면 읽기 전용 미리보기. 숫자가 아니면 아무것도 읽지 않고 안내만
+  const yearParam = parseYearParam(useSearchParams().get("year"));
+  const invalidYear = yearParam === "invalid";
+  const previewYear =
+    typeof yearParam === "number" && yearParam !== kstYear(new Date()) ? yearParam : undefined;
+  const isPreview = invalidYear || previewYear !== undefined;
+
   const [session, setSession] = useState<Session>("오전");
   // Header의 DATE 표시용 — 이 페이지의 출석 수정은 학생/교사 폼 내 날짜 드롭다운이 별도로 담당
   const [headerDate] = useState(() => toInputDateValue(mostRecentServiceDate()));
@@ -187,8 +219,10 @@ export default function MembersPage() {
   const router = useRouter();
   const { isAuthenticated, checked, login } = useAuthGate("admin");
   // 비인증 상태에서는 API 자체를 호출하지 않음 (모달과 별개의 데이터 게이트)
-  const studentsHook = useStudents(session, isAuthenticated);
-  const teachersHook = useTeachers(session, isAuthenticated);
+  const studentsHook = useStudents(session, isAuthenticated && !invalidYear, previewYear);
+  const teachersHook = useTeachers(session, isAuthenticated && !invalidYear, previewYear);
+  const yearMissing =
+    studentsHook.error instanceof PreviewYearError || teachersHook.error instanceof PreviewYearError;
 
   // 장결자는 장결자 화면(/absentees)에서 따로 관리한다
   const groups = useMemo(
@@ -277,15 +311,27 @@ export default function MembersPage() {
             MEMBER REGISTRY
           </p>
           <h1 className="font-display text-3xl font-bold text-ink">학생·교사 관리</h1>
+          {isPreview && (
+            <p className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-sm">
+              <span className="rounded-full bg-gold/15 px-3 py-1 font-semibold text-gold">
+                {previewYear ?? "?"} · 미리보기(읽기 전용)
+              </span>
+              <Link href="/members" className="inline-flex min-h-11 items-center px-1 text-ink/55 underline underline-offset-2 hover:text-ink">
+                올해 명단으로
+              </Link>
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowStats(true)}
-          className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-full border border-ink/20 px-3.5 py-2 text-sm font-medium text-ink/70 hover:border-ink/40 hover:text-ink"
-        >
-          <PieChart className="size-3.5" />
-          <span className="hidden sm:inline">1년 통계</span>
-        </button>
+        {!isPreview && (
+          <button
+            type="button"
+            onClick={() => setShowStats(true)}
+            className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-1.5 rounded-full border border-ink/20 px-3.5 py-2 text-sm font-medium text-ink/70 hover:border-ink/40 hover:text-ink"
+          >
+            <PieChart className="size-3.5" />
+            <span className="hidden sm:inline">1년 통계</span>
+          </button>
+        )}
       </div>
 
       <div className="animate-[rise-in_0.5s_ease-out_both]" style={{ animationDelay: "70ms" }}>
@@ -297,58 +343,60 @@ export default function MembersPage() {
             setFilter({ level: "all" });
           }}
           actions={
-            <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-start lg:max-xl:max-w-[36rem]">
-              <button
-                type="button"
-                onClick={() => setStudentModal({ open: true, student: null })}
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-ink/85"
-              >
-                <Plus className="size-3.5" />
-                학생<span className="hidden sm:inline"> 등록</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTeacherModal({ open: true, teacher: null })}
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-teal px-3 py-1.5 text-sm font-semibold text-paper hover:opacity-90"
-              >
-                <Plus className="size-3.5" />
-                교사<span className="hidden sm:inline"> 등록</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setStudentModal({ open: true, student: null, defaultGrade: "새친구" })
-                }
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gold px-3 py-1.5 text-sm font-semibold text-paper hover:opacity-90"
-              >
-                <UserPlus className="size-3.5" />
-                새친구<span className="hidden sm:inline"> 등록</span>
-              </button>
-              {/* 교사 현황은 개발 서버 전용 — 조건을 직접 써야 운영 번들에서 링크가 빠진다(src/app/page.tsx 교적부 버튼 주석 참고) */}
-              {process.env.NODE_ENV === "development" && (
+            isPreview ? undefined : (
+              <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-start lg:max-xl:max-w-[36rem]">
+                <button
+                  type="button"
+                  onClick={() => setStudentModal({ open: true, student: null })}
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-ink/85"
+                >
+                  <Plus className="size-3.5" />
+                  학생<span className="hidden sm:inline"> 등록</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTeacherModal({ open: true, teacher: null })}
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-teal px-3 py-1.5 text-sm font-semibold text-paper hover:opacity-90"
+                >
+                  <Plus className="size-3.5" />
+                  교사<span className="hidden sm:inline"> 등록</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStudentModal({ open: true, student: null, defaultGrade: "새친구" })
+                  }
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gold px-3 py-1.5 text-sm font-semibold text-paper hover:opacity-90"
+                >
+                  <UserPlus className="size-3.5" />
+                  새친구<span className="hidden sm:inline"> 등록</span>
+                </button>
+                {/* 교사 현황은 개발 서버 전용 — 조건을 직접 써야 운영 번들에서 링크가 빠진다(src/app/page.tsx 교적부 버튼 주석 참고) */}
+                {process.env.NODE_ENV === "development" && (
+                  <Link
+                    href="/teachers"
+                    className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
+                  >
+                    <Users className="size-3.5" />
+                    교사 현황
+                  </Link>
+                )}
                 <Link
-                  href="/teachers"
+                  href="/notes/summary"
                   className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
                 >
-                  <Users className="size-3.5" />
-                  교사 현황
+                  <BookOpen className="size-3.5" />
+                  말씀노트
                 </Link>
-              )}
-              <Link
-                href="/notes/summary"
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
-              >
-                <BookOpen className="size-3.5" />
-                말씀노트
-              </Link>
-              <Link
-                href="/absentees"
-                className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
-              >
-                <UserX className="size-3.5" />
-                장결자
-              </Link>
-            </div>
+                <Link
+                  href="/absentees"
+                  className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 py-1.5 text-sm font-semibold text-ink/70 hover:border-ink/45 hover:text-ink"
+                >
+                  <UserX className="size-3.5" />
+                  장결자
+                </Link>
+              </div>
+            )
           }
         />
       </div>
@@ -358,7 +406,13 @@ export default function MembersPage() {
       </div>
 
       <div ref={resultsRef} className="flex flex-col gap-4">
-        {studentsHook.isLoading || teachersHook.isLoading ? (
+        {invalidYear || yearMissing ? (
+          <p className="py-12 text-center text-sm text-ink/55">
+            {invalidYear
+              ? "연도가 올바르지 않습니다. 주소의 year 값을 확인해주세요."
+              : `${previewYear}년 명단이 아직 준비되지 않았습니다 (시트 연결 전)`}
+          </p>
+        ) : studentsHook.isLoading || teachersHook.isLoading ? (
           Array.from({ length: 2 }).map((_, i) => <GradeSectionSkeleton key={i} />)
         ) : studentsHook.isError || teachersHook.isError ? (
           <p className="py-12 text-center text-sm text-celebrate">
@@ -373,35 +427,39 @@ export default function MembersPage() {
               className="animate-[rise-in_0.5s_ease-out_both]"
               style={{ animationDelay: `${210 + i * 70}ms` }}
             >
-              <RosterSection group={group} onSelect={openEditMember} />
+              <RosterSection group={group} onSelect={isPreview ? undefined : openEditMember} />
             </div>
           ))
         )}
       </div>
 
-      <StudentForm
-        open={studentModal.open}
-        onOpenChange={(open) => setStudentModal((m) => ({ ...m, open }))}
-        session={session}
-        student={studentModal.student}
-        defaultGrade={studentModal.defaultGrade}
-        teachers={teachersHook.teachers}
-        classOptions={classOptions}
-        onSave={handleSaveStudent}
-        onDelete={handleDeleteStudent}
-        onSetAbsence={studentsHook.setAbsence}
-      />
-      <TeacherForm
-        open={teacherModal.open}
-        onOpenChange={(open) => setTeacherModal((m) => ({ ...m, open }))}
-        session={session}
-        teacher={teacherModal.teacher}
-        classOptions={classOptions}
-        onSave={handleSaveTeacher}
-        onDelete={handleDeleteTeacher}
-      />
+      {!isPreview && (
+        <>
+          <StudentForm
+            open={studentModal.open}
+            onOpenChange={(open) => setStudentModal((m) => ({ ...m, open }))}
+            session={session}
+            student={studentModal.student}
+            defaultGrade={studentModal.defaultGrade}
+            teachers={teachersHook.teachers}
+            classOptions={classOptions}
+            onSave={handleSaveStudent}
+            onDelete={handleDeleteStudent}
+            onSetAbsence={studentsHook.setAbsence}
+          />
+          <TeacherForm
+            open={teacherModal.open}
+            onOpenChange={(open) => setTeacherModal((m) => ({ ...m, open }))}
+            session={session}
+            teacher={teacherModal.teacher}
+            classOptions={classOptions}
+            onSave={handleSaveTeacher}
+            onDelete={handleDeleteTeacher}
+          />
+        </>
+      )}
 
-      {showStats && (
+      {showStats && !isPreview && (
         <YearlyStats
           session={session}
           onClose={() => setShowStats(false)}

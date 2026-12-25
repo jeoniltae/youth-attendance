@@ -9,6 +9,7 @@ import type { ClassKey } from '@/lib/notes-token';
 import { getTodayInSeoul, toInputDateValue } from '@/lib/date';
 import { checkableSundays } from '@/lib/notes-period';
 import { logApiError } from '@/lib/log';
+import { isWritableDate, SheetYearNotFoundError, yearOfDate } from '@/lib/sheet-year';
 
 type Row = Record<string, string>;
 
@@ -52,11 +53,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const [students, notes, attendance] = await readSheets([
-      SHEET.STUDENTS,
-      SHEET.SERMON_NOTES,
-      SHEET.ATTENDANCE,
-    ]);
+    const [students, notes, attendance] = await readSheets(
+      [SHEET.STUDENTS, SHEET.SERMON_NOTES, SHEET.ATTENDANCE],
+      { year: yearOfDate(date) },
+    );
 
     const klass = resolveClass(token, students);
     if (!klass) {
@@ -83,6 +83,9 @@ export async function GET(request: NextRequest) {
         .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
     });
   } catch (error) {
+    if (error instanceof SheetYearNotFoundError) {
+      return NextResponse.json({ error: `${error.year}년 시트가 없습니다` }, { status: 404 });
+    }
     logApiError('[api/notes/class][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
@@ -114,8 +117,13 @@ export async function POST(request: NextRequest) {
   if (!isCheckableDate(date)) {
     return NextResponse.json({ error: '날짜가 올바르지 않습니다' }, { status: 400 });
   }
+  // 체크 가능 날짜는 이미 올해 안이지만, 지난해 시트에 쓰지 않는다는 규칙을 여기서도 못 박는다
+  if (!isWritableDate(date, new Date())) {
+    return NextResponse.json({ error: '지난해 말씀노트는 고칠 수 없습니다' }, { status: 403 });
+  }
 
   try {
+    // 쓰기 시트(올해)를 읽는다 — 위에서 날짜가 올해임을 확인했고, retireRowsWhere가 이 행들로 같은 시트를 고친다
     const [students, notes] = await readSheets([SHEET.STUDENTS, SHEET.SERMON_NOTES]);
     const klass = resolveClass(token, students);
     if (!klass) {
@@ -148,6 +156,9 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ status });
   } catch (error) {
+    if (error instanceof SheetYearNotFoundError) {
+      return NextResponse.json({ error: `${error.year}년 시트가 없습니다` }, { status: 404 });
+    }
     logApiError('[api/notes/class][POST]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }

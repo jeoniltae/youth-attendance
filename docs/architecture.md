@@ -66,7 +66,7 @@ Google Sheets는 WebSocket을 지원하지 않으므로 Polling 방식을 사용
 
 ## 스프레드시트 DB 구조
 
-스프레드시트 ID는 `.env.local`의 `GOOGLE_SPREADSHEET_ID`로 관리합니다. (저장소에는 값을 커밋하지 않음)
+스프레드시트는 해마다 새로 만듭니다(학년이 1/1에 올라감). 연도별 시트 ID는 `GOOGLE_SPREADSHEET_IDS`(JSON)로, 대신 쓸 올해 시트는 `GOOGLE_SPREADSHEET_ID`로 관리합니다. 쓰기는 한국 시간 올해 시트에만, 날짜가 든 읽기는 그 날짜의 연도 시트로 갑니다(`src/lib/sheet-year.ts`). 운영 절차는 `docs/yearly-sheet-operation.md`. (저장소에는 값을 커밋하지 않음)
 
 ### Students 시트
 | 컬럼 | 타입 | 설명 |
@@ -514,6 +514,10 @@ guide/                                  ✅ 사용 안내 캡처 작업 폴더(�
 GOOGLE_SERVICE_ACCOUNT_EMAIL=
 GOOGLE_PRIVATE_KEY=
 GOOGLE_SPREADSHEET_ID=
+# 연도별 시트 — {"2026":"<시트 ID>","2027":"<시트 ID>"}. 한국 시간 1/1 00:00에 그해 시트로 저절로 바뀐다.
+# 없거나 깨지면 GOOGLE_SPREADSHEET_ID 한 시트로 동작한다(그래서 GOOGLE_SPREADSHEET_ID는 올해 시트 ID로 둔다).
+# .env.local에서는 값을 작은따옴표로 감싼다. 운영 절차: docs/yearly-sheet-operation.md
+GOOGLE_SPREADSHEET_IDS=
 
 # 관리자 비밀번호 (/members · /absentees · /notes/summary · /teachers 게이트)
 ADMIN_PASSWORD=

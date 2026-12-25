@@ -6,6 +6,8 @@
 
 import { readFileSync } from 'node:fs';
 import { google } from 'googleapis';
+import { sheetForScript } from '../src/lib/sheet-year.ts';
+import { SHEET_HEADERS, compareHeaders as diffHeaders } from './sheet-schema.mjs';
 
 // .env.local 파싱 (dotenv 없이 — KEY=VALUE, 따옴표 제거, 주석 무시)
 function loadEnvLocal() {
@@ -30,7 +32,12 @@ function loadEnvLocal() {
 }
 
 const env = loadEnvLocal();
-const SPREADSHEET_ID = env.GOOGLE_SPREADSHEET_ID;
+// 연도별 시트 — GOOGLE_SPREADSHEET_IDS 매핑에서 한국 시간 올해, --year 2026이면 그 해. 매핑이 없으면 GOOGLE_SPREADSHEET_ID
+// (src/lib/sheet-year.ts — 앱이 쓰는 시트와 같은 규칙)
+const sheet = sheetForScript(env, process.argv.slice(2), new Date());
+for (const warning of sheet.warnings) console.warn(`⚠️ ${warning}`);
+console.log(`[${sheet.year}년 시트]`);
+const SPREADSHEET_ID = sheet.spreadsheetId;
 
 const auth = new google.auth.GoogleAuth({
   credentials: {
@@ -41,47 +48,27 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: 'v4', auth });
 
-// 코드가 기대하는 시트 구조 (docs/architecture.md + src 코드 기준)
-const EXPECTED = {
-  Students: [
-    'ID', 'Session', 'Grade', 'Class', 'Name', 'Phone', 'ParentPhone',
-    'Address', 'Birthdate', 'School', 'Teacher', 'Notes', '출석률', '세례', 'gender', '장결지정일',
-  ],
-  Teachers: ['ID', 'Session', 'Team', 'Name', 'Phone', 'Address', 'Birthdate', 'Notes', 'Lunar'],
-  Attendance: ['Date', 'Session', 'Grade', 'Class', 'StudentID', 'Name', 'Status', 'Timestamp', 'ect', 'Type'],
-  SermonNotes: ['Date', 'Session', 'Grade', 'Class', 'StudentID', 'Name', 'Timestamp'],
-};
+// 코드가 기대하는 시트 구조 — scripts/sheet-schema.mjs 하나에서 가져온다(prepare-next-year와 공용)
+const EXPECTED = SHEET_HEADERS;
 
 // 컬럼이 없을 때 안내할 조치 방법 (전환 전 사전 점검에서 무엇을 해야 하는지 바로 보이도록)
 const REMEDY = {
   Type: 'Attendance J1에 Type 헤더 추가 (수동)',
   장결지정일: 'Students P1에 장결지정일 입력 (수동)',
   Lunar: 'node scripts/add-teacher-lunar-header.mjs 실행',
+  Class: 'node scripts/add-teacher-class-headers.mjs 실행',
+  Role: 'node scripts/add-teacher-class-headers.mjs 실행',
 };
 
 function compareHeaders(sheetName, actual) {
-  const expected = EXPECTED[sheetName];
-  const problems = [];
-  const max = Math.max(expected.length, actual.length);
-
-  for (let i = 0; i < max; i++) {
-    const exp = expected[i];
-    const act = actual[i];
-    if (exp === act) continue;
-
+  return diffHeaders(sheetName, actual).map(({ col, expected: exp, actual: act }) => {
     if (act === undefined) {
       const remedy = REMEDY[exp];
-      problems.push({
-        col: i + 1,
-        message: `기대 '${exp}' — 시트에 없음${remedy ? ` → ${remedy}` : ''}`,
-      });
-    } else if (exp === undefined) {
-      problems.push({ col: i + 1, message: `코드가 모르는 컬럼 '${act}' 존재` });
-    } else {
-      problems.push({ col: i + 1, message: `기대 '${exp}' ↔ 실제 '${act}'` });
+      return { col, message: `기대 '${exp}' — 시트에 없음${remedy ? ` → ${remedy}` : ''}` };
     }
-  }
-  return problems;
+    if (exp === undefined) return { col, message: `코드가 모르는 컬럼 '${act}' 존재` };
+    return { col, message: `기대 '${exp}' ↔ 실제 '${act}'` };
+  });
 }
 
 async function main() {

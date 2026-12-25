@@ -34,8 +34,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## 실시트 안전 — 운영 스프레드시트를 건드리지 않는다
 
 - `.env.local`로 띄운 서버(`npm run dev` 포함)는 운영 시트에 바로 연결됩니다. 그 서버에 브라우저·`curl`로 접속하지 않습니다 — 출석 토글·삭제가 그대로 기록되고, 읽기도 운영과 같은 서비스 계정의 분당 한도를 나눠 씁니다.
-- 화면·API 확인용 서버는 `GOOGLE_SERVICE_ACCOUNT_EMAIL`·`GOOGLE_PRIVATE_KEY`·`GOOGLE_SPREADSHEET_ID`를 무효값으로 덮어 띄우고, 데이터는 `page.route` 가짜 응답으로 줍니다(`npm run test:e2e`가 이 방식).
-- `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`verify-name-search.mjs`·`student-notes-lib.mjs`·`export-registry-lib.mjs`·`verify-export-registry.mjs`·`verify-service-dates.mjs`·`verify-absence.mjs`(순수 함수·가짜 시트)를 뺀 나머지는 실시트에 접속하거나 시트를 고칩니다. 사용자 요청 없이 실행하지 않고, 실행 전에 파일 머리말을 읽습니다.
+- 화면·API 확인용 서버는 `GOOGLE_SERVICE_ACCOUNT_EMAIL`·`GOOGLE_PRIVATE_KEY`·`GOOGLE_SPREADSHEET_ID`를 무효값으로, `GOOGLE_SPREADSHEET_IDS`를 빈 값으로 덮어 띄우고, 데이터는 `page.route` 가짜 응답으로 줍니다(`npm run test:e2e`가 이 방식).
+- `scripts/` 중 `verify-notes-lib.mjs`·`verify-local-only-routes.mjs`·`verify-name-search.mjs`·`student-notes-lib.mjs`·`export-registry-lib.mjs`·`verify-export-registry.mjs`·`verify-service-dates.mjs`·`verify-absence.mjs`·`verify-sheet-year.mjs`·`verify-yearly-routes.mjs`·`verify-prepare-next-year.mjs`·`prepare-next-year-lib.mjs`·`sheet-schema.mjs`(순수 함수·가짜 시트)를 뺀 나머지는 실시트에 접속하거나 시트를 고칩니다. 사용자 요청 없이 실행하지 않고, 실행 전에 파일 머리말을 읽습니다.
 - 개발 서버 전용 화면(`/registry`·`/teachers`·`/api/stats/rates`·`/api/registry`)도 `.env.local` 개발 서버가 아니라 위처럼 구글 환경변수를 무효값으로 덮은 개발 서버(`next dev`)로 확인합니다.
 - 실시트 확인이 꼭 필요하면 실행하지 말고 사용자에게 "사람이 할 확인"으로 넘깁니다. 절차는 `regression-check` 스킬 0절.
 

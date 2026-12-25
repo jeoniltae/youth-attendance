@@ -29,7 +29,8 @@
 
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL`
 - `GOOGLE_PRIVATE_KEY`
-- `GOOGLE_SPREADSHEET_ID`
+- `GOOGLE_SPREADSHEET_ID` (올해 시트 — 매핑이 없거나 깨졌을 때 쓰는 시트)
+- `GOOGLE_SPREADSHEET_IDS` (연도별 시트 JSON `{"2026":"…","2027":"…"}` — 12월에 새해 시트를 넣고 재배포. Vercel 칸에는 바깥 따옴표 없이. 절차: `docs/yearly-sheet-operation.md`)
 - `ADMIN_PASSWORD` (/members·/teachers 관리자 게이트)
 - `SESSION_PASSWORD` (/, /history, /birthday 공개 화면 + /guide 사용 안내 교사용 게이트)
 - `REGISTRY_PASSWORD` (/registry 교적부 — 교역자·부장집사 전용 게이트)
