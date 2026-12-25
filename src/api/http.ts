@@ -17,6 +17,19 @@ export const AUTH_EXPIRED_EVENT = "auth:expired";
 
 const TAB_KEY = "auth_tab";
 
+/** /members?year= 미리보기 연도의 시트가 없거나(404) 연도 값이 틀림(400) — 재시도하지 않고 안내 문구를 보인다 */
+export class PreviewYearError extends Error {
+  constructor(year: number) {
+    super(`${year}년 명단이 아직 준비되지 않았습니다`);
+    this.name = "PreviewYearError";
+  }
+}
+
+/** 미리보기 요청의 4xx(연도 문제)를 PreviewYearError로 — year가 없으면 아무것도 하지 않는다 */
+export function throwIfPreviewYearMissing(res: Response, year: number | undefined): void {
+  if (year !== undefined && (res.status === 404 || res.status === 400)) throw new PreviewYearError(year);
+}
+
 function isAuthRole(value: string): value is AuthRole {
   return Object.prototype.hasOwnProperty.call(ROLE_FLAG_KEY, value);
 }

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readSheet, appendRow, SHEET } from '@/lib/sheets';
+import { readSheet, appendRow, sheetYearAvailable, SHEET } from '@/lib/sheets';
 import { absentSinceOf } from '@/lib/absence';
+import { generateStudentId } from '@/lib/member-id';
+import { kstYear, parseYearParam } from '@/lib/sheet-year';
 import type { Session, Student } from '@/types';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
@@ -48,17 +50,6 @@ export function studentToRow(student: Student): string[] {
   ];
 }
 
-function generateStudentId(grade: string, cls: string, allRows: Record<string, string>[]): string {
-  const year = new Date().getFullYear();
-  const classForId = cls || '0';
-  const prefix = `${year}-${grade}-${classForId}-`;
-  const existing = allRows
-    .filter((r) => r.ID?.startsWith(prefix))
-    .map((r) => parseInt(r.ID.slice(prefix.length), 10))
-    .filter((n) => !isNaN(n));
-  const nextSeq = existing.length === 0 ? 1 : Math.max(...existing) + 1;
-  return `${prefix}${String(nextSeq).padStart(3, '0')}`;
-}
 
 export async function GET(request: NextRequest) {
   const denied = await requireRole(request, ['admin']);
@@ -73,8 +64,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: '세션 값이 올바르지 않습니다' }, { status: 400 });
   }
 
+  // ?year= — /members 미리보기(읽기 전용). 숫자가 아니면 400, 그 연도 시트가 설정돼 있지 않으면 404
+  const year = parseYearParam(request.nextUrl.searchParams.get('year'));
+  if (year === 'invalid') {
+    return NextResponse.json({ error: '연도 값이 올바르지 않습니다' }, { status: 400 });
+  }
+  if (year !== null && !sheetYearAvailable(year)) {
+    return NextResponse.json({ error: `${year}년 시트가 없습니다` }, { status: 404 });
+  }
+
   try {
-    const rows = await readSheet(SHEET.STUDENTS);
+    const rows = await readSheet(SHEET.STUDENTS, { year: year ?? undefined });
     const students = rows.filter((r) => r.Session === session).map(toStudent);
     return NextResponse.json({ students });
   } catch (error) {
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    const id = generateStudentId(grade, body.class ?? '', allRows);
+    const id = generateStudentId(kstYear(new Date()), grade, body.class ?? '', allRows);
     const student: Student = {
       id,
       session,

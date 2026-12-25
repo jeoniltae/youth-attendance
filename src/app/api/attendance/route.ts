@@ -8,9 +8,11 @@ import { readSheet, appendRow, findRowNumber, deleteRow, SHEET } from '@/lib/she
 import type { MemberType, Session } from '@/types';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
+import { isWritableDate, SheetYearNotFoundError, yearOfDate } from '@/lib/sheet-year';
 
 const SESSIONS: Session[] = ['오전', '오후'];
 const MEMBER_TYPES: MemberType[] = ['student', 'teacher'];
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function GET(request: NextRequest) {
   const denied = await requireRole(request, ['session']);
@@ -27,7 +29,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const attendance = await readSheet(SHEET.ATTENDANCE);
+    // 그 날짜의 연도 시트 — 1/1~1/2 메인이 지난해 12/27을 보여 줄 때 지난해 시트를 읽는다
+    const year = DATE_PATTERN.test(date) ? yearOfDate(date) : undefined;
+    const attendance = await readSheet(SHEET.ATTENDANCE, { year });
     // 출석은 인당 하루 1회(세션 무관) — POST도 Date+StudentID로만 매칭한다.
     // 따라서 출석 여부는 '날짜만의 사실'이고, 세션 좁히기는 화면이 명단(roster)으로 한다.
     // session 파라미터는 API 하위호환을 위해 계속 받되 필터에는 쓰지 않는다.
@@ -40,6 +44,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ studentIds });
   } catch (error) {
+    if (error instanceof SheetYearNotFoundError) {
+      return NextResponse.json({ error: `${error.year}년 시트가 없습니다` }, { status: 404 });
+    }
     logApiError('[api/attendance][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }
@@ -81,6 +88,13 @@ export async function POST(request: NextRequest) {
   }
   if (status !== undefined && status !== '출석' && status !== '결석') {
     return NextResponse.json({ error: 'status 값이 올바르지 않습니다' }, { status: 400 });
+  }
+  if (!DATE_PATTERN.test(date)) {
+    return NextResponse.json({ error: '날짜 형식이 올바르지 않습니다' }, { status: 400 });
+  }
+  // 지난해 시트는 읽기 전용 — 쓰기는 한국 시간 올해 날짜만(1/1~1/2 메인의 12/27 체크도 여기서 막힌다)
+  if (!isWritableDate(date, new Date())) {
+    return NextResponse.json({ error: '지난해 출석은 고칠 수 없습니다' }, { status: 403 });
   }
 
   try {

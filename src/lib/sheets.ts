@@ -1,6 +1,17 @@
 // Google Sheets API v4 클라이언트 — Service Account 인증
+//
+// 연도별 시트(src/lib/sheet-year.ts): 쓰기 함수는 연도를 받지 않고 언제나 쓰기 시트(한국 시간 올해)에만 쓴다 —
+// 지난해 시트에 쓰는 코드는 만들 수 없다. 읽기 함수만 선택 인자 { year }로 다른 해 시트를 읽는다.
 
 import { google } from 'googleapis';
+import {
+  fallbackWarning,
+  hasSheetForYear,
+  parseSheetMap,
+  readSheetId,
+  sheetIdForWrite,
+  type ParsedSheetMap,
+} from '@/lib/sheet-year';
 
 function getAuth() {
   return new google.auth.GoogleAuth({
@@ -17,7 +28,44 @@ export function getSheetsClient() {
   return google.sheets({ version: 'v4', auth });
 }
 
-export const SPREADSHEET_ID = process.env.GOOGLE_SPREADSHEET_ID!;
+// 같은 안내를 요청마다 되풀이하지 않도록 프로세스당 한 번씩만 남긴다
+const logged = new Set<string>();
+function logOnce(message: string, level: 'error' | 'warn') {
+  if (logged.has(message)) return;
+  logged.add(message);
+  console[level](`[sheets] ${message}`);
+}
+
+// 매핑은 요청마다 환경변수에서 읽는다 — 1/1 자정을 넘긴 서버도 다음 요청부터 새 시트를 고른다
+function sheetMap(now: Date): ParsedSheetMap {
+  const parsed = parseSheetMap(process.env.GOOGLE_SPREADSHEET_IDS, process.env.GOOGLE_SPREADSHEET_ID, now);
+  if (parsed.error) logOnce(`${parsed.error} — GOOGLE_SPREADSHEET_ID로 계속합니다`, 'error');
+  return parsed;
+}
+
+function writeSpreadsheetId(): string {
+  const now = new Date();
+  const { map } = sheetMap(now);
+  const warning = fallbackWarning(map, now);
+  if (warning) logOnce(warning, 'warn');
+  return sheetIdForWrite(map, now);
+}
+
+export interface ReadOptions {
+  /** 읽을 연도. 생략하거나 올해면 쓰기 시트와 같은 곳. 매핑이 없으면 연도와 상관없이 한 시트 */
+  year?: number;
+}
+
+function readSpreadsheetId(options?: ReadOptions): string {
+  const now = new Date();
+  return options?.year === undefined ? writeSpreadsheetId() : readSheetId(sheetMap(now), options.year, now);
+}
+
+/** 그 연도의 시트가 설정돼 있는지 — 매핑이 없으면 올해만 (`?year=` 미리보기 404 판단) */
+export function sheetYearAvailable(year: number): boolean {
+  const now = new Date();
+  return hasSheetForYear(sheetMap(now), year, now);
+}
 
 export const SHEET = {
   STUDENTS: 'Students',
@@ -27,10 +75,10 @@ export const SHEET = {
 } as const;
 
 // 시트 이름 → sheetId(숫자) 매핑 (deleteRow의 batchUpdate에 필요)
-async function getSheetTitleToIdMap(): Promise<Record<string, number>> {
+async function getSheetTitleToIdMap(spreadsheetId: string): Promise<Record<string, number>> {
   const sheets = getSheetsClient();
   const res = await sheets.spreadsheets.get({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId,
     fields: 'sheets.properties',
   });
 
@@ -58,10 +106,10 @@ function rowsToObjects(rows: unknown[][]): Record<string, string>[] {
 }
 
 // 헤더 행(1행)만 읽기 — 위치 기반으로 쓰기 전에 칸 이름을 확인할 때 쓴다
-export async function readHeaderRow(sheetName: string): Promise<string[]> {
+export async function readHeaderRow(sheetName: string, options?: ReadOptions): Promise<string[]> {
   const sheets = getSheetsClient();
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId: readSpreadsheetId(options),
     range: `${sheetName}!1:1`,
     valueRenderOption: 'FORMATTED_VALUE',
   });
@@ -69,10 +117,14 @@ export async function readHeaderRow(sheetName: string): Promise<string[]> {
 }
 
 // 헤더 행(1행)을 키로 사용해 시트 데이터를 객체 배열로 읽기
-export async function readSheet(sheetName: string): Promise<Record<string, string>[]> {
+export async function readSheet(sheetName: string, options?: ReadOptions): Promise<Record<string, string>[]> {
+  return readSheetFrom(readSpreadsheetId(options), sheetName);
+}
+
+async function readSheetFrom(spreadsheetId: string, sheetName: string): Promise<Record<string, string>[]> {
   const sheets = getSheetsClient();
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId,
     range: sheetName,
     valueRenderOption: 'FORMATTED_VALUE',
   });
@@ -81,10 +133,13 @@ export async function readSheet(sheetName: string): Promise<Record<string, strin
 }
 
 // 여러 탭을 요청 1번으로 읽기 — polling 화면이 분당 읽기 한도를 덜 쓰게 한다. 결과 순서는 sheetNames와 같다
-export async function readSheets(sheetNames: string[]): Promise<Record<string, string>[][]> {
+export async function readSheets(
+  sheetNames: string[],
+  options?: ReadOptions,
+): Promise<Record<string, string>[][]> {
   const sheets = getSheetsClient();
   const res = await sheets.spreadsheets.values.batchGet({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId: readSpreadsheetId(options),
     ranges: sheetNames,
     valueRenderOption: 'FORMATTED_VALUE',
   });
@@ -98,7 +153,7 @@ export async function readSheets(sheetNames: string[]): Promise<Record<string, s
 export async function appendRow(sheetName: string, row: string[]): Promise<void> {
   const sheets = getSheetsClient();
   await sheets.spreadsheets.values.append({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId: writeSpreadsheetId(),
     range: sheetName,
     valueInputOption: 'RAW',
     insertDataOption: 'INSERT_ROWS',
@@ -107,6 +162,7 @@ export async function appendRow(sheetName: string, row: string[]): Promise<void>
 }
 
 // 조건에 맞는 첫 행을 찾아 절대 행 번호(1-based, 헤더 포함) 반환. 없으면 null
+// 쓰기(updateRow·deleteRow) 전에 쓰므로 연도 인자 없이 언제나 쓰기 시트에서 찾는다
 export async function findRowNumber(
   sheetName: string,
   predicate: (row: Record<string, string>) => boolean,
@@ -120,7 +176,7 @@ export async function findRowNumber(
 export async function updateRow(sheetName: string, rowNumber: number, values: string[]): Promise<void> {
   const sheets = getSheetsClient();
   await sheets.spreadsheets.values.update({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId: writeSpreadsheetId(),
     range: `${sheetName}!A${rowNumber}`,
     valueInputOption: 'RAW',
     requestBody: { values: [values] },
@@ -155,7 +211,7 @@ export async function updateRowsCells(
     }),
   );
   await getSheetsClient().spreadsheets.values.batchUpdate({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId: writeSpreadsheetId(),
     requestBody: { valueInputOption: 'RAW', data },
   });
 }
@@ -181,7 +237,7 @@ export async function retireRowsWhere(
   if (data.length === 0) return;
 
   await getSheetsClient().spreadsheets.values.batchUpdate({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId: writeSpreadsheetId(),
     requestBody: { valueInputOption: 'RAW', data },
   });
 }
@@ -192,7 +248,8 @@ export async function deleteRowsWhere(
   sheetName: string,
   predicate: (row: Record<string, string>) => boolean,
 ): Promise<number> {
-  const rows = await readSheet(sheetName);
+  const spreadsheetId = writeSpreadsheetId(); // 읽은 시트와 지우는 시트가 자정 경계에서 갈리지 않게 한 번만 정한다
+  const rows = await readSheetFrom(spreadsheetId, sheetName);
   const rowNumbers = rows
     .map((row, i) => ({ row, num: i + 2 })) // +2: 헤더(1) + 0-based → 1-based
     .filter(({ row }) => predicate(row))
@@ -202,14 +259,14 @@ export async function deleteRowsWhere(
   if (rowNumbers.length === 0) return 0;
 
   const sheets = getSheetsClient();
-  const sheetIdMap = await getSheetTitleToIdMap();
+  const sheetIdMap = await getSheetTitleToIdMap(spreadsheetId);
   const sheetId = sheetIdMap[sheetName];
   if (sheetId === undefined) {
     throw new Error(`시트를 찾을 수 없습니다: ${sheetName}`);
   }
 
   await sheets.spreadsheets.batchUpdate({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId,
     requestBody: {
       requests: rowNumbers.map((num) => ({
         deleteDimension: {
@@ -228,15 +285,16 @@ export async function deleteRowsWhere(
 
 // 특정 행 삭제 (rowNumber는 1-based, 헤더 포함 절대 행 번호)
 export async function deleteRow(sheetName: string, rowNumber: number): Promise<void> {
+  const spreadsheetId = writeSpreadsheetId();
   const sheets = getSheetsClient();
-  const sheetIdMap = await getSheetTitleToIdMap();
+  const sheetIdMap = await getSheetTitleToIdMap(spreadsheetId);
   const sheetId = sheetIdMap[sheetName];
   if (sheetId === undefined) {
     throw new Error(`시트를 찾을 수 없습니다: ${sheetName}`);
   }
 
   await sheets.spreadsheets.batchUpdate({
-    spreadsheetId: SPREADSHEET_ID,
+    spreadsheetId,
     requestBody: {
       requests: [
         {

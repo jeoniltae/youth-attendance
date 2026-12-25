@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { readSheet, SHEET } from '@/lib/sheets';
 import { requireRole } from '@/lib/auth';
 import { logApiError } from '@/lib/log';
+import { SheetYearNotFoundError, yearOfDate } from '@/lib/sheet-year';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -31,7 +32,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const attendance = await readSheet(SHEET.ATTENDANCE);
+    // to의 연도 시트 — 화면이 기간을 올해 안으로 제한한다(src/lib/attendance-range.ts)
+    const attendance = await readSheet(SHEET.ATTENDANCE, { year: yearOfDate(to) });
 
     // 같은 날 같은 인원의 중복 행(레거시/동시 토글로 드물게 발생)이 2회로 세어지지 않도록
     // Set으로 모은 뒤 배열화한다 — /api/stats/rates와 동일한 방어
@@ -51,6 +53,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ dates });
   } catch (error) {
+    if (error instanceof SheetYearNotFoundError) {
+      return NextResponse.json({ error: `${error.year}년 시트가 없습니다` }, { status: 404 });
+    }
     logApiError('[api/attendance/range][GET]', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다' }, { status: 500 });
   }

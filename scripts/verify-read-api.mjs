@@ -7,6 +7,7 @@
 
 import { readFileSync } from 'node:fs';
 import { google } from 'googleapis';
+import { sheetForScript } from '../src/lib/sheet-year.ts';
 
 const BASE = 'http://localhost:3000';
 
@@ -26,6 +27,11 @@ function loadEnvLocal() {
 }
 
 const env = loadEnvLocal();
+// 연도별 시트 — GOOGLE_SPREADSHEET_IDS 매핑에서 한국 시간 올해, --year 2026이면 그 해. 매핑이 없으면 GOOGLE_SPREADSHEET_ID
+// (src/lib/sheet-year.ts — 앱이 쓰는 시트와 같은 규칙)
+const sheet = sheetForScript(env, process.argv.slice(2), new Date());
+for (const warning of sheet.warnings) console.warn(`⚠️ ${warning}`);
+console.log(`[${sheet.year}년 시트]`);
 const auth = new google.auth.GoogleAuth({
   credentials: {
     client_email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
@@ -37,7 +43,7 @@ const sheets = google.sheets({ version: 'v4', auth });
 
 async function readSheet(sheetName) {
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    spreadsheetId: sheet.spreadsheetId,
     range: sheetName,
     valueRenderOption: 'FORMATTED_VALUE',
   });
