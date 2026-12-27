@@ -61,10 +61,10 @@
 
 순서와 명령은 [human-tasks.md](./human-tasks.md)에 있다. 예배 시간을 피한다.
 
-- [ ] 반 편성 엑셀을 받은 뒤 빈 2027 시트로 `prepare-next-year` dry-run → `--apply` → `--import-classes` → `--fill-ids` → `--check`
-- [ ] 로컬 개발 서버(`.env.local` 매핑)에서 `/members?year=2027`
-- [ ] 배포 ① 뒤 12/27 주일 출석이 평소대로 2026 시트에 기록된다
-- [ ] 배포 ② 뒤 운영 `/members?year=2027`에 반 편성이 보인다
+- [x] (12/25 완료) 반 편성 엑셀을 받은 뒤 빈 2027 시트로 `prepare-next-year` dry-run → `--apply` → `--import-classes` → `--fill-ids` → `--check` — 이월~ID 채우기는 저장소 밖 일회용 스크립트로 처리하고 `--check` 통과(human-tasks.md 2단계 메모)
+- [x] (12/25 확인) 로컬 개발 서버(`.env.local` 매핑)에서 `/members?year=2027`
+- [x] 배포 ① 뒤 12/27 주일 출석이 평소대로 2026 시트에 기록된다
+- [x] (12/27 확인) 배포 ② 뒤 운영 `/members?year=2027`에 반 편성이 보인다
 - [ ] 1/1~1/2 읽기 확인, 1/3 예배 전 첫 쓰기 확인
 
 ## 리뷰 수정 뒤 재검증 (2026-12-21)
