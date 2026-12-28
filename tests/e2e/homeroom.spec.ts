@@ -94,6 +94,33 @@ test.describe("메인 반 머리 담임·부담임 칩", () => {
   });
 });
 
+// 팀 목록(TEAM_ORDER)에 없는 팀의 교사는 명단에서 빠지므로, 보이는지와 순서를 함께 본다
+test("교역자는 총무팀 위에, 인턴교사는 학년교사와 새친구반 사이에 보인다", async ({ page }) => {
+  await openMain(page, {
+    ...ROSTER,
+    teachers: [
+      ...ROSTER.teachers,
+      teacher("T6", "한이슬", undefined, "인턴교사"),
+      teacher("T7", "오솔길", undefined, "총무팀"),
+      teacher("T8", "문바위", undefined, "교역자"),
+    ],
+  });
+  await expect(page.getByRole("button", { name: "한이슬" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "문바위" })).toBeVisible();
+  const titles = await page.getByRole("heading", { level: 3 }).allTextContents();
+  expect(titles.filter((t) => /교역자|총무팀|교사|새친구반/.test(t))).toEqual([
+    "교역자", "총무팀", "1학년교사", "인턴교사", "새친구반",
+  ]);
+});
+
+test("교사 등록 창의 팀 기본값은 맨 앞 교역자가 아니라 총무팀이다", async ({ page }) => {
+  await openMembers(page);
+  await page.getByRole("button", { name: "교사 등록" }).click();
+  const team = page.getByRole("dialog").getByLabel("팀");
+  await expect(team).toHaveValue("총무팀");
+  await expect(team.locator("option").first()).toHaveText("교역자");
+});
+
 // 섹션 머리 = 학년·새친구 섹션 제목과 칩을 담은 줄
 const sectionHead = (page: Page, label: string) =>
   page.getByRole("heading", { level: 2, name: label, exact: true }).locator("..");
