@@ -74,6 +74,20 @@ export function groupBirthdaysByMonth(
     }
   }
 
+  const newFriendPeople = students
+    .filter((s) => s.grade === "새친구" && birthMonthOf(s.birthMonthDay) === month)
+    .sort((a, b) => a.name.localeCompare(b.name, "ko"))
+    .map((s) => ({
+      id: s.id,
+      name: s.name,
+      birthMonth: birthMonthOf(s.birthMonthDay),
+      birthDay: birthDayOf(s.birthMonthDay),
+    }));
+
+  if (newFriendPeople.length > 0) {
+    groups.push({ key: "new-friend", label: "새친구", variant: "newFriend", people: newFriendPeople });
+  }
+
   const teacherPeople = teachers
     .map((t) => ({ teacher: t, effective: teacherEffectiveDate(t, year) }))
     .filter(({ effective }) => effective.month === month)
@@ -88,20 +102,6 @@ export function groupBirthdaysByMonth(
 
   if (teacherPeople.length > 0) {
     groups.push({ key: "teachers", label: "선생님", variant: "teacher", people: teacherPeople });
-  }
-
-  const newFriendPeople = students
-    .filter((s) => s.grade === "새친구" && birthMonthOf(s.birthMonthDay) === month)
-    .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-    .map((s) => ({
-      id: s.id,
-      name: s.name,
-      birthMonth: birthMonthOf(s.birthMonthDay),
-      birthDay: birthDayOf(s.birthMonthDay),
-    }));
-
-  if (newFriendPeople.length > 0) {
-    groups.push({ key: "new-friend", label: "새친구", variant: "newFriend", people: newFriendPeople });
   }
 
   return groups;

@@ -113,6 +113,16 @@ test("교역자는 총무팀 위에, 인턴교사는 학년교사와 새친구�
   ]);
 });
 
+// 카드 순서 — 메인과 /members가 같은 그룹 함수를 쓴다
+const SECTION_ORDER = ["1학년", "새친구", "선생님"];
+
+test("메인과 /members에서 새친구가 선생님 바로 위에 보인다", async ({ page }) => {
+  await openMain(page);
+  await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /학년|새친구|선생님/ })).toHaveText(SECTION_ORDER);
+  await openMembers(page);
+  await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /학년|새친구|선생님/ })).toHaveText(SECTION_ORDER);
+});
+
 test("교사 등록 창의 팀 기본값은 맨 앞 교역자가 아니라 총무팀이다", async ({ page }) => {
   await openMembers(page);
   await page.getByRole("button", { name: "교사 등록" }).click();
