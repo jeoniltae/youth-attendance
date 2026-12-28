@@ -24,7 +24,7 @@ import type { Session, Teacher } from "@/types";
 
 type ColMeta = { sticky?: "num" | "name"; align?: "center" };
 
-// 팀 정렬 — TEAM_ORDER(총무팀→예배지원팀→1·2·3학년교사→인턴교사→새친구반) 순서 고정
+// 팀 정렬 — TEAM_ORDER(교역자→총무팀→예배지원팀→1·2·3학년교사→인턴교사→새친구반) 순서 고정
 const teamRank = (t: string) => {
   const i = TEAM_ORDER.indexOf(t);
   return i === -1 ? 99 : i;

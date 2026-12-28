@@ -221,7 +221,7 @@ export function checkSheet({ headers, students, teachers, toYear, fromStudents }
 // 표준 형식: 시트 하나, 첫 줄 헤더 — 세션 · 학년 · 반 · 이름 · 구분(학생/교사) · 역할(담임/부담임) · 팀(선택)
 export const CLASS_IMPORT_COLUMNS = ['세션', '학년', '반', '이름', '구분', '역할'];
 const OPTIONAL_TEAM = '팀';
-const TEAMS = ['총무팀', '예배지원팀', '1학년교사', '2학년교사', '3학년교사', '인턴교사', '새친구반'];
+const TEAMS = ['교역자', '총무팀', '예배지원팀', '1학년교사', '2학년교사', '3학년교사', '인턴교사', '새친구반'];
 
 // "1학년"·"1" → "1", "3반"·"3" → "3"
 const stripUnit = (v) => norm(v).replace(/(학년|반)$/, '').trim();

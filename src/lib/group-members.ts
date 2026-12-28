@@ -35,6 +35,7 @@ export interface TopGroup {
 
 const GRADE_ORDER = ["1", "2", "3"];
 export const TEAM_ORDER = [
+  "교역자",
   "총무팀",
   "예배지원팀",
   "1학년교사",
