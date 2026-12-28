@@ -40,11 +40,11 @@ const groups = [
     key: 'grade-3', label: '3학년', variant: 'grade',
     subGroups: [{ key: 'g3c1', label: '3-1반', members: [{ id: 's3', name: '김민준' }] }],
   },
+  { key: 'new-family', label: '새친구', variant: 'newFamily', members: [{ id: 'n1', name: '이영희' }] },
   {
     key: 'teachers', label: '선생님', variant: 'teacher',
     subGroups: [{ key: 't1', label: '총무팀', members: [{ id: 't1', name: '강민서' }] }],
   },
-  { key: 'new-family', label: '새친구', variant: 'newFamily', members: [{ id: 'n1', name: '이영희' }] },
   { key: 'incomplete', label: '확인 필요', variant: 'incomplete', members: [{ id: 'x1', name: '홍길동' }] },
 ];
 const items = toSearchItems(groups);
@@ -54,8 +54,8 @@ assert.deepEqual(
     ['s1', '1학년 2반', 'grade'],
     ['s2', '1학년 2반', 'grade'],
     ['s3', '3학년 1반', 'grade'],
-    ['t1', '선생님 · 총무팀', 'teacher'],
     ['n1', '새친구', 'newFamily'],
+    ['t1', '선생님 · 총무팀', 'teacher'],
     ['x1', '확인 필요', 'incomplete'],
   ],
 );

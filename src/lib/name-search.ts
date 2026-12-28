@@ -66,7 +66,7 @@ export interface SearchItem {
   /** "1학년 2반" · "선생님 · 총무팀" · "새친구" · "확인 필요" */
   where: string;
   variant: SearchVariant;
-  /** 메인 목록 순서(학년 → 선생님 → 새친구 → 확인 필요) — 같은 이름 정렬용 */
+  /** 메인 목록 순서(학년 → 새친구 → 선생님 → 확인 필요) — 같은 이름 정렬용 */
   order: number;
 }
 

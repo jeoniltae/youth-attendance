@@ -130,6 +130,19 @@ export function groupStudentsAndTeachers(
     });
   }
 
+  const newFamily = completeStudents.filter((s) => s.grade === "새친구");
+  if (newFamily.length > 0) {
+    groups.push({
+      key: "new-family",
+      label: "새친구",
+      variant: "newFamily",
+      members: newFamily
+        .sort((a, b) => a.name.localeCompare(b.name, "ko"))
+        .map((s) => ({ id: s.id, name: s.name })),
+      newFamilyTeachers: newFamilyTeachersOf(completeTeachers),
+    });
+  }
+
   if (completeTeachers.length > 0) {
     groups.push({
       key: "teachers",
@@ -145,19 +158,6 @@ export function groupStudentsAndTeachers(
           .sort((a, b) => a.name.localeCompare(b.name, "ko"))
           .map((t) => ({ id: t.id, name: t.name })),
       })),
-    });
-  }
-
-  const newFamily = completeStudents.filter((s) => s.grade === "새친구");
-  if (newFamily.length > 0) {
-    groups.push({
-      key: "new-family",
-      label: "새친구",
-      variant: "newFamily",
-      members: newFamily
-        .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-        .map((s) => ({ id: s.id, name: s.name })),
-      newFamilyTeachers: newFamilyTeachersOf(completeTeachers),
     });
   }
 
