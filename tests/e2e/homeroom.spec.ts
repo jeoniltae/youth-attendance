@@ -94,6 +94,17 @@ test.describe("메인 반 머리 담임·부담임 칩", () => {
   });
 });
 
+// 팀 목록(TEAM_ORDER)에 없는 팀의 교사는 명단에서 빠지므로, 보이는지와 순서를 함께 본다
+test("인턴교사 팀은 학년교사 아래, 새친구반 위에 보인다", async ({ page }) => {
+  await openMain(page, {
+    ...ROSTER,
+    teachers: [...ROSTER.teachers, teacher("T6", "한이슬", undefined, "인턴교사")],
+  });
+  await expect(page.getByRole("button", { name: "한이슬" })).toBeVisible();
+  const titles = await page.getByRole("heading", { level: 3 }).allTextContents();
+  expect(titles.filter((t) => /교사|새친구반/.test(t))).toEqual(["1학년교사", "인턴교사", "새친구반"]);
+});
+
 // 섹션 머리 = 학년·새친구 섹션 제목과 칩을 담은 줄
 const sectionHead = (page: Page, label: string) =>
   page.getByRole("heading", { level: 2, name: label, exact: true }).locator("..");

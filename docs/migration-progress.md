@@ -359,6 +359,12 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
+- [x] 교사 팀 `인턴교사` 추가 — 2026-12-28 (작은 수정이라 spec·plan 없음)
+  - [x] `TEAM_ORDER`(`src/lib/group-members.ts`)에 추가 — 3학년교사와 새친구반 사이. 메인·`/members`·교사 현황·교사 등록 폼에 함께 반영
+  - [x] `prepare-next-year`의 팀 목록, 사용 안내 문구 2곳, `architecture.md`, `yearly-sheet-operation.md`
+  - [x] E2E 1개(순서와 표시)와 `verify-prepare-next-year.mjs` 케이스 추가
+  - [ ] 배포 후(사람 요청 시): 2027 시트 Teachers에 인턴교사 행 추가 → `/members?year=2027` 확인. **배포 전에 넣으면 화면에 나오지 않는다**
+  - 결정 근거는 `docs/context-notes.md`의 "교사 팀 인턴교사 추가" 섹션 참조
 - [x] 출석현황 선생님 포함 체크박스 — 2026-12-19 SHIP GO (spec·plan·verify는 `docs/plans/2026-12-19-history-teacher-filter/`)
   - [x] `/history` 예배 줄에 `선생님 포함` 체크박스(기본 체크, 기억 안 함). 풀면 요약·추이 차트·개근/결석 배지와 명단·선생님 카드에서 교사 제외, 선생님만 기록된 주는 예배 주 수에서도 빠짐. 서버·API 변경 없음
   - [x] 오전·오후 버튼을 글자 폭으로 줄여 모바일 한 줄 배치, 체크박스 누르는 자리 44px(`label`)
