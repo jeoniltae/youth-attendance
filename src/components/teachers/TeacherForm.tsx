@@ -59,7 +59,8 @@ function StatCard({ label, count, total }: { label: string; count: number; total
 function emptyDraft(session: Session): TeacherDraft {
   return {
     session,
-    team: TEAM_ORDER[0],
+    // 맨 앞 팀(교역자)이 기본값이면 잘못 고른 채 저장하기 쉬워 총무팀으로 둔다
+    team: "총무팀",
     name: "",
     phone: "",
     address: "",
