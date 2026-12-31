@@ -359,6 +359,11 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
+- [x] 출석 현황 새해 첫 주일 전 안내 — 2027-01-01 (작은 수정이라 spec·plan 없음)
+  - [x] 1/1~첫 주일 전 `/history`에서 "데이터를 불러오지 못했습니다"가 나오고 장결자까지 인원에 들어가던 것을 안내 문구로 바꿈. 이때 명단·출석 요청도 보내지 않는다
+  - [x] E2E 3개(`history-new-year.spec.ts` — 1/1·1/2 안내, 1/3 장결자 뺀 인원)
+  - [ ] 배포 후(사람, 1/2까지): 운영 `/history`에 안내가 나오는지, 1/3에 인원이 정상인지 확인
+  - 결정 근거는 `docs/context-notes.md`의 "출석 현황 새해 첫 주일 전" 섹션 참조
 - [x] 교사 팀 `교역자`·`인턴교사` 추가 — 2026-12-28 (작은 수정이라 spec·plan 없음)
   - [x] `TEAM_ORDER`(`src/lib/group-members.ts`)에 추가 — 교역자는 총무팀 위, 인턴교사는 3학년교사와 새친구반 사이. 메인·`/members`·교사 현황·교사 등록 폼에 함께 반영
   - [x] `prepare-next-year`의 팀 목록, 사용 안내 문구 2곳, `architecture.md`, `yearly-sheet-operation.md`

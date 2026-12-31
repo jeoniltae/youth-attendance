@@ -190,7 +190,11 @@ test.describe("/history", () => {
   });
 
   test("새해 첫 주일 전에는 성탄절 안내가 나오지 않는다", async ({ page }) => {
-    await openHistory(page, "2027-01-02");
+    // 볼 예배일이 없어 날짜 선택 대신 첫 주일 안내만 나온다
+    await page.clock.setFixedTime(at("2027-01-02"));
+    await mockApis(page);
+    await page.goto("/history");
+    await expect(page.getByText("올해 첫 예배 전이에요")).toBeVisible();
     await expect(page.getByText("성탄절은 하루만 볼 수 있어요")).toHaveCount(0);
   });
 
