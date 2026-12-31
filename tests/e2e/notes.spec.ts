@@ -3,7 +3,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { CLASS_TOKEN, FIRST_STUDENT, mockClassNotes } from "./mock";
 
+// 오늘 날짜를 그대로 쓰면 체크할 주일이 없는 1/1~첫 주일 전과 첫 주일 뒤 일주일에 실패한다
+const fixDate = (page: Page) => page.clock.setFixedTime(new Date("2026-11-15T12:00:00+09:00"));
+
 test("저장에 실패하면 카드가 체크 전 상태로 돌아간다", async ({ page }) => {
+  await fixDate(page);
   await mockClassNotes(page);
 
   let failSave = () => {};
@@ -26,6 +30,7 @@ test("저장에 실패하면 카드가 체크 전 상태로 돌아간다", async
 });
 
 test("잘못된 토큰이면 명단 없이 안내만 보여 준다", async ({ page }) => {
+  await fixDate(page);
   await page.route("**/api/notes/class?*", (route) =>
     route.fulfill({ status: 404, json: { error: "잘못된 주소입니다" } }),
   );
@@ -37,6 +42,7 @@ test("잘못된 토큰이면 명단 없이 안내만 보여 준다", async ({ pa
 });
 
 test("다른 날짜 조회가 실패해도 반 제목과 날짜 칩은 남는다", async ({ page }) => {
+  await fixDate(page);
   await mockClassNotes(page);
   await page.goto(`/notes/c/${CLASS_TOKEN}`);
   await expect(page.getByRole("button", { name: FIRST_STUDENT })).toBeVisible();
@@ -53,6 +59,7 @@ test("다른 날짜 조회가 실패해도 반 제목과 날짜 칩은 남는다
 });
 
 test("서버가 날짜를 거절하면 다시 고르라고 안내한다", async ({ page }) => {
+  await fixDate(page);
   await page.route("**/api/notes/class?*", (route) =>
     route.fulfill({ status: 400, json: { error: "날짜가 올바르지 않습니다" } }),
   );

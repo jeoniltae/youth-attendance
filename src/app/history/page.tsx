@@ -25,7 +25,14 @@ import { useAuthGate } from "@/hooks/useAuthGate";
 import { groupStudentsAndTeachers, type MemberItem } from "@/lib/group-members";
 import { isCounted } from "@/lib/absence";
 import { averageTarget, buildRangeStats, resolveRange, type RangePreset } from "@/lib/attendance-range";
-import { serviceDatesThisYear, sundaysThisYear } from "@/lib/date";
+import {
+  addDays,
+  monthDayLabel,
+  mostRecentSunday,
+  serviceDatesThisYear,
+  sundaysThisYear,
+  toInputDateValue,
+} from "@/lib/date";
 import type { Session } from "@/types";
 
 const SESSIONS: Session[] = ["오전", "오후"];
@@ -36,6 +43,8 @@ export default function HistoryPage() {
   const sundayOptions = useMemo(() => sundaysThisYear(), []);
   // 하루 조회로 고를 수 있는 날짜 — 일요일 + 평일 성탄절
   const dateOptions = useMemo(() => serviceDatesThisYear(), []);
+  // 1/1~첫 주일 전 — 볼 날짜가 없다. 빈 날짜로 진행하면 요청이 400이 되고 장결자가 모두 인원에 들어간다
+  const beforeFirstService = dateOptions.length === 0;
   const [date, setDate] = useState(() => dateOptions[0] ?? "");
   const [preset, setPreset] = useState<RangePreset>(1);
   const [customFrom, setCustomFrom] = useState(() => sundayOptions[0] ?? "");
@@ -54,12 +63,16 @@ export default function HistoryPage() {
 
   const { data: roster, isLoading: rosterLoading, isError: rosterError } = useRoster(
     session,
-    isSessionAuthenticated,
+    isSessionAuthenticated && !beforeFirstService,
   );
 
   // 두 훅을 항상 호출하고 enabled로만 스위치한다 — 1주 모드는 기존 훅 그대로라 회귀가 없고,
   // 주일에 '/'에서 넘어오면 같은 쿼리 키를 공유해 즉시 그려진다
-  const single = useAttendance(date, session, isSessionAuthenticated && !isRange);
+  const single = useAttendance(
+    date,
+    session,
+    isSessionAuthenticated && !isRange && !beforeFirstService,
+  );
   const range = useAttendanceRange(
     from,
     to,
@@ -171,6 +184,46 @@ export default function HistoryPage() {
         : `${weeks}주 평균`
       : undefined;
 
+  const header = (
+    <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
+      <Link
+        href="/"
+        className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
+      >
+        <ArrowLeft className="size-3.5" />
+        출석체크
+      </Link>
+      <div className="text-center">
+        <p className="font-display text-[0.7rem] tracking-[0.3em] text-stamp">
+          ATTENDANCE OVERVIEW
+        </p>
+        <h1 className="font-display text-3xl font-bold text-ink">출석 현황 조회</h1>
+      </div>
+    </div>
+  );
+
+  if (beforeFirstService) {
+    // 올해 일요일이 아직 없으니 다음 일요일이 첫 주일이다
+    const firstSunday = monthDayLabel(addDays(toInputDateValue(mostRecentSunday()), 7));
+    return (
+      <PublicGate
+        isAuthenticated={sessionAuth.isAuthenticated}
+        checked={sessionAuth.checked}
+        login={sessionAuth.login}
+      >
+        <main className="mx-auto flex w-full max-w-[1368px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+          {header}
+          <div className="rounded-2xl border-[1.5px] border-ink/15 bg-paper-deep px-4 py-12 text-center break-keep">
+            <p className="text-base font-semibold text-ink">올해 첫 예배 전이에요</p>
+            <p className="mt-1.5 text-sm text-ink/75">
+              출석 현황은 첫 주일인 {firstSunday}부터 볼 수 있어요
+            </p>
+          </div>
+        </main>
+      </PublicGate>
+    );
+  }
+
   return (
     <PublicGate
       isAuthenticated={sessionAuth.isAuthenticated}
@@ -178,21 +231,7 @@ export default function HistoryPage() {
       login={sessionAuth.login}
     >
     <main className="mx-auto flex w-full max-w-[1368px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
-        <Link
-          href="/"
-          className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
-        >
-          <ArrowLeft className="size-3.5" />
-          출석체크
-        </Link>
-        <div className="text-center">
-          <p className="font-display text-[0.7rem] tracking-[0.3em] text-stamp">
-            ATTENDANCE OVERVIEW
-          </p>
-          <h1 className="font-display text-3xl font-bold text-ink">출석 현황 조회</h1>
-        </div>
-      </div>
+      {header}
 
       <div
         className="flex flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink/15 bg-paper-deep shadow-[0_2px_0_rgba(30,34,51,0.08)] sm:flex-row animate-[rise-in_0.5s_ease-out_both]"
