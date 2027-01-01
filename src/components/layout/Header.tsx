@@ -47,7 +47,7 @@ export function Header({ session, onSessionChange, date, actions, mobileMenu }: 
     <div className="flex flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink/15 bg-paper-deep shadow-[0_2px_0_rgba(30,34,51,0.08)] lg:flex-row lg:items-stretch lg:justify-between">
       <div className="flex flex-wrap items-stretch">
         {/* mobileMenu 레이아웃의 모바일에서는 상단 줄을 반반으로 나눠 왼쪽에 출석일,
-            오른쪽에 DATE를 각각 가운데 정렬하고 사이에 세로 점선을 둔다(티켓 컨셉).
+            오른쪽에 오늘 날짜·시계를 각각 가운데 정렬하고 사이에 세로 점선을 둔다(티켓 컨셉).
             sm 이상에서는 반반 래퍼가 sm:contents로 사라져 기존 인라인 배치로 복귀 */}
         <div
           className={
@@ -71,12 +71,16 @@ export function Header({ session, onSessionChange, date, actions, mobileMenu }: 
           <div className={mobileMenu ? 'flex flex-1 items-center justify-center sm:contents' : 'contents'}>
             {/* 오늘 실제 날짜 — 참고 정보. 기존 레이아웃은 모바일 상단 줄이 좁아 숨기지만,
                 mobileMenu 레이아웃은 예배 토글이 둘째 줄로 내려가 공간이 남으므로 모바일에도 노출 */}
-            <div className={`flex-col gap-0.5 ${mobileMenu ? 'flex' : 'hidden sm:flex'}`}>
-              <span className="font-display text-[12px] tracking-[0.2em] text-ink/50">DATE</span>
-              <span className="whitespace-nowrap font-display text-sm font-semibold text-ink">
-                {todayLabel}
-              </span>
-              <LiveClock className="clock-glow font-clock text-[13px] tracking-[0.08em] text-gold" />
+            <div className={mobileMenu ? 'flex' : 'hidden sm:flex'}>
+              {/* 버튼까지 한 줄에 놓이는 lg부터는 폭이 빠듯해 예배 토글이 둘째 줄로 밀리므로 바늘 시계를 숨긴다.
+                  버튼 묶음이 더 넓은 화면(mobileMenu 미전달, /members)은 xl까지 숨긴다 */}
+              <LiveClock
+                dialClassName={mobileMenu ? 'lg:max-[1180px]:hidden' : 'lg:max-xl:hidden'}
+              >
+                <span className="whitespace-nowrap font-display text-sm font-semibold text-ink">
+                  {todayLabel}
+                </span>
+              </LiveClock>
             </div>
           </div>
         </div>

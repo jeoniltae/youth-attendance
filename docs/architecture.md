@@ -427,7 +427,7 @@ src/
 │       ├── Skeleton.tsx                ✅ 로딩 스켈레톤 프리미티브 (pulse 박스 — 각 화면 스켈레톤이 공용)
 │       ├── PhoneInput.tsx              ✅ 연락처 입력칸 — 타이핑하는 대로 하이픈 삽입 (학생 폼 2칸·교사 폼 1칸 공용). 커서는 '앞쪽 숫자 개수' 기준으로 복원해 가운데를 고쳐도 끝으로 튀지 않음
 │       ├── RollingNumber.tsx           ✅ 자릿수 굴러가는 숫자 (@number-flow/react 래퍼, 마운트 시 0→값 카운팅)
-│       ├── LiveClock.tsx               ✅ 현재 시각 롤링 시계 (Header에서 사용)
+│       ├── LiveClock.tsx               ✅ 바늘 시계 + 날짜(children) + 시:분·초 롤링 숫자 (Header에서 사용). 12·3·6·9 숫자는 sm 이상, `dialClassName`으로 좁은 구간에서 바늘 시계만 숨김
 │       ├── LoadingOverlay.tsx          ✅ 저장/삭제 처리 중 팝업 전체를 덮는 스피너 오버레이 (학생/교사 폼)
 │       └── ScrollToTopButton.tsx       ✅ 전역 우측 하단 TOP 버튼 — 일정 이상 스크롤 시 노출 (providers.tsx에 마운트)
 ├── hooks/

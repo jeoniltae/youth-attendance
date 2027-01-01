@@ -195,7 +195,7 @@ function MembersContent() {
   const isPreview = invalidYear || previewYear !== undefined;
 
   const [session, setSession] = useState<Session>("오전");
-  // Header의 DATE 표시용 — 이 페이지의 출석 수정은 학생/교사 폼 내 날짜 드롭다운이 별도로 담당
+  // Header의 출석일 표시용 — 이 페이지의 출석 수정은 학생/교사 폼 내 날짜 드롭다운이 별도로 담당
   const [headerDate] = useState(() => toInputDateValue(mostRecentServiceDate()));
   const [filter, setFilter] = useState<FilterState>({ level: "all" });
   const resultsRef = useRef<HTMLDivElement>(null);
