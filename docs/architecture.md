@@ -424,10 +424,11 @@ src/
 │       ├── AlertDialog.tsx             ✅ 경고 알림 모달 (네이티브 alert() 대체 — 제목 + 라벨/값 상세 + 확인 버튼)
 │       ├── SiteAnalytics.tsx           ✅ Vercel Analytics 래퍼 — beforeSend로 말씀노트 토큰 주소를 가린다(서버 컴포넌트인 레이아웃에서 함수를 넘길 수 없어 분리)
 │       ├── PublicGate.tsx              ✅ 공개 3화면(/, /history, /birthday)·사용 안내(/guide) 교사용 게이트 래퍼 — 문구가 교사용으로 고정이라 session role 전용. /registry는 거치지 않음
+│       ├── PageBackLink.tsx            ✅ 화면 왼쪽 위 돌아가기 버튼 — 휴대폰은 44px 동그란 ←, sm부터 글자 있는 알약형 (/history·/birthday·/members·/registry·/teachers 공용)
 │       ├── Skeleton.tsx                ✅ 로딩 스켈레톤 프리미티브 (pulse 박스 — 각 화면 스켈레톤이 공용)
 │       ├── PhoneInput.tsx              ✅ 연락처 입력칸 — 타이핑하는 대로 하이픈 삽입 (학생 폼 2칸·교사 폼 1칸 공용). 커서는 '앞쪽 숫자 개수' 기준으로 복원해 가운데를 고쳐도 끝으로 튀지 않음
 │       ├── RollingNumber.tsx           ✅ 자릿수 굴러가는 숫자 (@number-flow/react 래퍼, 마운트 시 0→값 카운팅)
-│       ├── LiveClock.tsx               ✅ 현재 시각 롤링 시계 (Header에서 사용)
+│       ├── LiveClock.tsx               ✅ 바늘 시계 + 날짜(children) + 시:분·초 롤링 숫자 (Header에서 사용). 12·3·6·9 숫자는 sm 이상, `dialClassName`으로 좁은 구간에서 바늘 시계만 숨김
 │       ├── LoadingOverlay.tsx          ✅ 저장/삭제 처리 중 팝업 전체를 덮는 스피너 오버레이 (학생/교사 폼)
 │       └── ScrollToTopButton.tsx       ✅ 전역 우측 하단 TOP 버튼 — 일정 이상 스크롤 시 노출 (providers.tsx에 마운트)
 ├── hooks/
@@ -479,7 +480,7 @@ src/
 
 public/guide/*.png                      ✅ 사용 안내 완성 캡처(배포됨) — guide/output/과 같은 파일. 직접 고치지 말고 guide/에서 다시 만든다
 
-tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · christmas.spec.ts(12/25 앞뒤 체크 가능 여부·켜 둔 화면 날짜 갱신·`/history` 하루 조회·`/members` 출석 수정) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · birthday.spec.ts(생일자 월·일·음력) · history-teachers.spec.ts(`/history` 선생님 포함 체크박스 — 기본 체크, 해제 시 1주·4주 인원·선생님 카드·배지 명단·예배 주 수, 예배·날짜 변경 뒤 유지) · history-new-year.spec.ts(`/history` 첫 주일 전 안내·요청 없음, 첫 주일 장결자 뺀 인원) · api-auth.spec.ts(실제 라우트 — 데이터 API 401·탭 열쇠·role·시도 제한·새 탭 재로그인·보안 헤더) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용) · auth.ts(더미 비밀번호 로그인 헬퍼)
+tests/e2e/                              ✅ Playwright — notes.spec.ts(롤백·잘못된 토큰) · christmas.spec.ts(12/25 앞뒤 체크 가능 여부·켜 둔 화면 날짜 갱신·`/history` 하루 조회·`/members` 출석 수정) · gates.spec.ts(게이트 렌더 차단) · guide.spec.ts(캡처 스켈레톤·오류·미리보기 메타·공유 버튼·주소 갱신·이름 검색 절) · homeroom.spec.ts(교사 저장 400·메인·`/members` 반 머리·새친구 칩·교사 팝업 반 배정·학생 팝업 담당 교사·교적부 칩) · attendance-grade.spec.ts(교적부 출석등급 컬럼 위치·경계값·새친구·응답 실패·정렬·막대 색) · name-search.spec.ts(메인 이름 검색 — 터치·마우스 프로필, 연속 체크·실행 취소·미출석만·떠 있는 버튼·뒤로가기·동작 줄이기·게이트. 가짜 서버가 토글 POST를 상태에 반영) · birthday.spec.ts(생일자 월·일·음력) · history-teachers.spec.ts(`/history` 선생님 포함 체크박스 — 기본 체크, 해제 시 1주·4주 인원·선생님 카드·배지 명단·예배 주 수, 예배·날짜 변경 뒤 유지) · history-new-year.spec.ts(`/history` 첫 주일 전 안내·요청 없음, 첫 주일 장결자 뺀 인원) · back-link.spec.ts(돌아가기 버튼이 320~1280px에서 보이고 제목·옆 버튼과 겹치지 않는지, 이동할 화면) · api-auth.spec.ts(실제 라우트 — 데이터 API 401·탭 열쇠·role·시도 제한·새 탭 재로그인·보안 헤더) · mock.ts(가짜 응답, guide/mock/data.json 더미 재사용) · auth.ts(더미 비밀번호 로그인 헬퍼)
 next.config.ts                          ✅ 보안 헤더(모든 경로 X-Frame-Options·Referrer-Policy·nosniff·X-Robots-Tag noindex, `/api/*` Cache-Control no-store). 개발 서버(phase)일 때만 pageExtensions에 `local.tsx`/`local.ts` 추가 — `*.local.*` 라우트는 운영 빌드에 들어가지 않는다. **E2E로는 못 잡으므로** `npm run build` 직후 `node scripts/verify-local-only-routes.mjs`로 확인
 playwright.config.ts                    ✅ webServer = 구글 환경변수 무효값 + 더미 비밀번호·`AUTH_SECRET`(`tests/e2e/auth.ts`) + 포트 3200. **평소 dev 서버를 끄고 실행한다**
 

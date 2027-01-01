@@ -99,11 +99,6 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* 전자시계 글로우 — 은은한 발광. currentColor를 따르므로 글자색(text-*)을 바꾸면 글로우도 자동으로 맞춰짐 */
-.clock-glow {
-  text-shadow: 0 0 6px color-mix(in oklch, currentColor 55%, transparent);
-}
-
 /* 태블릿/PC(640px+)에서만 가장 많이 쓰이는 text-xs·text-sm을 살짝 키움 — 모바일은 그대로.
    line-height는 Tailwind 기본값이 font-size 대비 비율(unitless)이라 font-size만 바꿔도 자동으로 맞춰짐 */
 @media (min-width: 640px) {

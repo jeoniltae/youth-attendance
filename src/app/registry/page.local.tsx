@@ -7,11 +7,10 @@
 // 그래서 PublicGate(교사용 문구 고정)를 쓰지 않고 /teachers와 같은 방식으로
 // AuthGateModal을 직접 띄운다 — PublicGate의 props를 건드리면 공개 3화면까지 영향을 받는다.
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { PageBackLink } from "@/components/common/PageBackLink";
 import { AuthGateModal } from "@/components/common/AuthGateModal";
 import { RegistryTable } from "@/components/registry/RegistryTable";
 import { RegistryTableSkeleton } from "@/components/registry/RegistryTableSkeleton";
@@ -98,13 +97,7 @@ export default function RegistryPage() {
       )}
 
       <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
-        <Link
-          href="/"
-          className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
-        >
-          <ArrowLeft className="size-3.5" />
-          출석체크
-        </Link>
+        <PageBackLink href="/" label="출석체크" />
         <div className="text-center">
           <p className="font-display text-[0.7rem] tracking-[0.3em] text-stamp">
             MEMBER REGISTRY

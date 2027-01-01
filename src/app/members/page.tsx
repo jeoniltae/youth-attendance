@@ -5,7 +5,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BookOpen, PieChart, Plus, UserPlus, UserX, Users } from "lucide-react";
+import { BookOpen, PieChart, Plus, UserPlus, UserX, Users } from "lucide-react";
+import { PageBackLink } from "@/components/common/PageBackLink";
 import { Header } from "@/components/layout/Header";
 import { FilterChips, type FilterState } from "@/components/attendance/FilterChips";
 import { GradeSectionSkeleton } from "@/components/attendance/GradeSectionSkeleton";
@@ -195,7 +196,7 @@ function MembersContent() {
   const isPreview = invalidYear || previewYear !== undefined;
 
   const [session, setSession] = useState<Session>("오전");
-  // Header의 DATE 표시용 — 이 페이지의 출석 수정은 학생/교사 폼 내 날짜 드롭다운이 별도로 담당
+  // Header의 출석일 표시용 — 이 페이지의 출석 수정은 학생/교사 폼 내 날짜 드롭다운이 별도로 담당
   const [headerDate] = useState(() => toInputDateValue(mostRecentServiceDate()));
   const [filter, setFilter] = useState<FilterState>({ level: "all" });
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -299,13 +300,7 @@ function MembersContent() {
       )}
 
       <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
-        <Link
-          href="/"
-          className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
-        >
-          <ArrowLeft className="size-3.5" />
-          출석체크
-        </Link>
+        <PageBackLink href="/" label="출석체크" />
         <div className="text-center">
           <p className="font-display text-[0.7rem] tracking-[0.3em] text-stamp">
             MEMBER REGISTRY

@@ -14,7 +14,7 @@ const body = IBM_Plex_Sans_KR({
   weight: ["400", "500", "600"],
 });
 
-// 전자시계 느낌의 현재 시각 표시용 (LiveClock) — 라틴 숫자·콜론만 쓰므로 subset이 가볍다
+// 전자시계 느낌의 숫자 표시용 (ErrorScreen의 404·오류 코드) — 라틴 숫자·기호만 쓰므로 subset이 가볍다
 const clock = Share_Tech_Mono({
   variable: "--font-clock",
   weight: ["400"],
