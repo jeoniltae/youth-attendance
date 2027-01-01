@@ -359,6 +359,11 @@ GAS → Next.js 마이그레이션의 단계별 실행 이력입니다. `CLAUDE.
   - [ ] 배포 후(사람): 태블릿에서 다시 로그인해 출석 체크, 새 탭에서 재로그인 요구 확인
   - `scripts/verify-read-api.mjs`·`verify-write-api.mjs`(실시트 확인용)는 서버 인증 이후 401로 동작하지 않는다 — 머리말에 표시만 하고 고치지 않음
   - 결정 근거는 `docs/context-notes.md`의 "학생 개인정보 보호 강화" 섹션 참조
+- [x] 휴대폰 돌아가기 버튼 — 2027-01-01 (작은 수정이라 spec·plan 없음)
+  - [x] `/history`·`/birthday`·`/members`·`/registry`·`/teachers`에서 640px 미만일 때 숨기던 버튼을 44px 동그란 ←로 표시. 5곳에 복사돼 있던 링크를 `PageBackLink.tsx`로 묶음
+  - [x] E2E `back-link.spec.ts` 5개 추가 — 320·360·390·768·1280px에서 보이고 제목·옆 버튼과 겹치지 않음, 이동할 화면 확인
+  - [x] E2E 193개(파일별로 나눠 실행)·tsc·build·verify-local-only-routes 통과(실시트 미접속). 한 번에 돌리면 PC 여유 메모리가 모자라 감시에 걸린다
+  - 결정 근거는 `docs/context-notes.md`의 "휴대폰 돌아가기 버튼" 섹션 참조
 - [x] 헤더 시계 디자인 교체 — 2027-01-01 (작은 수정이라 spec·plan 없음)
   - [x] `LiveClock.tsx` 바늘 시계(640px 이상은 12·3·6·9 숫자) + 날짜 + 시:분·초, `Header.tsx`의 `DATE` 글자 제거. 메인·`/members` 공용
   - [x] 폭이 빠듯한 구간(메인 1024~1179px, `/members` 1024~1279px)에서는 바늘 시계만 숨김

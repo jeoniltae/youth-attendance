@@ -6,8 +6,7 @@
 // 1주 모드는 weeks=1인 특수 케이스일 뿐 별도 렌더 경로가 없다.
 
 import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { PageBackLink } from "@/components/common/PageBackLink";
 import { PublicGate } from "@/components/common/PublicGate";
 import { SummaryBar } from "@/components/attendance/SummaryBar";
 import { FloatingSummaryBar } from "@/components/attendance/FloatingSummaryBar";
@@ -186,13 +185,7 @@ export default function HistoryPage() {
 
   const header = (
     <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
-      <Link
-        href="/"
-        className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
-      >
-        <ArrowLeft className="size-3.5" />
-        출석체크
-      </Link>
+      <PageBackLink href="/" label="출석체크" />
       <div className="text-center">
         <p className="font-display text-[0.7rem] tracking-[0.3em] text-stamp">
           ATTENDANCE OVERVIEW

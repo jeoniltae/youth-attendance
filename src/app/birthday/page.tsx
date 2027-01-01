@@ -9,9 +9,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   Cake,
   ChevronLeft,
   ChevronRight,
@@ -20,6 +18,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { PageBackLink } from "@/components/common/PageBackLink";
 import { RollingNumber } from "@/components/common/RollingNumber";
 import { Skeleton } from "@/components/common/Skeleton";
 import { PublicGate } from "@/components/common/PublicGate";
@@ -388,13 +387,7 @@ export default function BirthdayPage() {
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1368px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
         <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
-          <Link
-            href="/"
-            className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
-          >
-            <ArrowLeft className="size-3.5" />
-            출석체크
-          </Link>
+          <PageBackLink href="/" label="출석체크" className="-top-2.5 translate-y-0 sm:top-1/2 sm:-translate-y-1/2" />
           <div className="text-center">
             <span className="inline-block text-4xl [animation:bounce-soft_2.2s_ease-in-out_infinite]">
               🎂

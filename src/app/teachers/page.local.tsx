@@ -2,11 +2,10 @@
 // 교사 교적부 — 관리자(admin) 전용 열람. 학생 교적부(/registry)의 교사판.
 // /members와 동일한 관리자 비밀번호(ADMIN_PASSWORD) 게이트로 보호한다.
 
-import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { PageBackLink } from "@/components/common/PageBackLink";
 import { AuthGateModal } from "@/components/common/AuthGateModal";
 import { TeacherRegistryTable } from "@/components/registry/TeacherRegistryTable";
 import { TeacherRegistryTableSkeleton } from "@/components/registry/TeacherRegistryTableSkeleton";
@@ -60,13 +59,7 @@ export default function TeachersPage() {
       )}
 
       <div className="relative flex items-center justify-center animate-[rise-in_0.5s_ease-out_both]">
-        <Link
-          href="/members"
-          className="absolute left-0 top-1/2 hidden -translate-y-1/2 items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-paper hover:bg-ink/85 sm:flex"
-        >
-          <ArrowLeft className="size-3.5" />
-          학생·교사 관리
-        </Link>
+        <PageBackLink href="/members" label="학생·교사 관리" />
         <div className="text-center">
           <p className="font-display text-[0.7rem] tracking-[0.3em] text-stamp">
             TEACHER REGISTRY
